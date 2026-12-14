@@ -1,0 +1,52 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>GroupsHelper</h1>
+        <p class="lead">Looks up member class names and group levels from the groups table.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Helpers\GroupsHelper</code> provides simple database lookups for user classes and group levels.</p>
+        <p>It uses the <code>groups</code> table, where <code>group_id</code> identifies a class and <code>level</code> stores its display name.</p>
+    </section>
+
+    <section id="fetchlevel">
+        <h2>Fetch levels for multiple groups</h2>
+        <h3><code>fetchlevel(string $idsCsv): array</code></h3>
+        <p>Returns the distinct group levels for a comma-separated list of group IDs.</p>
+        <p><strong>Parameter:</strong> <code>$idsCsv</code> is a comma-separated string, for example <code>1,5,7</code>.</p>
+        <p>The method converts the values to integers, removes IDs less than or equal to zero, and builds a parameterised SQL query. If no valid IDs remain, it returns an empty array.</p>
+        <p><strong>Returns:</strong> An array of rows containing a <code>level</code> key.</p>
+        <pre><code>[
+    ['level' => 'Member'],
+    ['level' => 'Uploader'],
+    ['level' => 'Moderator'],
+]</code></pre>
+        <pre><code>$levels = GroupsHelper::fetchlevel('1,5,7');
+
+foreach ($levels as $group) {
+    echo e($group['level']);
+}</code></pre>
+    </section>
+
+    <section id="class-name">
+        <h2>Fetch one class name</h2>
+        <h3><code>GetUserClassName(int $groupId): string</code></h3>
+        <p>Looks up the display name for one group ID.</p>
+        <p><strong>Parameter:</strong> <code>$groupId</code> is the ID stored in the groups table.</p>
+        <p><strong>Returns:</strong> The group's <code>level</code> value, or an empty string if the ID is invalid or no matching row exists.</p>
+        <pre><code>$className = GroupsHelper::GetUserClassName(
+    (int) $user->class
+);</code></pre>
+    </section>
+
+    <section id="dependencies">
+        <h2>Dependencies</h2>
+        <ul>
+            <li><code>DB</code> — executes the group lookups.</li>
+            <li><code>PDO</code> — fetches database results.</li>
+        </ul>
+        <p>The helper only reads group information. It does not create groups, change a user's class or manage permissions.</p>
+    </section>
+</article>

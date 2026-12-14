@@ -1,0 +1,187 @@
+
+<div class="eyebrow">CORE APPLICATION</div>
+
+<h1>Application Paths</h1>
+
+<p class="lead">
+    The paths file defines the filesystem locations used by
+    M-BiTsy for storage, resources and application data.
+</p>
+
+<h2>File Location</h2>
+
+<pre><code>M-BiTsy/Backend/paths.php</code></pre>
+
+<h2>Purpose</h2>
+
+<p>
+    This file defines the application path constants and the
+    request guard used by backend files.
+</p>
+
+<p>
+    It is loaded near the beginning of the application bootstrap,
+    before error handling is registered.
+</p>
+
+<h2>Request Guard</h2>
+
+<pre><code>define('RUNAPP', true);</code></pre>
+
+<p>
+    This constant indicates that the application has been
+    bootstrapped through its expected entry point.
+</p>
+
+<p>
+    Backend function files use a guard such as:
+</p>
+
+<pre><code>defined('RUNAPP') or exit('No direct access');</code></pre>
+
+<p>
+    If <code>RUNAPP</code> has not been defined, the guarded
+    file exits instead of continuing.
+</p>
+
+<h2>Filesystem Path Constants</h2>
+
+<p>
+    The paths file builds absolute paths using
+    <code>BASEROOT</code>.
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Constant</th>
+            <th>Filesystem location</th>
+            <th>Purpose</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>ATTACHMENT_PATH</code></td>
+            <td><code>storage/attachments</code></td>
+            <td>Attachments.</td>
+        </tr>
+        <tr>
+            <td><code>AVATAR_PATH</code></td>
+            <td><code>storage/avatars</code></td>
+            <td>User avatars.</td>
+        </tr>
+        <tr>
+            <td><code>CACHE_PATH</code></td>
+            <td><code>storage/cache</code></td>
+            <td>Cached data.</td>
+        </tr>
+        <tr>
+            <td><code>IMAGE_PATH</code></td>
+            <td><code>storage/images</code></td>
+            <td>Stored images.</td>
+        </tr>
+        <tr>
+            <td><code>LANG_PATH</code></td>
+            <td><code>storage/language</code></td>
+            <td>Language files.</td>
+        </tr>
+        <tr>
+            <td><code>LOG_PATH</code></td>
+            <td><code>storage/logs</code></td>
+            <td>Application logs.</td>
+        </tr>
+        <tr>
+            <td><code>NFOS_PATH</code></td>
+            <td><code>storage/nfos</code></td>
+            <td>NFO files.</td>
+        </tr>
+        <tr>
+            <td><code>THEME_PATH</code></td>
+            <td><code>storage/theme</code></td>
+            <td>Theme resources.</td>
+        </tr>
+        <tr>
+            <td><code>TORRENT_PATH</code></td>
+            <td><code>storage/torrents</code></td>
+            <td>Torrent files.</td>
+        </tr>
+        <tr>
+            <td><code>TMDB_PATH</code></td>
+            <td><code>storage/tmdb</code></td>
+            <td>TMDB-related data.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Example Usage</h2>
+
+<p>
+    A class that needs to access the torrent storage directory
+    can use the path constant rather than rebuilding the
+    directory path itself.
+</p>
+
+<pre><code>$torrentDirectory = TORRENT_PATH;</code></pre>
+
+<p>
+    A file path can then be built using that directory:
+</p>
+
+<pre><code>$torrentFile = TORRENT_PATH . '/example.torrent';</code></pre>
+
+<p>
+    This is an illustrative use of the path constant.
+    The actual filename and file operation depend on the feature
+    using it.
+</p>
+
+<h2>Filesystem Paths Versus Public URLs</h2>
+
+<p>
+    These constants are for server-side filesystem access.
+    They must not be treated as public website URLs.
+</p>
+
+<p>
+    The source comments explicitly recommend using
+    <code>url()</code> or <code>URLROOT</code> when building
+    public URLs.
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Use</th>
+            <th>Correct approach</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Read a stored torrent file</td>
+            <td><code>TORRENT_PATH</code></td>
+        </tr>
+        <tr>
+            <td>Write an application log</td>
+            <td><code>LOG_PATH</code></td>
+        </tr>
+        <tr>
+            <td>Build a public website URL</td>
+            <td><code>url()</code> or <code>URLROOT</code></td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="callout">
+    <strong>Security note:</strong>
+    Filesystem paths can reveal server directory structure.
+    Do not print internal filesystem paths into public HTML
+    or error messages.
+</div>
+
+<h2>Related Files</h2>
+
+<ul>
+    <li><code>index.php</code> – defines BASEROOT.</li>
+    <li><code>Backend/init.php</code> – loads this file first.</li>
+    <li><code>.htaccess</code> – blocks direct access to selected storage folders.</li>
+</ul>

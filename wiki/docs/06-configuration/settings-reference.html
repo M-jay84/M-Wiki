@@ -1,0 +1,347 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Site Settings Reference</h1>
+        <p class="lead">Complete reference to the default settings supplied by Backend/config/defaults.php, including their purpose, expected values and related application features.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p>The canonical site settings are defined in <code>Backend/config/defaults.php</code>.</p>
+        <p>The file returns an associative PHP array. These defaults are used when the application needs to initialise or reset settings.</p>
+        <p>Runtime settings are loaded through <code>DB::loadSettings()</code> and exposed globally through the <code>CONFIG</code> constant.</p>
+        <p>Settings are accessed using:</p>
+        <pre><code>CONFIG['SETTING_NAME']</code></pre>
+        <p>For example:</p>
+        <pre><code>if (!empty(CONFIG['FORUMS'])) {
+    // Forums are enabled.
+}</code></pre>
+        <p>The database settings table stores the setting name, value and type. The PHP defaults file is the canonical reference for the supplied default values.</p>
+    </section>
+
+    <section id="core">
+        <h2>1. Core site settings</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>SITENAME</code></td><td><code>M-BiTsy</code></td><td>Site display name.</td></tr>
+                <tr><td><code>SITEEMAIL</code></td><td><code>something@email.com</code></td><td>Default sender email address.</td></tr>
+                <tr><td><code>SITE_SECRET</code></td><td>32-character value</td><td>Secret used by authentication features such as remember-me HMAC generation.</td></tr>
+                <tr><td><code>SITE_ONLINE</code></td><td><code>true</code></td><td>Controls whether the site is online.</td></tr>
+                <tr><td><code>OFFLINEMSG</code></td><td>Site is down for a little while</td><td>Message shown when the site is offline.</td></tr>
+                <tr><td><code>CHARSET</code></td><td><code>utf-8</code></td><td>Display character set.</td></tr>
+                <tr><td><code>DEFAULTLANG</code></td><td><code>english</code></td><td>Default language pack.</td></tr>
+                <tr><td><code>DEFAULTTHEME</code></td><td><code>default</code></td><td>Fallback theme directory.</td></tr>
+            </tbody>
+        </table>
+        <p><strong>Security:</strong> replace the supplied <code>SITE_SECRET</code> with a securely generated 32-character secret before production use. Keep it private and stable; changing it can invalidate existing remember-me tokens.</p>
+    </section>
+
+    <section id="tracker">
+        <h2>2. Tracker and announce settings</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>ALLOWEXTERNAL</code></td><td><code>true</code></td><td>Allows external torrents to be uploaded and listed.</td></tr>
+                <tr><td><code>PEER_LIMIT</code></td><td><code>50</code></td><td>Maximum peers returned by the compact announce endpoint.</td></tr>
+                <tr><td><code>ANNOUNCEINTERVAL</code></td><td><code>600</code></td><td>Announce interval in seconds.</td></tr>
+            </tbody>
+        </table>
+        <p>The standalone announce endpoint reads the peer limit and announce interval from the cached configuration.</p>
+    </section>
+
+    <section id="membership">
+        <h2>3. Membership and access</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>REQUESTSON</code></td><td><code>true</code></td><td>Allows members to post requests.</td></tr>
+                <tr><td><code>MEMBERSONLY</code></td><td><code>false</code></td><td>Restricts access to members.</td></tr>
+                <tr><td><code>MEMBERSONLY_REDIRECT</code></td><td><code>true</code></td><td>Redirects guests to login when members-only enforcement applies.</td></tr>
+                <tr><td><code>MEMBERSONLY_WAIT</code></td><td><code>true</code></td><td>Enables low-ratio download waiting rules.</td></tr>
+                <tr><td><code>UPLOADERSONLY</code></td><td><code>false</code></td><td>Restricts uploading to permitted uploader classes.</td></tr>
+                <tr><td><code>INVITEONLY</code></td><td><code>false</code></td><td>Restricts registration to invited users.</td></tr>
+                <tr><td><code>ENABLEINVITES</code></td><td><code>true</code></td><td>Allows members to send invites.</td></tr>
+                <tr><td><code>CONFIRMEMAIL</code></td><td><code>false</code></td><td>Requires email confirmation during registration.</td></tr>
+                <tr><td><code>ACONFIRM</code></td><td><code>false</code></td><td>Requires administrator account confirmation.</td></tr>
+                <tr><td><code>ACCOUNTMAX</code></td><td><code>1</code></td><td>Maximum accounts permitted per IP check.</td></tr>
+                <tr><td><code>MAXUSERS</code></td><td><code>20000</code></td><td>Normal registration user limit.</td></tr>
+                <tr><td><code>MAXUSERSINVITE</code></td><td><code>50000</code></td><td>Registration limit for invited users.</td></tr>
+                <tr><td><code>SIGNUPTIMEOUT</code></td><td><code>259200</code></td><td>Pending signup retention in seconds (three days).</td></tr>
+                <tr><td><code>WELCOMEPM_MSG</code></td><td>Welcome message</td><td>Message sent to newly registered members.</td></tr>
+            </tbody>
+        </table>
+        <p><code>ISURL</code>, documented under Browse and UI, identifies routes that remain publicly accessible when members-only redirection is enabled.</p>
+    </section>
+
+    <section id="security">
+        <h2>4. Security settings</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>CAPTCHA_ON</code></td><td><code>false</code></td><td>Enables the Cloudflare Turnstile CAPTCHA integration.</td></tr>
+                <tr><td><code>CAPTCHA_KEY</code></td><td>Empty</td><td>Public Turnstile site key.</td></tr>
+                <tr><td><code>CAPTCHA_SECRET</code></td><td>Empty</td><td>Private Turnstile secret key.</td></tr>
+                <tr><td><code>CSRF_Token</code></td><td><code>false</code></td><td>Controls CSRF validation in the helper functions.</td></tr>
+                <tr><td><code>IPCHECK</code></td><td><code>false</code></td><td>Enables IP checking during signup.</td></tr>
+            </tbody>
+        </table>
+        <p>Turnstile requires valid keys from a configured Turnstile site. Enabling the setting without the correct keys will not provide a working CAPTCHA integration.</p>
+    </section>
+
+    <section id="uploads">
+        <h2>5. Upload and image settings</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>ANONYMOUSUPLOAD</code></td><td><code>false</code></td><td>Hides the uploader name by default.</td></tr>
+                <tr><td><code>UPLOADRULES</code></td><td>HTML text</td><td>Instructions displayed in the upload interface.</td></tr>
+                <tr><td><code>IMAGEMAXFILESIZE</code></td><td><code>524288</code></td><td>Maximum image upload size in bytes (512 KiB).</td></tr>
+                <tr><td><code>ALLOWEDIMAGETYPES</code></td><td>Array</td><td>Allowed image MIME types and file extensions.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Default image types</h3>
+        <pre><code>'ALLOWEDIMAGETYPES' => [
+    'image/gif'  => '.gif',
+    'image/jpeg' => '.jpg',
+    'image/jpg'  => '.jpg',
+    'image/png'  => '.png',
+    'image/webp' => '.webp',
+],</code></pre>
+        <p>The array maps MIME types to their permitted filename extensions.</p>
+    </section>
+
+    <section id="browse">
+        <h2>6. Browse and interface settings</h2>
+
+        <h3>Public routes</h3>
+        <p><code>ISURL</code> is an array of routes that remain accessible when members-only redirection is enabled.</p>
+        <pre><code>'ISURL' => [
+    'authorise/login',
+    'authorise/logout',
+    'authorise/signup',
+    'contact/view',
+    'recover/view',
+    'recover/confirm',
+],</code></pre>
+
+        <h3>Torrent table columns</h3>
+        <p><code>TORRENTTABLE_COLUMNS</code> controls which columns are displayed by <code>TableHelper::torrentTable()</code>.</p>
+        <p>The default value is:</p>
+        <pre><code>category,name,dl,magnet,uploader,size,completed,seeders,leechers,health,external,added</code></pre>
+        <p>Available column keys in the defaults file are:</p>
+        <pre><code>category
+name
+dl
+magnet
+uploader
+tube
+tmdb
+comments
+nfo
+size
+completed
+seeders
+leechers
+health
+external
+added
+wait
+rating
+admin</code></pre>
+        <p>The exact rendering of a column also depends on the table helper and the data available to it.</p>
+
+        <h3>Feature switches</h3>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>FORUMS</code></td><td><code>true</code></td><td>Enables forum functionality.</td></tr>
+                <tr><td><code>FORUMS_GUESTREAD</code></td><td><code>true</code></td><td>Allows guests to read forums where access rules permit.</td></tr>
+                <tr><td><code>FORUMONINDEX</code></td><td><code>true</code></td><td>Enables the forum block on the homepage.</td></tr>
+                <tr><td><code>LATESTFORUMPOSTONINDEX</code></td><td><code>true</code></td><td>Enables the latest forum topics block.</td></tr>
+                <tr><td><code>SHOUTBOX</code></td><td><code>true</code></td><td>Enables the shoutbox.</td></tr>
+                <tr><td><code>NEWSON</code></td><td><code>true</code></td><td>Enables news functionality.</td></tr>
+                <tr><td><code>DISCLAIMERON</code></td><td><code>true</code></td><td>Enables the footer disclaimer.</td></tr>
+                <tr><td><code>YOU_TUBE</code></td><td><code>true</code></td><td>Enables the YouTube field in torrent upload and view features.</td></tr>
+                <tr><td><code>FORCETHANKS</code></td><td><code>false</code></td><td>Requires a user to thank the uploader before downloading.</td></tr>
+                <tr><td><code>ALLOWLIKES</code></td><td><code>true</code></td><td>Enables likes and thanks functionality.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="media">
+        <h2>7. Media integration settings</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>_TMDBAPIKEY</code></td><td>Empty</td><td>TMDB API key.</td></tr>
+                <tr><td><code>_TMDBLANG</code></td><td><code>en-US</code></td><td>Language code used for TMDB requests.</td></tr>
+                <tr><td><code>_TMDBswitch</code></td><td><code>false</code></td><td>Master switch for media lookup UI.</td></tr>
+                <tr><td><code>_OMDBAPIKEY</code></td><td>Empty</td><td>OMDb API key.</td></tr>
+                <tr><td><code>_RAWGAPIKEY</code></td><td>Empty</td><td>RAWG API key.</td></tr>
+            </tbody>
+        </table>
+        <p>Leave unused API keys empty. The relevant integration also needs to be enabled in the application code or its corresponding feature switch.</p>
+    </section>
+
+    <section id="economy">
+        <h2>8. Freeleech, bonus and economy</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>FREELEECHGBON</code></td><td><code>false</code></td><td>Enables automatic freeleech for large torrents.</td></tr>
+                <tr><td><code>FREELEECHGB</code></td><td><code>8589934592</code></td><td>Automatic freeleech size threshold in bytes (8 GiB).</td></tr>
+                <tr><td><code>CURRENCYSYMBOL</code></td><td><code>£</code></td><td>Currency symbol for shop and donation displays.</td></tr>
+                <tr><td><code>BONUSPERTIME</code></td><td><code>0.1</code></td><td>Seedbonus awarded per seeded torrent per bonus tick.</td></tr>
+                <tr><td><code>ADDBONUS</code></td><td><code>3600</code></td><td>Bonus task interval in seconds (one hour).</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="cache-cleanup">
+        <h2>9. Cache, cleanup and retention</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>CACHE_TYPE</code></td><td><code>disk</code></td><td>Selected cache backend identifier.</td></tr>
+                <tr><td><code>MEMCACHE_HOST</code></td><td><code>localhost</code></td><td>Memcached host setting.</td></tr>
+                <tr><td><code>MEMCACHE_PORT</code></td><td><code>11211</code></td><td>Memcached port setting.</td></tr>
+                <tr><td><code>AUTOCLEANINTERVAL</code></td><td><code>600</code></td><td>Automatic cleanup interval in seconds.</td></tr>
+                <tr><td><code>MAXDEADTORRENTTIMEOUT</code></td><td><code>21600</code></td><td>Timeout in seconds before inactive local torrents are hidden.</td></tr>
+                <tr><td><code>LOGCLEAN</code></td><td><code>28</code></td><td>Site log row retention in days.</td></tr>
+            </tbody>
+        </table>
+        <p>The defaults file lists <code>disk</code>, <code>redis</code>, <code>memcached</code> and <code>apcu</code> as cache type identifiers. The actual supported behaviour depends on the cache library implementation.</p>
+    </section>
+
+    <section id="mail">
+        <h2>10. Mail settings</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>mail_type</code></td><td><code>php</code></td><td>Mail transport selector.</td></tr>
+                <tr><td><code>mail_smtp_host</code></td><td><code>localhost</code></td><td>SMTP server hostname.</td></tr>
+                <tr><td><code>mail_smtp_port</code></td><td><code>25</code></td><td>SMTP server port.</td></tr>
+                <tr><td><code>mail_smtp_ssl</code></td><td><code>false</code></td><td>Controls secure SMTP mode.</td></tr>
+                <tr><td><code>mail_smtp_auth</code></td><td><code>false</code></td><td>Enables SMTP authentication.</td></tr>
+                <tr><td><code>mail_smtp_user</code></td><td>Empty</td><td>SMTP username.</td></tr>
+                <tr><td><code>mail_smtp_pass</code></td><td>Empty</td><td>SMTP password.</td></tr>
+            </tbody>
+        </table>
+        <p>Accepted transport values in the current defaults are <code>php</code>, <code>smtp</code>, <code>phpmailer</code> and <code>pear</code>. Refer to the Email System article for the actual transport handling and implementation details.</p>
+    </section>
+
+    <section id="ratio-wait">
+        <h2>11. Ratio-based download wait rules</h2>
+        <p>These settings are used by <code>TableHelper::waitHours()</code>.</p>
+        <p>The rules apply when <code>MEMBERSONLY_WAIT</code> is enabled and the member's group ID is included in <code>CLASS_WAIT</code>.</p>
+        <p>The first matching band is used.</p>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Meaning</th></tr></thead>
+            <tbody>
+                <tr><td><code>CLASS_WAIT</code></td><td><code>1</code></td><td>CSV group IDs subject to waiting rules.</td></tr>
+                <tr><td><code>GIGSA</code></td><td><code>1</code></td><td>Download volume threshold for band A.</td></tr>
+                <tr><td><code>RATIOA</code></td><td><code>0.5</code></td><td>Ratio threshold for band A.</td></tr>
+                <tr><td><code>A_WAIT</code></td><td><code>24</code></td><td>Wait duration in hours for band A.</td></tr>
+                <tr><td><code>GIGSB</code></td><td><code>3</code></td><td>Download volume threshold for band B.</td></tr>
+                <tr><td><code>RATIOB</code></td><td><code>0.65</code></td><td>Ratio threshold for band B.</td></tr>
+                <tr><td><code>B_WAIT</code></td><td><code>12</code></td><td>Wait duration in hours for band B.</td></tr>
+                <tr><td><code>GIGSC</code></td><td><code>5</code></td><td>Download volume threshold for band C.</td></tr>
+                <tr><td><code>RATIOC</code></td><td><code>0.8</code></td><td>Ratio threshold for band C.</td></tr>
+                <tr><td><code>C_WAIT</code></td><td><code>6</code></td><td>Wait duration in hours for band C.</td></tr>
+                <tr><td><code>GIGSD</code></td><td><code>7</code></td><td>Download volume threshold for band D.</td></tr>
+                <tr><td><code>RATIOD</code></td><td><code>0.95</code></td><td>Ratio threshold for band D.</td></tr>
+                <tr><td><code>D_WAIT</code></td><td><code>2</code></td><td>Wait duration in hours for band D.</td></tr>
+            </tbody>
+        </table>
+        <p>These are download-wait rules. They are separate from automatic ratio warnings and Hit &amp; Run rules.</p>
+    </section>
+
+    <section id="ratio-warnings">
+        <h2>12. Ratio warning settings</h2>
+        <p>These settings are used by <code>CleanupHelper::ratioWarn()</code>.</p>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>RATIOENABLE</code></td><td><code>true</code></td><td>Master switch for ratio display.</td></tr>
+                <tr><td><code>RATIOWARNENABLE</code></td><td><code>true</code></td><td>Enables automatic ratio warnings.</td></tr>
+                <tr><td><code>RATIOWARNMINRATIO</code></td><td><code>0.4</code></td><td>Ratio below which a warning may be issued.</td></tr>
+                <tr><td><code>RATIOWARN_MINGIGS</code></td><td><code>4</code></td><td>Minimum downloaded GiB before warning eligibility.</td></tr>
+                <tr><td><code>RATIOWARN_DAYSTOWARN</code></td><td><code>14</code></td><td>Warning duration in days.</td></tr>
+                <tr><td><code>RATIOWARN_EXCLUDED</code></td><td>Empty array</td><td>Group IDs excluded from automatic ratio warnings.</td></tr>
+                <tr><td><code>RATIOWARN_STOP_DL</code></td><td><code>true</code></td><td>Enables download restriction while the ratio warning is active.</td></tr>
+            </tbody>
+        </table>
+        <p>The warning type recorded by the current implementation is <code>Poor Ratio</code>. The warning is designed to clear automatically when the member's ratio recovers.</p>
+    </section>
+
+    <section id="hnr">
+        <h2>13. Hit &amp; Run settings</h2>
+        <p>These settings are used by <code>CleanupHelper::hitAndRun()</code>.</p>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>HNR_ENABLED</code></td><td><code>true</code></td><td>Master Hit &amp; Run switch.</td></tr>
+                <tr><td><code>HNR_SEEDTIME</code></td><td><code>172800</code></td><td>Required seed time in seconds (48 hours).</td></tr>
+                <tr><td><code>HNR_MIN_RATIO</code></td><td><code>0.0</code></td><td>Optional per-torrent minimum ratio. Zero disables this ratio condition.</td></tr>
+                <tr><td><code>HNR_GRACE_HOURS</code></td><td><code>6</code></td><td>Grace period after last seed activity, in hours.</td></tr>
+                <tr><td><code>HNR_WARN_DAYS</code></td><td><code>3</code></td><td>Pending days before <code>hitrunwarn</code> is set.</td></tr>
+                <tr><td><code>HNR_WARN</code></td><td><code>3</code></td><td>Active H&amp;R count threshold for an H&amp;R warning.</td></tr>
+                <tr><td><code>HNR_STOP_DL</code></td><td><code>5</code></td><td>Active H&amp;R count threshold for a download restriction.</td></tr>
+                <tr><td><code>HNR_BAN</code></td><td><code>10</code></td><td>Active H&amp;R count threshold for account disabling.</td></tr>
+            </tbody>
+        </table>
+        <p><strong>Time units matter:</strong> <code>HNR_SEEDTIME</code> is stored in seconds, while <code>HNR_GRACE_HOURS</code> and <code>HNR_WARN_DAYS</code> use hours and days respectively.</p>
+        <p>Hit &amp; Run tracking uses the snatched records and their accumulated seeding time. It is separate from ratio waiting and ratio warning logic.</p>
+    </section>
+
+    <section id="warning-ladder">
+        <h2>14. Global warning ladder</h2>
+        <p>These settings are used by <code>CleanupHelper::applyWarningLadder()</code>.</p>
+        <table>
+            <thead><tr><th>Setting</th><th>Default</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>WARN_DLBAN_COUNT</code></td><td><code>2</code></td><td>Active warning count that triggers a download restriction.</td></tr>
+                <tr><td><code>WARN_BAN_COUNT</code></td><td><code>3</code></td><td>Active warning count that disables the account.</td></tr>
+            </tbody>
+        </table>
+        <p>The global ladder counts active warning records, including different warning types such as manual, ratio and Hit &amp; Run warnings.</p>
+        <p>It works alongside the specific Hit &amp; Run and ratio warning rules. The defaults file notes that a download ban set by the ladder is not automatically cleared; staff action is required.</p>
+    </section>
+
+    <section id="class-settings">
+        <h2>Settings that are not stored here</h2>
+        <p>Not every application setting or permission is stored in the <code>CONFIG</code> array.</p>
+        <p>In particular, user class thresholds such as VIP, uploader, moderator and administrator levels belong in the groups and permissions tables.</p>
+        <p>Do not add class thresholds to <code>defaults.php</code> as a replacement for the database permission system.</p>
+    </section>
+
+    <section id="editing">
+        <h2>Changing settings safely</h2>
+        <ol>
+            <li>Use the administration settings interface for normal runtime changes.</li>
+            <li>Use <code>defaults.php</code> to maintain canonical default values.</li>
+            <li>Keep each setting's database type consistent with the value it stores.</li>
+            <li>Regenerate the settings cache after changing stored settings.</li>
+            <li>Check standalone endpoints, which load the cached settings directly.</li>
+            <li>Test the feature that consumes the setting after changing it.</li>
+        </ol>
+        <p>Do not edit the generated settings cache as the permanent source of a setting. It may be regenerated from the database or defaults.</p>
+    </section>
+
+    <section id="related">
+        <h2>Related documentation</h2>
+        <ul>
+            <li>Application Bootstrap and Paths</li>
+            <li>Environment Configuration and Site Settings</li>
+            <li>Database Settings and Cache</li>
+            <li>Authentication Library</li>
+            <li>Table Helper</li>
+            <li>Cleanup Helper</li>
+            <li>Email System</li>
+            <li>Announce Endpoint</li>
+            <li>Scrape Endpoint</li>
+        </ul>
+    </section>
+</article>

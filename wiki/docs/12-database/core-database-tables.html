@@ -1,0 +1,528 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Core Database Tables</h1>
+        <p class="lead">The main database structures used for members, permissions, torrents, tracker peers, snatches, warnings and site settings.</p>
+    </header>
+
+    <section id="source">
+        <h2>Schema source</h2>
+        <p>The database structure is defined in <code>Full Database.sql</code>.</p>
+        <p>This article describes the supplied schema, including its columns and indexes. It does not assume that relationships are enforced by database foreign keys.</p>
+        <p>The application generally manages relationships through PHP and SQL queries.</p>
+    </section>
+
+    <section id="relationships">
+        <h2>Core relationship overview</h2>
+        <p>The following diagram shows the main logical relationships between the core tables.</p>
+        <pre><code>users
+ ├── class ───────────── groups
+ │                       └── permission_id ── permissions
+ │
+ ├── id ──────────────── torrents.owner
+ ├── id ──────────────── peers.userid
+ ├── id ──────────────── snatched.uid
+ └── id ──────────────── warnings.userid
+
+torrents
+ ├── id ──────────────── peers.torrent
+ ├── id ──────────────── snatched.tid
+ ├── id ──────────────── ratings.torrent
+ ├── id ──────────────── comments.torrent
+ └── id ──────────────── torrenttag.torrent_id
+                              └── tags.id
+
+settings
+ └── name / value / type
+     └── loaded into CONFIG</code></pre>
+        <p>These are logical application relationships. The supplied SQL schema does not declare foreign key constraints.</p>
+        <p>Consequently, deleting a parent record does not automatically guarantee that related rows are removed. Application code must handle related data deliberately.</p>
+    </section>
+
+    <section id="users">
+        <h2>users</h2>
+        <p><strong>Purpose:</strong> stores member accounts, authentication information, profile preferences, upload/download totals and account status.</p>
+        <p>Primary key: <code>id</code>.</p>
+        <h3>Identity and authentication</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>id</code></td><td>Unique member ID.</td></tr>
+                <tr><td><code>username</code></td><td>Member username. Unique index.</td></tr>
+                <tr><td><code>password</code></td><td>Stored password hash.</td></tr>
+                <tr><td><code>secret</code></td><td>Account secret used by the application.</td></tr>
+                <tr><td><code>editsecret</code></td><td>Legacy account edit secret field.</td></tr>
+                <tr><td><code>email</code></td><td>Member email address.</td></tr>
+                <tr><td><code>status</code></td><td>Account confirmation status: pending or confirmed.</td></tr>
+                <tr><td><code>passkey</code></td><td>Tracker passkey. Unique index.</td></tr>
+                <tr><td><code>token</code></td><td>Stored account token.</td></tr>
+                <tr><td><code>ip</code></td><td>Stored member IP address.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Account activity</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>added</code></td><td>Account creation date.</td></tr>
+                <tr><td><code>last_login</code></td><td>Last login date.</td></tr>
+                <tr><td><code>last_access</code></td><td>Last recorded access date.</td></tr>
+                <tr><td><code>last_browse</code></td><td>Last browse timestamp.</td></tr>
+                <tr><td><code>client</code></td><td>Stored client information.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Membership and permissions</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>class</code></td><td>Member group ID, logically associated with <code>groups.group_id</code>.</td></tr>
+                <tr><td><code>enabled</code></td><td>Account enabled status.</td></tr>
+                <tr><td><code>warned</code></td><td>Warning status indicator.</td></tr>
+                <tr><td><code>downloadbanned</code></td><td>Download restriction indicator.</td></tr>
+                <tr><td><code>forumbanned</code></td><td>Forum restriction indicator.</td></tr>
+                <tr><td><code>ratiowarned</code></td><td>Ratio warning indicator.</td></tr>
+                <tr><td><code>modcomment</code></td><td>Staff account notes.</td></tr>
+                <tr><td><code>vip</code></td><td>VIP status flag.</td></tr>
+                <tr><td><code>vipuntil</code></td><td>VIP expiry date.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Profile and preferences</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>privacy</code></td><td>Profile privacy level.</td></tr>
+                <tr><td><code>stylesheet</code></td><td>Selected theme.</td></tr>
+                <tr><td><code>language</code></td><td>Selected language.</td></tr>
+                <tr><td><code>avatar</code></td><td>Avatar filename.</td></tr>
+                <tr><td><code>info</code></td><td>Profile information.</td></tr>
+                <tr><td><code>page</code></td><td>Additional profile page content.</td></tr>
+                <tr><td><code>title</code></td><td>Custom member title.</td></tr>
+                <tr><td><code>signature</code></td><td>Forum signature.</td></tr>
+                <tr><td><code>gender</code></td><td>Profile gender field.</td></tr>
+                <tr><td><code>age</code></td><td>Profile age field.</td></tr>
+                <tr><td><code>country</code></td><td>Country ID.</td></tr>
+                <tr><td><code>tzoffset</code></td><td>Saved timezone offset in minutes.</td></tr>
+                <tr><td><code>hideshoutbox</code></td><td>Whether the member hides the shoutbox.</td></tr>
+                <tr><td><code>shoutboxpos</code></td><td>Stored shoutbox position preference.</td></tr>
+                <tr><td><code>acceptpms</code></td><td>Whether private messages are accepted.</td></tr>
+                <tr><td><code>commentpm</code></td><td>Comment notification/private-message preference.</td></tr>
+                <tr><td><code>notifs</code></td><td>Stored notification preferences.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Tracker and account totals</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>uploaded</code></td><td>Total uploaded bytes.</td></tr>
+                <tr><td><code>downloaded</code></td><td>Total downloaded bytes.</td></tr>
+                <tr><td><code>seedbonus</code></td><td>Accumulated bonus points.</td></tr>
+                <tr><td><code>donated</code></td><td>Stored donation amount/value.</td></tr>
+                <tr><td><code>hit runs</code></td><td>H&amp;R-related account counter, stored as <code>hitruns</code>.</td></tr>
+                <tr><td><code>message_count</code></td><td>Stored message count.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Invitation and team fields</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>invited_by</code></td><td>Inviting member ID.</td></tr>
+                <tr><td><code>invitees</code></td><td>Stored invitee information.</td></tr>
+                <tr><td><code>invites</code></td><td>Available invitation count.</td></tr>
+                <tr><td><code>invitedate</code></td><td>Invitation date field.</td></tr>
+                <tr><td><code>team</code></td><td>Team ID.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Indexes</h3>
+        <ul>
+            <li>Primary key: <code>id</code>.</li>
+            <li>Unique: <code>username</code>.</li>
+            <li>Unique: <code>passkey</code>.</li>
+            <li>Additional indexes: <code>status, added</code>, <code>ip</code>, <code>uploaded</code>, <code>downloaded</code>, <code>country</code> and <code>class</code>.</li>
+        </ul>
+    </section>
+
+    <section id="groups">
+        <h2>groups</h2>
+        <p><strong>Purpose:</strong> defines member classes and their presentation and staff settings.</p>
+        <p>Primary key: <code>group_id</code>.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>group_id</code></td><td>Unique group ID.</td></tr>
+                <tr><td><code>permission_id</code></td><td>Permission set assigned to this group.</td></tr>
+                <tr><td><code>level</code></td><td>Group/class display name.</td></tr>
+                <tr><td><code>Color</code></td><td>Group display colour.</td></tr>
+                <tr><td><code>staff_page</code></td><td>Whether the group appears on the staff page.</td></tr>
+                <tr><td><code>staff_public</code></td><td>Whether the group is publicly displayed as staff.</td></tr>
+                <tr><td><code>staff_sort</code></td><td>Staff display ordering.</td></tr>
+                <tr><td><code>maxslots</code></td><td>Configured maximum slots for the group.</td></tr>
+            </tbody>
+        </table>
+        <p>Members refer to groups through <code>users.class</code>. A group's permission set is selected through <code>groups.permission_id</code>.</p>
+        <p>The schema does not define a foreign key between these tables.</p>
+    </section>
+
+    <section id="permissions">
+        <h2>permissions</h2>
+        <p><strong>Purpose:</strong> stores permission sets used by member groups.</p>
+        <p>Primary key: <code>permission_id</code>.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>permission_name</code></td><td>Name of the permission set.</td></tr>
+                <tr><td><code>view_torrents</code></td><td>View torrent pages.</td></tr>
+                <tr><td><code>edit_torrents</code></td><td>Edit torrents.</td></tr>
+                <tr><td><code>delete_torrents</code></td><td>Delete torrents.</td></tr>
+                <tr><td><code>view_users</code></td><td>View member information.</td></tr>
+                <tr><td><code>edit_users</code></td><td>Edit member information.</td></tr>
+                <tr><td><code>delete_users</code></td><td>Delete members.</td></tr>
+                <tr><td><code>view_news</code></td><td>View news.</td></tr>
+                <tr><td><code>edit_news</code></td><td>Edit news.</td></tr>
+                <tr><td><code>delete_news</code></td><td>Delete news.</td></tr>
+                <tr><td><code>can_upload</code></td><td>Upload torrents.</td></tr>
+                <tr><td><code>can_download</code></td><td>Download torrents.</td></tr>
+                <tr><td><code>view_forum</code></td><td>View forum content.</td></tr>
+                <tr><td><code>edit_forum</code></td><td>Edit forum content.</td></tr>
+                <tr><td><code>delete_forum</code></td><td>Delete forum content.</td></tr>
+                <tr><td><code>control_panel</code></td><td>Access the control panel.</td></tr>
+            </tbody>
+        </table>
+        <p>Permission values use <code>yes</code> or <code>no</code>.</p>
+        <p>The application connects a group to a permission set through <code>groups.permission_id</code>. Individual page handlers must still check the relevant permission before performing an action.</p>
+    </section>
+
+    <section id="torrents">
+        <h2>torrents</h2>
+        <p><strong>Purpose:</strong> stores torrent metadata, file information, tracker details, browse visibility and aggregate statistics.</p>
+        <p>Primary key: <code>id</code>.</p>
+
+        <h3>Hashes and identifying information</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>info_hash</code></td><td>V1 info hash.</td></tr>
+                <tr><td><code>info_hash2</code></td><td>V2 info hash.</td></tr>
+                <tr><td><code>name</code></td><td>Display name.</td></tr>
+                <tr><td><code>filename</code></td><td>Stored torrent filename.</td></tr>
+                <tr><td><code>save_as</code></td><td>Original or display save name.</td></tr>
+                <tr><td><code>protocol</code></td><td>Stored torrent protocol identifier.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Torrent content</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>descr</code></td><td>Torrent description.</td></tr>
+                <tr><td><code>image1</code></td><td>First description image field.</td></tr>
+                <tr><td><code>image2</code></td><td>Second description image field.</td></tr>
+                <tr><td><code>poster</code></td><td>Poster image reference.</td></tr>
+                <tr><td><code>filelist</code></td><td>Stored torrent file list.</td></tr>
+                <tr><td><code>nfo</code></td><td>Indicates whether an NFO is available.</td></tr>
+                <tr><td><code>type</code></td><td>Single-file or multi-file torrent.</td></tr>
+                <tr><td><code>numfiles</code></td><td>Number of files.</td></tr>
+                <tr><td><code>size</code></td><td>Total size in bytes.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Browse and moderation status</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>visible</code></td><td>Whether the torrent is visible in normal browsing.</td></tr>
+                <tr><td><code>banned</code></td><td>Whether the torrent is banned.</td></tr>
+                <tr><td><code>owner</code></td><td>Uploader/member ID.</td></tr>
+                <tr><td><code>anon</code></td><td>Anonymous upload flag.</td></tr>
+                <tr><td><code>sticky</code></td><td>Sticky torrent flag.</td></tr>
+                <tr><td><code>vip</code></td><td>VIP torrent flag.</td></tr>
+                <tr><td><code>freeleech</code></td><td>Freeleech flag, stored as <code>0</code> or <code>1</code>.</td></tr>
+                <tr><td><code>uplreq</code></td><td>Upload request status.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Tracker information</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>announce</code></td><td>Primary announce URL.</td></tr>
+                <tr><td><code>announcelist</code></td><td>Stored announce-list information.</td></tr>
+                <tr><td><code>external</code></td><td>Indicates an external torrent.</td></tr>
+                <tr><td><code>seeders</code></td><td>Stored seeder count.</td></tr>
+                <tr><td><code>leechers</code></td><td>Stored leecher count.</td></tr>
+                <tr><td><code>times_completed</code></td><td>Recorded completed-download count.</td></tr>
+                <tr><td><code>last_action</code></td><td>Last recorded tracker activity.</td></tr>
+                <tr><td><code>last_scrape</code></td><td>Last scrape timestamp.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Categories and external metadata</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>category</code></td><td>Category ID.</td></tr>
+                <tr><td><code>torrentlang</code></td><td>Language ID.</td></tr>
+                <tr><td><code>tube</code></td><td>Stored video reference.</td></tr>
+                <tr><td><code>tmdb</code></td><td>TMDB reference.</td></tr>
+                <tr><td><code>imdb</code></td><td>IMDb reference.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Statistics and dates</h3>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>added</code></td><td>Upload date.</td></tr>
+                <tr><td><code>comments</code></td><td>Stored comment count.</td></tr>
+                <tr><td><code>views</code></td><td>View count.</td></tr>
+                <tr><td><code>hits</code></td><td>Hit count.</td></tr>
+                <tr><td><code>numratings</code></td><td>Number of ratings.</td></tr>
+                <tr><td><code>ratingsum</code></td><td>Combined rating total.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Indexes</h3>
+        <ul>
+            <li>Primary key: <code>id</code>.</li>
+            <li>Unique prefix index: <code>info_hash</code> (first 20 characters).</li>
+            <li>Additional indexes: <code>info_hash2</code>, <code>owner</code>, <code>visible</code>, <code>category, visible</code> and <code>info_hash</code>.</li>
+            <li>Full-text index: <code>name</code>.</li>
+        </ul>
+        <p>The schema contains both a unique prefix index and a separate full index on <code>info_hash</code>. Keep this distinction in mind when reviewing query plans and hash lookups.</p>
+    </section>
+
+    <section id="peers">
+        <h2>peers</h2>
+        <p><strong>Purpose:</strong> stores the current active peer records for torrents.</p>
+        <p>Primary key: <code>id</code>.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>torrent</code></td><td>Torrent ID.</td></tr>
+                <tr><td><code>peer_id</code></td><td>Peer client identifier.</td></tr>
+                <tr><td><code>ip</code></td><td>Peer IP address.</td></tr>
+                <tr><td><code>port</code></td><td>Peer listening port.</td></tr>
+                <tr><td><code>uploaded</code></td><td>Uploaded byte counter.</td></tr>
+                <tr><td><code>downloaded</code></td><td>Downloaded byte counter.</td></tr>
+                <tr><td><code>to_go</code></td><td>Remaining bytes reported by the peer.</td></tr>
+                <tr><td><code>seeder</code></td><td>Whether the peer is currently a seeder.</td></tr>
+                <tr><td><code>started</code></td><td>Peer start timestamp.</td></tr>
+                <tr><td><code>last_action</code></td><td>Last announce activity.</td></tr>
+                <tr><td><code>connectable</code></td><td>Stored connectability status.</td></tr>
+                <tr><td><code>client</code></td><td>Client identification string.</td></tr>
+                <tr><td><code>userid</code></td><td>Member ID associated with the peer.</td></tr>
+                <tr><td><code>passkey</code></td><td>Associated tracker passkey.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Indexes</h3>
+        <ul>
+            <li>Unique: <code>torrent, peer_id</code>.</li>
+            <li>Additional indexes: <code>torrent</code>, <code>torrent, seeder</code>, <code>last_action</code>, <code>userid, seeder</code> and <code>torrent, last_action</code>.</li>
+        </ul>
+        <p>The unique torrent/peer ID pair prevents the same peer ID from having duplicate rows for the same torrent.</p>
+        <p>Peer rows represent current tracker activity. They are not the historical record of every completed download.</p>
+    </section>
+
+    <section id="snatched">
+        <h2>snatched</h2>
+        <p><strong>Purpose:</strong> stores member/torrent download history and the information needed by the Hit and Run system.</p>
+        <p>Primary key: <code>sid</code>.</p>
+        <p>Unique index: <code>tid, uid</code>, allowing one record per member and torrent in this schema.</p>
+
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>sid</code></td><td>Snatch record ID.</td></tr>
+                <tr><td><code>tid</code></td><td>Torrent ID.</td></tr>
+                <tr><td><code>uid</code></td><td>Member ID.</td></tr>
+                <tr><td><code>start_time</code></td><td>Download start timestamp.</td></tr>
+                <tr><td><code>upload_time</code></td><td>Recorded upload-time value.</td></tr>
+                <tr><td><code>last_time</code></td><td>Last activity timestamp.</td></tr>
+                <tr><td><code>upload</code></td><td>Uploaded bytes recorded for the snatch.</td></tr>
+                <tr><td><code>download</code></td><td>Downloaded bytes recorded for the snatch.</td></tr>
+                <tr><td><code>completed</code></td><td>Completion flag, stored as <code>0</code> or <code>1</code>.</td></tr>
+                <tr><td><code>hnr</code></td><td>Hit and Run status.</td></tr>
+                <tr><td><code>done</code></td><td>Whether the H&amp;R requirement is completed.</td></tr>
+                <tr><td><code>last_event</code></td><td>Last recorded event label.</td></tr>
+                <tr><td><code>hitrun</code></td><td>Hit and Run date.</td></tr>
+                <tr><td><code>hitrunwarn</code></td><td>H&amp;R warning state: no, pending or yes.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Indexes</h3>
+        <ul>
+            <li>Unique: <code>tid, uid</code>.</li>
+            <li>Additional indexes: <code>completed</code>, <code>tid</code>, <code>uid</code>, <code>hnr, done</code>, <code>completed, uid</code> and <code>uid, tid</code>.</li>
+        </ul>
+        <p><strong>Important:</strong> snatch records are historical member/torrent records. Do not treat this table as disposable peer data. Removing a peer from <code>peers</code> must not automatically delete its corresponding snatch history.</p>
+    </section>
+
+    <section id="warnings">
+        <h2>warnings</h2>
+        <p><strong>Purpose:</strong> stores individual member warnings, their reasons, expiry dates and active state.</p>
+        <p>Primary key: <code>id</code>.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>id</code></td><td>Warning record ID.</td></tr>
+                <tr><td><code>userid</code></td><td>Member receiving the warning.</td></tr>
+                <tr><td><code>reason</code></td><td>Warning reason.</td></tr>
+                <tr><td><code>added</code></td><td>Date warning was created.</td></tr>
+                <tr><td><code>expiry</code></td><td>Warning expiry date.</td></tr>
+                <tr><td><code>warnedby</code></td><td>Staff/member ID who issued the warning.</td></tr>
+                <tr><td><code>type</code></td><td>Warning category, such as H&amp;R or ratio.</td></tr>
+                <tr><td><code>active</code></td><td>Whether the warning is active.</td></tr>
+            </tbody>
+        </table>
+        <h3>Indexes</h3>
+        <ul>
+            <li>Primary key: <code>id</code>.</li>
+            <li>Additional indexes: <code>userid</code>, <code>userid, type, active</code> and <code>type, added</code>.</li>
+        </ul>
+        <p>Each warning is an independent record. Application logic should deactivate the specific warning being cleared rather than clearing every warning belonging to the member.</p>
+        <p>The user account contains summary fields such as <code>warned</code>, <code>downloadbanned</code> and <code>ratiowarned</code>. Those values must be kept consistent with the application's warning rules.</p>
+    </section>
+
+    <section id="settings">
+        <h2>settings</h2>
+        <p><strong>Purpose:</strong> stores editable application settings loaded into the global <code>CONFIG</code> array.</p>
+        <p>Primary key: <code>name</code>.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>name</code></td><td>Unique configuration key.</td></tr>
+                <tr><td><code>value</code></td><td>Stored setting value.</td></tr>
+                <tr><td><code>type</code></td><td>Conversion type used by the settings loader.</td></tr>
+            </tbody>
+        </table>
+        <p>The value column is <code>LONGTEXT</code>, allowing strings and JSON-encoded arrays.</p>
+        <p>The settings loader converts values based on the type column and writes the resulting array into the PHP settings cache.</p>
+        <p>See the <a href="docs/05-configuration/site-settings.html">Environment Configuration and Site Settings</a> article for the complete loading and cache process.</p>
+    </section>
+
+    <section id="ratings">
+        <h2>ratings</h2>
+        <p><strong>Purpose:</strong> stores member ratings for torrents.</p>
+        <p>Composite primary key: <code>torrent, user</code>.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>torrent</code></td><td>Rated torrent ID.</td></tr>
+                <tr><td><code>user</code></td><td>Member who submitted the rating.</td></tr>
+                <tr><td><code>rating</code></td><td>Stored rating value.</td></tr>
+                <tr><td><code>added</code></td><td>Rating date.</td></tr>
+            </tbody>
+        </table>
+        <p>The composite primary key prevents a member from having multiple rating rows for the same torrent.</p>
+        <p>An additional index on <code>user</code> supports member-based rating lookups.</p>
+    </section>
+
+    <section id="torrent-tags">
+        <h2>tags and torrenttag</h2>
+        <p>These two tables provide the many-to-many relationship between torrents and tags.</p>
+
+        <h3>tags</h3>
+        <p>Stores the available tag definitions.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>id</code></td><td>Tag ID.</td></tr>
+                <tr><td><code>name</code></td><td>Tag name.</td></tr>
+                <tr><td><code>colour</code></td><td>Tag display colour.</td></tr>
+                <tr><td><code>type</code></td><td>Tag category/type.</td></tr>
+            </tbody>
+        </table>
+        <p>Primary key: <code>id</code>. Additional index: <code>name</code>.</p>
+
+        <h3>torrenttag</h3>
+        <p>Links a torrent to a tag.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>torrent_id</code></td><td>Torrent ID.</td></tr>
+                <tr><td><code>tag_id</code></td><td>Tag ID.</td></tr>
+            </tbody>
+        </table>
+        <p>Composite primary key: <code>torrent_id, tag_id</code>.</p>
+        <p>Additional index: <code>tag_id</code>.</p>
+        <p>The primary key prevents the same tag from being attached to the same torrent more than once.</p>
+    </section>
+
+    <section id="categories">
+        <h2>categories</h2>
+        <p><strong>Purpose:</strong> stores torrent categories and their parent/subcategory information.</p>
+        <p>Primary key: <code>id</code>.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>id</code></td><td>Category ID.</td></tr>
+                <tr><td><code>name</code></td><td>Category name.</td></tr>
+                <tr><td><code>sort_index</code></td><td>Display ordering.</td></tr>
+                <tr><td><code>image</code></td><td>Category image reference.</td></tr>
+                <tr><td><code>subcat</code></td><td>Subcategory indicator.</td></tr>
+                <tr><td><code>parent_cat</code></td><td>Parent category reference stored as a string.</td></tr>
+                <tr><td><code>sub_sort</code></td><td>Subcategory ordering value.</td></tr>
+            </tbody>
+        </table>
+        <p>Unique index: <code>parent_cat, name</code>.</p>
+        <p>Torrents refer to categories through <code>torrents.category</code>. The parent/subcategory structure is maintained by the application.</p>
+    </section>
+
+    <section id="torrent-language">
+        <h2>torrentlang</h2>
+        <p><strong>Purpose:</strong> stores the language options available when categorising a torrent.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>id</code></td><td>Language ID.</td></tr>
+                <tr><td><code>name</code></td><td>Language name.</td></tr>
+                <tr><td><code>image</code></td><td>Language image or flag reference.</td></tr>
+                <tr><td><code>sort_index</code></td><td>Display ordering.</td></tr>
+            </tbody>
+        </table>
+        <p>Primary key: <code>id</code>.</p>
+        <p>Torrents refer to this table through <code>torrents.torrentlang</code>.</p>
+    </section>
+
+    <section id="comments">
+        <h2>comments</h2>
+        <p><strong>Purpose:</strong> stores comments associated with torrents, news and requests.</p>
+        <p>Primary key: <code>id</code>.</p>
+        <table>
+            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>id</code></td><td>Comment ID.</td></tr>
+                <tr><td><code>user</code></td><td>Member who posted the comment.</td></tr>
+                <tr><td><code>torrent</code></td><td>Associated torrent ID.</td></tr>
+                <tr><td><code>added</code></td><td>Comment date.</td></tr>
+                <tr><td><code>text</code></td><td>Current comment content.</td></tr>
+                <tr><td><code>news</code></td><td>Associated news item ID.</td></tr>
+                <tr><td><code>req</code></td><td>Associated request ID.</td></tr>
+                <tr><td><code>ori_text</code></td><td>Original comment text.</td></tr>
+                <tr><td><code>editedby</code></td><td>Stored edit information.</td></tr>
+                <tr><td><code>editedat</code></td><td>Last edit date.</td></tr>
+                <tr><td><code>type</code></td><td>Comment type.</td></tr>
+            </tbody>
+        </table>
+        <p>Indexes: <code>user</code> and <code>torrent</code>.</p>
+        <p>The table supports several content types through its association fields and <code>type</code> column.</p>
+    </section>
+
+    <section id="schema-notes">
+        <h2>Important schema notes</h2>
+        <ul>
+            <li>The supplied schema contains no declared foreign key constraints.</li>
+            <li>Most relationships are maintained by application queries.</li>
+            <li>Several status fields use strings or ENUM values such as <code>yes</code> and <code>no</code>, rather than SQL booleans.</li>
+            <li><code>snatched</code> is historical download data and should not be confused with current peer records.</li>
+            <li><code>warnings</code> stores individual warning records; user status columns are separate summary values.</li>
+            <li><code>settings</code> is the source for editable settings, while <code>CONFIG</code> is the PHP runtime representation.</li>
+            <li>Do not change column names or types without checking the PHP code and existing SQL queries that depend on them.</li>
+        </ul>
+    </section>
+</article>

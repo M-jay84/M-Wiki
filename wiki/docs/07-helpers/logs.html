@@ -1,0 +1,49 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>LogsHelper</h1>
+        <p class="lead">Writes site activity entries to the database log table.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Helpers\LogsHelper</code> provides one central method for recording site activity, including staff actions, edits, deletions and other administrative events.</p>
+        <p>It writes to the <code>log</code> table, using the fields:</p>
+        <ul>
+            <li><code>added</code> — date and time of the entry.</li>
+            <li><code>txt</code> — activity description.</li>
+        </ul>
+    </section>
+
+    <section id="write">
+        <h2>Write a log entry</h2>
+        <h3><code>write(string $text): void</code></h3>
+        <p>Appends one activity entry to the site log.</p>
+        <p><strong>Parameter:</strong> <code>$text</code> is the description of the action being recorded.</p>
+        <p>The method trims whitespace from the beginning and end of the message. Empty messages are ignored. Messages longer than 2,000 characters are truncated and end with an ellipsis.</p>
+        <p>The current date and time are stored using the <code>Y-m-d H:i:s</code> format.</p>
+        <p><strong>Returns:</strong> Nothing.</p>
+        <pre><code>use Backend\Libs\Helpers\LogsHelper;
+
+LogsHelper::write(
+    'User updated torrent details: ' . $torrentId
+);</code></pre>
+    </section>
+
+    <section id="dependencies">
+        <h2>Dependencies</h2>
+        <ul>
+            <li><code>DB</code> — inserts the log row.</li>
+            <li>PHP <code>date()</code> — generates the timestamp.</li>
+        </ul>
+        <p>The helper does not display log entries or provide search and deletion functions. It is a write-only helper.</p>
+    </section>
+
+    <section id="usage">
+        <h2>Usage guidance</h2>
+        <p>Use clear descriptions that identify the action and relevant record. Where appropriate, include the affected user or item ID so staff can understand what happened when reviewing the log.</p>
+        <pre><code>LogsHelper::write(
+    'Staff deleted torrent ID ' . $torrentId
+);</code></pre>
+    </section>
+</article>

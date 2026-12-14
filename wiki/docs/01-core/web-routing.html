@@ -1,0 +1,202 @@
+
+<div class="eyebrow">CORE APPLICATION</div>
+
+<h1>URL Rewriting and Routing</h1>
+
+<p class="lead">
+    M-BiTsy uses Apache rewrite rules to send normal website
+    requests through a central PHP front controller.
+</p>
+
+<h2>File Location</h2>
+
+<pre><code>M-BiTsy/.htaccess</code></pre>
+
+<h2>Purpose</h2>
+
+<p>
+    The root <code>.htaccess</code> file performs two main tasks:
+</p>
+
+<ul>
+    <li>Blocks direct web access to selected application directories.</li>
+    <li>Rewrites website requests to <code>index.php</code>.</li>
+</ul>
+
+<h2>Apache Configuration</h2>
+
+<p>
+    The rewrite rules are enclosed in an
+    <code>IfModule mod_rewrite.c</code> block.
+</p>
+
+<pre><code>&lt;IfModule mod_rewrite.c&gt;
+    Options -MultiViews -Indexes
+    RewriteEngine On
+
+    # Block sensitive directories
+    RewriteRule ^Backend(/|$) - [F,L]
+    RewriteRule ^page(/|$) - [F,L]
+    RewriteRule ^storage/(attachments|avatars|cache|images|language|logs|nfos|tmdb|torrents)(/|$) - [F,L]
+
+    # Block hidden files and folders
+    RewriteRule (^|/)\. - [F,L]
+
+    # Front controller
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.+)$ index.php?url=$1 [QSA,L]
+&lt;/IfModule&gt;</code></pre>
+
+<h2>1. Disable Directory Listing</h2>
+
+<pre><code>Options -MultiViews -Indexes</code></pre>
+
+<p>
+    Disables Apache MultiViews and directory indexes for
+    this directory.
+</p>
+
+<h2>2. Enable Rewrite Processing</h2>
+
+<pre><code>RewriteEngine On</code></pre>
+
+<p>
+    Enables the rewrite engine for the rules that follow.
+</p>
+
+<h2>3. Block Backend Access</h2>
+
+<pre><code>RewriteRule ^Backend(/|$) - [F,L]</code></pre>
+
+<p>
+    Blocks direct web requests to the Backend directory.
+</p>
+
+<p>
+    The <code>F</code> flag returns a forbidden response.
+    The <code>L</code> flag stops processing further rewrite rules.
+</p>
+
+<h2>4. Block Direct Page Access</h2>
+
+<pre><code>RewriteRule ^page(/|$) - [F,L]</code></pre>
+
+<p>
+    Prevents visitors from requesting page PHP files directly.
+    Website page handling is intended to go through the router.
+</p>
+
+<h2>5. Restrict Storage Directories</h2>
+
+<pre><code>RewriteRule ^storage/(attachments|avatars|cache|images|language|logs|nfos|tmdb|torrents)(/|$) - [F,L]</code></pre>
+
+<p>
+    Blocks direct web access to the listed storage directories.
+</p>
+
+<p>
+    Notice that <code>theme</code> is not included in this
+    blocked-directory expression. The source comment explicitly
+    identifies the theme directory as an exception.
+</p>
+
+<h2>6. Block Hidden Files</h2>
+
+<pre><code>RewriteRule (^|/)\. - [F,L]</code></pre>
+
+<p>
+    Blocks requests for paths containing a hidden filename
+    or directory beginning with a dot.
+</p>
+
+<h2>7. Preserve Existing Files and Directories</h2>
+
+<pre><code>RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d</code></pre>
+
+<p>
+    These conditions check that the requested path is not
+    an existing file and is not an existing directory.
+</p>
+
+<p>
+    Existing files and directories are therefore not rewritten
+    by the front-controller rule that follows.
+</p>
+
+<h2>8. Rewrite to index.php</h2>
+
+<pre><code>RewriteRule ^(.+)$ index.php?url=$1 [QSA,L]</code></pre>
+
+<p>
+    Requests that pass the preceding conditions are rewritten
+    to <code>index.php</code>.
+</p>
+
+<p>
+    The requested path is passed through the <code>url</code>
+    query parameter.
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Flag</th>
+            <th>Meaning</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>QSA</code></td>
+            <td>Appends the original query string to the rewritten URL.</td>
+        </tr>
+        <tr>
+            <td><code>L</code></td>
+            <td>Stops processing further rewrite rules.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Example Request</h2>
+
+<p>
+    A request such as:
+</p>
+
+<pre><code>https://example.com/torrent/view/123</code></pre>
+
+<p>
+    Is rewritten internally to a request using:
+</p>
+
+<pre><code>index.php?url=torrent/view/123</code></pre>
+
+<p>
+    The front controller then loads the application bootstrap
+    and calls the router.
+</p>
+
+<h2>Important Server Requirements</h2>
+
+<ul>
+    <li>Apache must have mod_rewrite enabled.</li>
+    <li>The server must permit the required .htaccess overrides.</li>
+    <li>The root .htaccess file must be in the application web root.</li>
+    <li>Alternative web servers need equivalent rewrite and access rules.</li>
+</ul>
+
+<div class="callout">
+    <strong>Security note:</strong>
+    Rewrite rules are one layer of protection. Sensitive files
+    should also be protected by correct server permissions and
+    application-level access controls.
+</div>
+
+<h2>Related Files</h2>
+
+<ul>
+    <li><code>index.php</code></li>
+    <li><code>Backend/init.php</code></li>
+    <li><code>Backend/functions/router_functions.php</code></li>
+</ul>

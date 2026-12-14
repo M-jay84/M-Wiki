@@ -1,0 +1,205 @@
+
+<div class="eyebrow">GETTING STARTED</div>
+
+<h1>Project Structure</h1>
+
+<p class="lead">
+    M-BiTsy separates the website entry point, backend functionality,
+    page files, tracker endpoints and persistent storage.
+</p>
+
+<h2>Top-Level Structure</h2>
+
+<p>
+    The main application is contained inside the
+    <code>M-BiTsy/</code> directory.
+</p>
+
+<pre><code>M-BiTsy/
+│
+├── .htaccess
+├── index.php
+├── announce.php
+├── scrape.php
+│
+├── Backend/
+│   ├── init.php
+│   ├── paths.php
+│   │
+│   ├── config/
+│   │   ├── config.php
+│   │   └── defaults.php
+│   │
+│   ├── functions/
+│   │   ├── bbcode_functions.php
+│   │   ├── error_functions.php
+│   │   ├── helper_functions.php
+│   │   ├── language_functions.php
+│   │   ├── router_functions.php
+│   │   └── tracker_functions.php
+│   │
+│   └── Libs/
+│       ├── Auth.php
+│       ├── Cache.php
+│       ├── DB.php
+│       ├── Ip.php
+│       ├── TTMail.php
+│       ├── Helpers/
+│       └── Torrents/
+│
+├── page/
+│   └── individual page folders and PHP files
+│
+└── storage/
+    ├── attachments/
+    ├── avatars/
+    ├── cache/
+    ├── images/
+    ├── language/
+    ├── logs/
+    ├── nfos/
+    ├── theme/
+    ├── torrents/
+    └── tmdb/</code></pre>
+
+<h2>Root Application Files</h2>
+
+<h3>index.php</h3>
+
+<p>
+    The main website front controller. It defines
+    <code>BASEROOT</code>, loads the application bootstrap
+    and calls the router.
+</p>
+
+<h3>announce.php</h3>
+
+<p>
+    The standalone BitTorrent announce endpoint. It handles
+    client announce requests and does not load the full
+    website bootstrap.
+</p>
+
+<h3>scrape.php</h3>
+
+<p>
+    The standalone BitTorrent scrape endpoint. It is a
+    separate entry point from the normal website request flow.
+</p>
+
+<h3>.htaccess</h3>
+
+<p>
+    Contains Apache rewrite and access-control rules.
+    It blocks direct access to selected application directories
+    and routes non-file, non-directory requests through
+    <code>index.php</code>.
+</p>
+
+<h2>Backend Directory</h2>
+
+<p>
+    The <code>Backend/</code> directory contains shared application
+    code that is used by the main website.
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Directory / File</th>
+            <th>Responsibility</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>init.php</code></td>
+            <td>Loads and initialises the application.</td>
+        </tr>
+        <tr>
+            <td><code>paths.php</code></td>
+            <td>Defines filesystem path constants and the request guard.</td>
+        </tr>
+        <tr>
+            <td><code>config/</code></td>
+            <td>Contains connection configuration and default site settings.</td>
+        </tr>
+        <tr>
+            <td><code>functions/</code></td>
+            <td>Contains shared procedural application functions.</td>
+        </tr>
+        <tr>
+            <td><code>Libs/</code></td>
+            <td>Contains namespaced classes and supporting libraries.</td>
+        </tr>
+        <tr>
+            <td><code>Libs/Helpers/</code></td>
+            <td>Contains feature-specific helper classes.</td>
+        </tr>
+        <tr>
+            <td><code>Libs/Torrents/</code></td>
+            <td>Contains torrent-related processing classes.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Page Directory</h2>
+
+<p>
+    The <code>page/</code> directory contains the individual PHP
+    page files used by the website.
+</p>
+
+<p>
+    Pages are organised into feature folders, rather than being
+    placed together in one large directory. Examples include
+    administration, authentication and other website features.
+</p>
+
+<p>
+    The page directory is blocked from direct web access by the
+    supplied root <code>.htaccess</code> rules. Page execution
+    is intended to happen through the application routing system.
+</p>
+
+<h2>Storage Directory</h2>
+
+<p>
+    The <code>storage/</code> directory holds application data
+    and resources that are separate from the PHP application code.
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Directory</th>
+            <th>Purpose</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td><code>attachments/</code></td><td>Stored attachments.</td></tr>
+        <tr><td><code>avatars/</code></td><td>User avatar files.</td></tr>
+        <tr><td><code>cache/</code></td><td>Cached application data.</td></tr>
+        <tr><td><code>images/</code></td><td>Stored images.</td></tr>
+        <tr><td><code>language/</code></td><td>Language files.</td></tr>
+        <tr><td><code>logs/</code></td><td>Application logs.</td></tr>
+        <tr><td><code>nfos/</code></td><td>NFO files.</td></tr>
+        <tr><td><code>theme/</code></td><td>Theme resources.</td></tr>
+        <tr><td><code>torrents/</code></td><td>Stored torrent files.</td></tr>
+        <tr><td><code>tmdb/</code></td><td>TMDB-related stored data.</td></tr>
+    </tbody>
+</table>
+
+<h2>Why the Separation Matters</h2>
+
+<p>
+    Keeping the application code separate from storage makes
+    it easier to manage permissions, protect private files and
+    maintain the project.
+</p>
+
+<p>
+    The backend provides reusable functionality, while the page
+    directory contains the individual website actions and views.
+    The tracker endpoints remain independent so they do not need
+    to initialise the entire website for every client request.
+</p>

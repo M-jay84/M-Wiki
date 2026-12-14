@@ -1,0 +1,123 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>TagsHelper</h1>
+        <p class="lead">Manages torrent tags, including loading available tags, displaying selected tags and saving a torrent's tag associations.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Helpers\TagsHelper</code> manages the many-to-many relationship between tags and torrents.</p>
+        <p>It uses two database tables:</p>
+        <table>
+            <thead><tr><th>Table</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>tags</code></td><td>Stores tag definitions: <code>id</code>, <code>name</code>, <code>colour</code> and <code>type</code>.</td></tr>
+                <tr><td><code>torrenttag</code></td><td>Connects tags to torrents using <code>torrent_id</code> and <code>tag_id</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>A torrent can have a maximum of five tags when saved through this helper.</p>
+    </section>
+
+    <section id="all-tags">
+        <h2>Get all tags</h2>
+        <h3><code>get_all_tags(string $type = 'torrent'): array</code></h3>
+        <p>Retrieves all tag definitions matching the supplied type.</p>
+        <ul>
+            <li><code>$type</code> — tag type to retrieve. Defaults to <code>torrent</code>.</li>
+        </ul>
+        <p>Results are ordered alphabetically by tag name.</p>
+        <p>Returns a list of associative database rows. Returns an empty array when no tags are found.</p>
+        <pre><code>$tags = TagsHelper::get_all_tags();
+
+// Retrieve a different tag type.
+$otherTags = TagsHelper::get_all_tags('news');</code></pre>
+    </section>
+
+    <section id="torrent-tags">
+        <h2>Get tags attached to a torrent</h2>
+        <h3><code>get_torrent_tags(int $torrentId): array</code></h3>
+        <p>Retrieves the tags associated with one torrent by joining <code>torrenttag</code> to <code>tags</code>.</p>
+        <ul>
+            <li><code>$torrentId</code> — torrent ID.</li>
+        </ul>
+        <p>Returns a list containing:</p>
+        <ul>
+            <li><code>id</code> — tag ID.</li>
+            <li><code>name</code> — tag name.</li>
+            <li><code>colour</code> — tag colour.</li>
+        </ul>
+        <p>Results are ordered alphabetically by tag name. An invalid torrent ID or no matching tags returns an empty array.</p>
+        <pre><code>$tags = TagsHelper::get_torrent_tags($torrentId);</code></pre>
+    </section>
+
+    <section id="picker">
+        <h2>Render the tag picker</h2>
+        <h3><code>render_tag_picker(array $selectedIds = []): void</code></h3>
+        <p>Prints a checkbox picker for use in torrent upload and edit forms.</p>
+        <ul>
+            <li><code>$selectedIds</code> — list of tag IDs that should initially be selected. Defaults to an empty array.</li>
+        </ul>
+        <p>The picker loads all tags of type <code>torrent</code>. Selected IDs are converted to integers before comparison.</p>
+        <p>Each checkbox uses the field name <code>tags[]</code>. The selected state is also reflected by the <code>active</code> CSS class on its label.</p>
+        <p>The tag colour is supplied through the CSS custom property <code>--tag-color</code>.</p>
+        <p>If no tags are available, the helper prints a translated message instead of an empty picker.</p>
+        <pre><code>// New torrent: no tags selected.
+TagsHelper::render_tag_picker();
+
+// Edit torrent: preselect its existing tags.
+$selected = array_column(
+    TagsHelper::get_torrent_tags($torrentId),
+    'id'
+);
+
+TagsHelper::render_tag_picker($selected);</code></pre>
+    </section>
+
+    <section id="render">
+        <h2>Render torrent tags</h2>
+        <h3><code>render_torrent_tags(int $torrentId): void</code></h3>
+        <p>Prints the tags attached to a torrent as read-only clickable badges.</p>
+        <p>Each badge links to:</p>
+        <pre><code>tag/index/{tagName}</code></pre>
+        <p>The tag name is URL-encoded. The tag colour is supplied through <code>--tag-color</code>.</p>
+        <p>If the torrent has no tags, nothing is printed.</p>
+        <pre><code>// Display tags on a torrent detail page.
+TagsHelper::render_torrent_tags($torrentId);</code></pre>
+    </section>
+
+    <section id="save">
+        <h2>Save torrent tags</h2>
+        <h3><code>save_torrent_tags(int $torrentId, array $tagIds): void</code></h3>
+        <p>Replaces all tag associations for a torrent.</p>
+        <ul>
+            <li><code>$torrentId</code> — torrent ID to update.</li>
+            <li><code>$tagIds</code> — list of tag IDs to associate with the torrent.</li>
+        </ul>
+        <p>The helper processes the supplied IDs by:</p>
+        <ol>
+            <li>Converting values to integers.</li>
+            <li>Removing zero and negative IDs.</li>
+            <li>Removing duplicate IDs.</li>
+            <li>Keeping at most the first five unique IDs.</li>
+            <li>Deleting the torrent's existing associations.</li>
+            <li>Inserting the remaining associations.</li>
+        </ol>
+        <p>An invalid torrent ID causes the method to return without making changes. Supplying an empty array removes all existing tag associations.</p>
+        <pre><code>// Replace the torrent's current tags.
+TagsHelper::save_torrent_tags(
+    $torrentId,
+    [2, 4, 7]
+);
+
+// Remove all tags.
+TagsHelper::save_torrent_tags($torrentId, []);</code></pre>
+    </section>
+
+    <section id="security">
+        <h2>Validation and security</h2>
+        <p>The helper sanitises tag IDs as positive integers and limits the number saved to five. However, it does not check whether each supplied tag ID exists or whether its type is <code>torrent</code>.</p>
+        <p>The upload/edit submission handler should validate submitted IDs against the available torrent tags and enforce the member's permission to edit the torrent.</p>
+        <p>The helper does not create, rename or delete tag definitions. Those operations belong to tag administration functionality.</p>
+    </section>
+</article>

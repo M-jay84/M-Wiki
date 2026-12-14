@@ -1,0 +1,300 @@
+
+<div class="eyebrow">CORE APPLICATION</div>
+
+<h1>Default Settings Reference</h1>
+
+<p class="lead">
+    The defaults file defines the canonical default values for
+    M-BiTsy site settings. These settings control tracker behaviour,
+    membership, security, uploads, the user interface and other
+    application features.
+</p>
+
+<h2>File Location</h2>
+
+<pre><code>M-BiTsy/Backend/config/defaults.php</code></pre>
+
+<h2>Purpose</h2>
+
+<p>
+    Unlike <code>config.php</code>, which contains database
+    connection details and fixed URLs, the defaults file returns
+    an associative PHP array containing the normal site settings.
+</p>
+
+<p>
+    The file is used by the settings system when default values
+    are needed, including the settings reset functionality and
+    the database settings loading process.
+</p>
+
+<h2>Return Value</h2>
+
+<p>
+    The file returns an associative array.
+</p>
+
+<pre><code>return [
+    'SITENAME' => 'M-BiTsy',
+    'SITEEMAIL' => 'something@email.com',
+    'SITE_ONLINE' => true,
+    'DEFAULTLANG' => 'english',
+    'DEFAULTTHEME' => 'default'
+];</code></pre>
+
+<p>
+    The example above shows the structure of the settings array.
+    The actual source file contains additional settings.
+</p>
+
+<h2>How Settings Are Used</h2>
+
+<p>
+    The application bootstrap calls:
+</p>
+
+<pre><code>$config = \Backend\Libs\DB::loadSettings($settingsCache);
+define('CONFIG', $config);</code></pre>
+
+<p>
+    The returned settings array becomes the application-wide
+    <code>CONFIG</code> constant.
+</p>
+
+<p>
+    Application code can then read a setting using its key:
+</p>
+
+<pre><code>$siteName = CONFIG['SITENAME'];
+$defaultTheme = CONFIG['DEFAULTTHEME'];</code></pre>
+
+<h2>Settings Categories</h2>
+
+<p>
+    The supplied defaults file groups its settings into the
+    following categories.
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Category</th>
+            <th>Examples</th>
+            <th>Purpose</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Core Site</td>
+            <td><code>SITENAME</code>, <code>SITEEMAIL</code>, <code>SITE_ONLINE</code></td>
+            <td>Basic site identity and availability.</td>
+        </tr>
+        <tr>
+            <td>Tracker / Announce</td>
+            <td><code>ALLOWEXTERNAL</code>, <code>PEER_LIMIT</code>, <code>ANNOUNCEINTERVAL</code></td>
+            <td>Tracker and announce behaviour.</td>
+        </tr>
+        <tr>
+            <td>Membership / Access</td>
+            <td><code>MEMBERSONLY</code>, <code>INVITEONLY</code>, <code>MAXUSERS</code></td>
+            <td>Registration and membership restrictions.</td>
+        </tr>
+        <tr>
+            <td>Security</td>
+            <td><code>CAPTCHA_ON</code>, <code>CSRF_Token</code>, <code>IPCHECK</code></td>
+            <td>Security-related feature switches and settings.</td>
+        </tr>
+        <tr>
+            <td>Uploads / Images</td>
+            <td><code>ANONYMOUSUPLOAD</code>, <code>IMAGEMAXFILESIZE</code>, <code>ALLOWEDIMAGETYPES</code></td>
+            <td>Upload behaviour and image restrictions.</td>
+        </tr>
+        <tr>
+            <td>Browse / UI</td>
+            <td><code>TORRENTTABLE_COLUMNS</code>, <code>FORUMS</code>, <code>SHOUTBOX</code></td>
+            <td>Website display and feature availability.</td>
+        </tr>
+        <tr>
+            <td>External Media</td>
+            <td><code>_TMDBAPIKEY</code>, <code>_OMDBAPIKEY</code>, <code>_RAWGAPIKEY</code></td>
+            <td>External media service configuration.</td>
+        </tr>
+        <tr>
+            <td>Freeleech / Bonus</td>
+            <td><code>FREELEECHGBON</code>, <code>BONUSPERTIME</code>, <code>ADDBONUS</code></td>
+            <td>Freeleech and bonus behaviour.</td>
+        </tr>
+        <tr>
+            <td>Cache / Cleanup</td>
+            <td><code>CACHE_TYPE</code>, <code>AUTOCLEANINTERVAL</code>, <code>LOGCLEAN</code></td>
+            <td>Cache selection and scheduled cleanup settings.</td>
+        </tr>
+        <tr>
+            <td>Mail</td>
+            <td><code>mail_type</code>, <code>mail_smtp_host</code>, <code>mail_smtp_port</code></td>
+            <td>Email delivery configuration.</td>
+        </tr>
+        <tr>
+            <td>Ratio Wait Rules</td>
+            <td><code>CLASS_WAIT</code>, <code>GIGSA</code>, <code>RATIOA</code></td>
+            <td>Download wait rules based on ratio and download volume.</td>
+        </tr>
+        <tr>
+            <td>Ratio Warnings</td>
+            <td><code>RATIOWARNENABLE</code>, <code>RATIOWARNMINRATIO</code></td>
+            <td>Automatic low-ratio warning rules.</td>
+        </tr>
+        <tr>
+            <td>Hit and Run</td>
+            <td><code>HNR_ENABLED</code>, <code>HNR_SEEDTIME</code>, <code>HNR_GRACE_HOURS</code></td>
+            <td>Hit and Run requirements and thresholds.</td>
+        </tr>
+        <tr>
+            <td>Warning Ladder</td>
+            <td><code>WARN_DLBAN_COUNT</code>, <code>WARN_BAN_COUNT</code></td>
+            <td>Account restrictions based on active warning counts.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Examples of Important Settings</h2>
+
+<h3>SITENAME</h3>
+
+<pre><code>'SITENAME' => 'M-BiTsy'</code></pre>
+
+<p>
+    The display name used by the application.
+</p>
+
+<h3>SITE_SECRET</h3>
+
+<pre><code>'SITE_SECRET' => 'your-32-character-secret-here'</code></pre>
+
+<p>
+    The secret used by the remember-me authentication mechanism.
+    The source specifically documents that this must be a real
+    32-character random string in production.
+</p>
+
+<div class="callout">
+    <strong>Security warning:</strong>
+    The supplied default value is an example and must not be
+    relied upon as a production secret. Replace it with a
+    unique secret for each installation.
+</div>
+
+<h3>DEFAULTLANG</h3>
+
+<pre><code>'DEFAULTLANG' => 'english'</code></pre>
+
+<p>
+    The fallback language used by the language system when
+    the user has not selected a session language.
+</p>
+
+<h3>DEFAULTTHEME</h3>
+
+<pre><code>'DEFAULTTHEME' => 'default'</code></pre>
+
+<p>
+    The fallback theme used when the user has not selected
+    a stylesheet.
+</p>
+
+<h3>PEER_LIMIT</h3>
+
+<pre><code>'PEER_LIMIT' => 50</code></pre>
+
+<p>
+    The maximum number of peers returned in a compact announce
+    response.
+</p>
+
+<h3>ANNOUNCEINTERVAL</h3>
+
+<pre><code>'ANNOUNCEINTERVAL' => 600</code></pre>
+
+<p>
+    The default announce interval in seconds. The supplied
+    default is 600 seconds.
+</p>
+
+<h3>ALLOWEXTERNAL</h3>
+
+<pre><code>'ALLOWEXTERNAL' => true</code></pre>
+
+<p>
+    Controls whether external torrents are allowed by the
+    relevant application functionality.
+</p>
+
+<h3>TORRENTTABLE_COLUMNS</h3>
+
+<pre><code>'TORRENTTABLE_COLUMNS' =>
+    'category,name,dl,magnet,uploader,size,completed,seeders,leechers,health,external,added'</code></pre>
+
+<p>
+    Defines the columns used by the torrent list table rendered
+    by <code>TableHelper::torrentTable()</code>.
+</p>
+
+<h2>Settings That Are Not Stored Here</h2>
+
+<p>
+    The source comments explain that membership class thresholds
+    such as <code>_VIP</code> and <code>_UPLOADER</code> are not
+    stored in this defaults array.
+</p>
+
+<p>
+    These are managed through the groups and permissions tables.
+</p>
+
+<h2>Units and Values Matter</h2>
+
+<p>
+    Some settings represent seconds, bytes, counts, percentages
+    or feature switches. Developers must check the intended unit
+    before changing or displaying a setting.
+</p>
+
+<p>
+    Examples from the supplied defaults include:
+</p>
+
+<ul>
+    <li><code>HNR_SEEDTIME</code> – seconds.</li>
+    <li><code>ANNOUNCEINTERVAL</code> – seconds.</li>
+    <li><code>IMAGEMAXFILESIZE</code> – bytes.</li>
+    <li><code>HNR_GRACE_HOURS</code> – hours.</li>
+    <li><code>LOGCLEAN</code> – days.</li>
+</ul>
+
+<h2>Adding a New Setting</h2>
+
+<p>
+    When adding a new setting, check the database settings
+    structure and the settings-loading implementation.
+</p>
+
+<p>
+    The new setting should have a matching default value and
+    should be added to the administration settings interface
+    where appropriate.
+</p>
+
+<p>
+    Also check every feature that reads the setting so that
+    its type, default and expected behaviour are consistent.
+</p>
+
+<h2>Related Files</h2>
+
+<ul>
+    <li><code>Backend/config/config.php</code></li>
+    <li><code>Backend/init.php</code></li>
+    <li><code>Backend/Libs/DB.php</code></li>
+    <li><code>Backend/config/cache.php</code></li>
+    <li><code>page/admin/settings.php</code></li>
+</ul>

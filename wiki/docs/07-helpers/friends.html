@@ -1,0 +1,91 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>FriendsHelper</h1>
+        <p class="lead">Checks friend and enemy relationships and generates the profile action buttons for adding, removing or blocking members.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Helpers\FriendsHelper</code> works with the <code>friends</code> table.</p>
+        <p>The table stores the relationship from one member towards another:</p>
+        <table>
+            <thead><tr><th>Column</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>userid</code></td><td>Member creating the relationship.</td></tr>
+                <tr><td><code>friendid</code></td><td>Target member.</td></tr>
+                <tr><td><code>friend</code></td><td>Relationship value: <code>friend</code> or <code>enemy</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>Relationships are directional. A member adding another member does not automatically create the reverse relationship.</p>
+    </section>
+
+    <section id="status">
+        <h2>Get relationship status</h2>
+        <h3><code>status(int $userId, int $targetId): string</code></h3>
+        <p>Returns the relationship from one member to another.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$userId</code></td><td>ID of the member whose relationship is being checked.</td></tr>
+                <tr><td><code>$targetId</code></td><td>ID of the target member.</td></tr>
+            </tbody>
+        </table>
+        <p>Possible return values:</p>
+        <ul>
+            <li><code>friend</code> — the target is on the member's friend list.</li>
+            <li><code>enemy</code> — the target is blocked by the member.</li>
+            <li><code>''</code> — no recognised relationship exists.</li>
+        </ul>
+        <p>Returns an empty string if either ID is invalid or both IDs are the same.</p>
+        <pre><code>$status = FriendsHelper::status($userId, $targetId);
+
+if ($status === 'friend') {
+    // The target is a friend.
+} elseif ($status === 'enemy') {
+    // The target is blocked.
+}</code></pre>
+    </section>
+
+    <section id="buttons">
+        <h2>Profile action buttons</h2>
+        <h3><code>actionButtons(int $targetId): string</code></h3>
+        <p>Builds the HTML buttons displayed on another member's profile.</p>
+        <p>The method checks the current authentication state and current member ID. It returns an empty string when:</p>
+        <ul>
+            <li>The visitor is not logged in.</li>
+            <li>The target ID is invalid.</li>
+            <li>The visitor is viewing their own profile.</li>
+        </ul>
+        <p>For an eligible profile, it checks the current relationship and generates two actions:</p>
+        <table>
+            <thead><tr><th>Current status</th><th>Displayed action</th></tr></thead>
+            <tbody>
+                <tr><td>No friend relationship</td><td>Add friend</td></tr>
+                <tr><td>Already a friend</td><td>Remove friend</td></tr>
+                <tr><td>Not blocked</td><td>Block</td></tr>
+                <tr><td>Already blocked</td><td>Unblock</td></tr>
+            </tbody>
+        </table>
+        <p>The generated routes are:</p>
+        <pre><code>friend/submit/{targetId}/friend
+friend/submit/{targetId}/friend/1
+
+friend/submit/{targetId}/enemy
+friend/submit/{targetId}/enemy/1</code></pre>
+        <p>The final <code>/1</code> segment is used for the removal or unblock action.</p>
+        <pre><code>// Display profile friend and block controls.
+echo FriendsHelper::actionButtons($profileUserId);</code></pre>
+    </section>
+
+    <section id="notes">
+        <h2>Implementation notes</h2>
+        <ul>
+            <li>Both methods are static.</li>
+            <li>Database access uses parameterised queries through <code>DB::run()</code>.</li>
+            <li><code>actionButtons()</code> generates HTML; it does not update the friends table.</li>
+            <li>The submit route must validate authentication, target IDs and request permissions before changing a relationship.</li>
+            <li>Adding someone as a friend or enemy affects the current member's relationship towards that target only.</li>
+        </ul>
+    </section>
+</article>

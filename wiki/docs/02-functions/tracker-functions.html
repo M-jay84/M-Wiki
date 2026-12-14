@@ -1,0 +1,362 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Tracker Functions</h1>
+        <p class="lead">Global utilities for torrent sizes, ratios, health, NFO files, timezone display, image uploads and member names.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p>Source: <code>Backend/functions/tracker_functions.php</code>.</p>
+        <p>This file contains commonly used utilities for torrent and member displays. It also defines the global <code>$tzs</code> timezone list.</p>
+        <p>Some function names retain their original capitalisation for compatibility with existing calls.</p>
+    </section>
+
+    <section id="secret">
+        <h2>Generate a random secret</h2>
+
+        <h3><code>mksecret(int $len = 20): string</code></h3>
+        <p>Generates a random alphanumeric string using PHP's cryptographically secure <code>random_int()</code>.</p>
+        <ul>
+            <li><code>$len</code> — desired length. Defaults to 20 and is limited to a minimum of one.</li>
+        </ul>
+        <p>The character set contains digits, uppercase letters and lowercase letters.</p>
+        <p><strong>Returns:</strong> random string of the requested length.</p>
+        <pre><code>$inviteCode = mksecret(16);
+$userSecret = mksecret(32);</code></pre>
+        <p>Suitable for invite codes and random application tokens. For security-sensitive tokens, continue to store and verify them using an appropriate secure design.</p>
+    </section>
+
+    <section id="size">
+        <h2>Format a byte size</h2>
+
+        <h3><code>mksize(int|float|string|null $s, int $precision = 2): string</code></h3>
+        <p>Converts a byte value into a readable size using binary units (powers of 1024).</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$s</code></td><td>Size in bytes.</td></tr>
+                <tr><td><code>$precision</code></td><td>Number of decimal places. Defaults to two and cannot be negative.</td></tr>
+            </tbody>
+        </table>
+        <p>Supported units are B, kB, MB, GB, TB, PB, EB, ZB and YB.</p>
+        <p>Null, zero, negative and non-finite values return <code>0 B</code>.</p>
+        <pre><code>mksize(1024);
+// 1.00 kB
+
+mksize(1073741824);
+// 1.00 GB
+
+mksize(1536, 1);
+// 1.5 kB</code></pre>
+    </section>
+
+    <section id="cutname">
+        <h2>Shorten a string</h2>
+
+        <h3><code>CutName(string $vTxt, int $car): string</code></h3>
+        <p>Shortens a string when it exceeds the requested character limit and appends three dots.</p>
+        <ul>
+            <li><code>$vTxt</code> — original text.</li>
+            <li><code>$car</code> — maximum number of characters before the dots are appended. Negative values are treated as zero.</li>
+        </ul>
+        <p>Uses <code>mb_strlen()</code> and <code>mb_substr()</code> when available to handle UTF-8 text correctly. Otherwise it falls back to standard byte-based string functions.</p>
+        <pre><code>CutName('A very long torrent name', 12);
+// A very long ...</code></pre>
+        <p><strong>Returns:</strong> original or shortened string.</p>
+        <p>The limit applies to the original text, not the final output including the appended dots.</p>
+    </section>
+
+    <section id="bytes">
+        <h2>Convert a size string to bytes</h2>
+
+        <h3><code>strtobytes(string $str): float</code></h3>
+        <p>Converts a readable size string into a numeric byte value.</p>
+        <p>Accepts a number with an optional unit: B, KB, MB, GB or TB. Units are case-insensitive and use binary multipliers.</p>
+        <pre><code>strtobytes('1 KB');
+// 1024
+
+strtobytes('1.5 GB');
+// 1610612736
+
+strtobytes('500');
+// 500</code></pre>
+        <p>Returns <code>0.0</code> when the input does not match the supported format.</p>
+        <p>Use this when importing or processing size values supplied as readable strings. It does not support every possible human-readable unit abbreviation.</p>
+    </section>
+
+    <section id="ratio">
+        <h2>Display a coloured share ratio</h2>
+
+        <h3><code>get_ratio_color(int|float|string|null $ratio): string</code></h3>
+        <p>Returns an HTML span containing the supplied ratio with a colour based on its value.</p>
+        <table>
+            <thead><tr><th>Ratio</th><th>Colour</th></tr></thead>
+            <tbody>
+                <tr><td>Below 0.5</td><td>Red</td></tr>
+                <tr><td>0.5 to below 1.0</td><td>Orange</td></tr>
+                <tr><td>1.0 to below 1.5</td><td>Yellow</td></tr>
+                <tr><td>1.5 to below 2.0</td><td>Green</td></tr>
+                <tr><td>2.0 and above</td><td>Blue</td></tr>
+            </tbody>
+        </table>
+        <p>Null, an empty string or <code>---</code> displays a white <code>---</code> value.</p>
+        <pre><code>echo get_ratio_color(0.45);
+echo get_ratio_color(1.25);
+echo get_ratio_color(2.50);</code></pre>
+        <p><strong>Returns:</strong> HTML string. The displayed ratio is escaped before output.</p>
+    </section>
+
+    <section id="health">
+        <h2>Calculate torrent health</h2>
+
+        <h3><code>health(int $leechers, int $seeders): int</code></h3>
+        <p>Calculates a health image index from the current seeder and leecher counts.</p>
+        <ul>
+            <li><code>$leechers</code> — number of leechers.</li>
+            <li><code>$seeders</code> — number of seeders.</li>
+        </ul>
+        <p>Returns an integer from 0 to 10.</p>
+        <table>
+            <thead><tr><th>Result</th><th>Meaning</th></tr></thead>
+            <tbody>
+                <tr><td>0</td><td>No activity or no seeders while leechers exist.</td></tr>
+                <tr><td>1–9</td><td>Health based on the seeder-to-leecher percentage.</td></tr>
+                <tr><td>10</td><td>More seeders than leechers, or a sufficiently high percentage.</td></tr>
+            </tbody>
+        </table>
+        <p>When there are no leechers and at least one seeder, the result is 10.</p>
+        <p>For remaining cases, the percentage is calculated as:</p>
+        <pre><code>(seeders / max(1, leechers)) * 100</code></pre>
+        <p>That percentage is mapped into ten health bands, with lower percentages receiving lower scores.</p>
+        <pre><code>$healthIndex = health(10, 5);
+
+// Use the result to select the matching health image.
+$image = 'health' . $healthIndex . '.png';</code></pre>
+        <p>The function returns only the index. It does not generate the image HTML.</p>
+    </section>
+
+    <section id="nfo">
+        <h2>Display a torrent NFO</h2>
+
+        <h3><code>displaynfo(int $id): void</code></h3>
+        <p>Loads and displays the NFO file belonging to a torrent.</p>
+        <p>The expected file path is:</p>
+        <pre><code>NFOS_PATH/{torrentId}.nfo</code></pre>
+        <p>The function checks that <code>NFOS_PATH</code> is defined, and that the requested file exists and is readable.</p>
+        <p>When an NFO is available, the contents are read and converted from CP437 to UTF-8 when the relevant PHP extension is available.</p>
+        <ul>
+            <li>Uses <code>mb_convert_encoding()</code> when available.</li>
+            <li>Otherwise uses <code>iconv()</code> when available.</li>
+            <li>Falls back to the original file contents when neither conversion method is available.</li>
+        </ul>
+        <p>The result is printed inside a <code>pre</code> element with the <code>nfo-view</code> CSS class. The content is HTML-escaped before output.</p>
+        <pre><code>displaynfo($torrentId);</code></pre>
+        <p>If the path is not configured or the file is missing, a translated message is displayed instead.</p>
+    </section>
+
+    <section id="timezone-list">
+        <h2>Timezone definitions</h2>
+        <h3><code>$tzs</code></h3>
+        <p>The file defines a global array named <code>$tzs</code> containing the timezone choices used by the profile timezone dropdown.</p>
+        <p>Each entry is keyed by an offset in minutes and contains:</p>
+        <ul>
+            <li>Index 0: human-readable GMT offset and location label.</li>
+            <li>Index 1: PHP timezone identifier.</li>
+        </ul>
+        <p>The available offsets range from UTC−12 through UTC+12, including half-hour and quarter-hour entries where provided.</p>
+        <p>The current date conversion function uses the numeric offset saved in the session. The PHP timezone identifier is retained in the list as additional timezone information.</p>
+    </section>
+
+    <section id="timezone-date">
+        <h2>Format a date in the visitor's timezone</h2>
+
+        <h3><code>user_timezone_date(mixed $timestamp = null, bool $return_int = false): string|int</code></h3>
+        <p>Converts a Unix timestamp or datetime string using the visitor's saved timezone offset.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$timestamp</code></td><td>Unix timestamp, datetime string or null for the current time.</td></tr>
+                <tr><td><code>$return_int</code></td><td>When true, returns the adjusted Unix timestamp rather than a formatted date string.</td></tr>
+            </tbody>
+        </table>
+        <p>The offset is read from <code>$_SESSION['tzoffset']</code> in minutes and added to the timestamp.</p>
+        <p>When returning a string, the format is:</p>
+        <pre><code>Y-m-d H:i:s</code></pre>
+        <pre><code>// Formatted date.
+$date = user_timezone_date('2026-11-23 08:43:18');
+
+// Adjusted timestamp.
+$timestamp = user_timezone_date(
+    '2026-11-23 08:43:18',
+    true
+);</code></pre>
+        <p>If the supplied datetime cannot be parsed, the current time is used.</p>
+        <p><strong>Important:</strong> this helper applies a fixed offset from the session. It does not calculate daylight-saving changes for a named timezone on each date.</p>
+    </section>
+
+    <section id="timezone-dropdown">
+        <h2>Build the timezone dropdown</h2>
+
+        <h3><code>timeZoneDropDown(int|string|null $tzoffset = 0): string</code></h3>
+        <p>Generates the HTML option elements for the timezone selection dropdown.</p>
+        <ul>
+            <li><code>$tzoffset</code> — currently selected offset in minutes. Defaults to zero.</li>
+        </ul>
+        <p>The function reads the global <code>$tzs</code> array, sorts the offsets numerically and marks the matching option as selected.</p>
+        <p>Both option values and labels are HTML-escaped.</p>
+        <pre><code>&lt;select name="tzoffset"&gt;
+    &lt;?= timeZoneDropDown(
+        $_SESSION['tzoffset'] ?? 0
+    ) ?&gt;
+&lt;/select&gt;</code></pre>
+        <p><strong>Returns:</strong> HTML option string.</p>
+    </section>
+
+    <section id="elapsed">
+        <h2>Display elapsed time</h2>
+
+        <h3><code>get_elapsed_time(int|string $input): string</code></h3>
+        <p>Converts a Unix timestamp or datetime string into a short human-readable elapsed-time value.</p>
+        <p>It displays at most two time units, starting with the largest available unit.</p>
+        <table>
+            <thead><tr><th>Example</th><th>Meaning</th></tr></thead>
+            <tbody>
+                <tr><td><code>1 y 6 m</code></td><td>One year and six months.</td></tr>
+                <tr><td><code>2 w 3 d</code></td><td>Two weeks and three days.</td></tr>
+                <tr><td><code>5 d 4 h</code></td><td>Five days and four hours.</td></tr>
+                <tr><td><code>2 h 15 min</code></td><td>Two hours and fifteen minutes.</td></tr>
+                <tr><td><code>&lt; 1 min</code></td><td>Less than one minute.</td></tr>
+                <tr><td><code>in future</code></td><td>Timestamp is ahead of the current time.</td></tr>
+            </tbody>
+        </table>
+        <p>Supported units are years, months, weeks, days, hours and minutes. The calculations use fixed approximations of 365 days per year and 30 days per month.</p>
+        <pre><code>echo get_elapsed_time(
+    '2026-11-23 08:43:18'
+);</code></pre>
+        <p><strong>Returns:</strong> short elapsed-time string.</p>
+    </section>
+
+    <section id="save-image">
+        <h2>Save an uploaded image</h2>
+
+        <h3><code>save_image(string $source, string $directory, string $filename, int $maxWidth = 1600, int $maxHeight = 1600): string|false</code></h3>
+        <p>Validates, optionally resizes and saves an uploaded image.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$source</code></td><td>Temporary uploaded-file path.</td></tr>
+                <tr><td><code>$directory</code></td><td>Destination directory.</td></tr>
+                <tr><td><code>$filename</code></td><td>Filename without the extension.</td></tr>
+                <tr><td><code>$maxWidth</code></td><td>Maximum width. Defaults to 1600 pixels.</td></tr>
+                <tr><td><code>$maxHeight</code></td><td>Maximum height. Defaults to 1600 pixels.</td></tr>
+            </tbody>
+        </table>
+        <h3>Supported image types</h3>
+        <ul>
+            <li>JPEG</li>
+            <li>PNG</li>
+            <li>GIF</li>
+            <li>WebP</li>
+        </ul>
+        <h3>Processing behaviour</h3>
+        <ol>
+            <li>Checks that the source is a genuine uploaded file using <code>is_uploaded_file()</code>.</li>
+            <li>Reads the image information and checks the MIME type.</li>
+            <li>Creates the destination directory if necessary.</li>
+            <li>Moves GIF and WebP files without re-encoding.</li>
+            <li>When GD and WebP support are available, resizes JPEG and PNG images when they exceed the configured dimensions.</li>
+            <li>Converts resized JPEG and PNG images to WebP at quality 85.</li>
+            <li>Falls back to the original file format if WebP conversion is unavailable or fails.</li>
+        </ol>
+        <p>Images are never enlarged. PNG transparency is preserved during conversion.</p>
+        <p><strong>Returns:</strong> saved filename including its extension, or <code>false</code> on failure.</p>
+        <pre><code>$filename = save_image(
+    $_FILES['avatar']['tmp_name'],
+    AVATAR_PATH,
+    'user_' . $userId,
+    500,
+    500
+);
+
+if ($filename !== false) {
+    // Save the returned filename in the database.
+}</code></pre>
+        <p><strong>Important:</strong> the function expects a temporary upload path, not a local image path. Validate the upload error, size and any application-specific restrictions before calling it. Also ensure the supplied filename is generated by trusted application code.</p>
+    </section>
+
+    <section id="data-uri">
+        <h2>Convert a local image to a data URI</h2>
+
+        <h3><code>data_uri(string $path): string</code></h3>
+        <p>Reads a local image file and returns it as a Base64 data URI.</p>
+        <ul>
+            <li><code>$path</code> — relative path from the site root or an absolute filesystem path.</li>
+        </ul>
+        <p>Relative paths are resolved against <code>URLROOT</code>. The file must exist and be readable.</p>
+        <p>Supported MIME types are JPEG, PNG, GIF, WebP, SVG, ICO and Microsoft icon files.</p>
+        <p>The function caches the result in a static array for the current request, so the same path is only read once.</p>
+        <p>Returns an empty string when the file is missing, unreadable, unsupported or cannot be read.</p>
+        <pre><code>$image = data_uri(
+    'storage/avatars/user_10.webp'
+);
+
+if ($image !== '') {
+    echo '&lt;img src="' . e($image) . '" alt="Avatar"&gt;';
+}</code></pre>
+        <p>Only use trusted local paths. Do not pass user-controlled filesystem paths into this function.</p>
+    </section>
+
+    <section id="coloredname">
+        <h2>Display a coloured username</h2>
+
+        <h3><code>coloredname(int|string|null $id): string</code></h3>
+        <p>Loads a member and their group colour, then returns a linked username with optional status indicators.</p>
+        <ul>
+            <li><code>$id</code> — member ID.</li>
+        </ul>
+        <p>The function queries the <code>users</code> and <code>groups</code> tables using the member ID.</p>
+        <p>The returned profile link uses:</p>
+        <pre><code>profile/view/{userId}</code></pre>
+        <h3>Display indicators</h3>
+        <ul>
+            <li>A donation star when the member's <code>donated</code> value is greater than zero.</li>
+            <li>A warning icon when <code>warned = yes</code>.</li>
+            <li>A disabled icon when <code>enabled = no</code>.</li>
+            <li>The member's group colour from <code>groups.Color</code>.</li>
+        </ul>
+        <p>Group colours are checked against a hexadecimal character pattern. Invalid colours fall back to white.</p>
+        <p>If the ID is invalid or the member cannot be found, the function returns the escaped translated label <code>System</code>.</p>
+        <pre><code>echo coloredname($userId);</code></pre>
+        <p><strong>Returns:</strong> HTML profile link or System label.</p>
+    </section>
+
+    <section id="class-name">
+        <h2>Get a member class name</h2>
+
+        <h3><code>get_user_class_name(int|string|null $i): string</code></h3>
+        <p>Retrieves the level name for a group ID from the <code>groups</code> table.</p>
+        <ul>
+            <li><code>$i</code> — group ID.</li>
+        </ul>
+        <p>Queries the <code>level</code> column using the supplied group ID.</p>
+        <p>Returns the level name, or an empty string if no matching group exists.</p>
+        <pre><code>$className = get_user_class_name(
+    $user->class
+);</code></pre>
+    </section>
+
+    <section id="dependencies">
+        <h2>Dependencies</h2>
+        <ul>
+            <li><code>e()</code> for HTML escaping.</li>
+            <li><code>__()</code> for translated messages.</li>
+            <li><code>URLROOT</code> and <code>NFOS_PATH</code> where required.</li>
+            <li><code>DB</code> for member and group lookups.</li>
+            <li>PHP GD for image resizing and WebP conversion.</li>
+            <li>PHP mbstring or iconv for NFO character conversion, where available.</li>
+            <li>The PHP session for visitor timezone information.</li>
+        </ul>
+        <p>The file imports <code>Backend\Libs\DB</code> and requires <code>RUNAPP</code> to be defined before inclusion.</p>
+    </section>
+</article>

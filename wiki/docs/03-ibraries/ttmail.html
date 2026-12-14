@@ -1,0 +1,138 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>TTMail</h1>
+        <p class="lead">The site's email handler. Sends plain-text or HTML email using PHP's native mail function or PHPMailer over SMTP, and supports reusable email templates.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\TTMail</code> reads the mail settings from <code>CONFIG</code> when an instance is created. Native PHP <code>mail()</code> is the default transport. SMTP-related settings activate the bundled PHPMailer implementation.</p>
+        <p>The class also provides helpers for loading text templates, replacing template tokens and wrapping plain text in a standard HTML email layout.</p>
+    </section>
+
+    <section id="configuration">
+        <h2>Configuration</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>mail_type</code></td><td><code>php</code> selects native PHP mail. <code>smtp</code>, <code>phpmailer</code> and <code>pear</code> select PHPMailer over SMTP.</td></tr>
+                <tr><td><code>mail_smtp_host</code></td><td>SMTP hostname. Defaults to <code>localhost</code>.</td></tr>
+                <tr><td><code>mail_smtp_port</code></td><td>SMTP port. Defaults to <code>25</code>.</td></tr>
+                <tr><td><code>mail_smtp_auth</code></td><td>Enables SMTP authentication.</td></tr>
+                <tr><td><code>mail_smtp_user</code></td><td>SMTP username.</td></tr>
+                <tr><td><code>mail_smtp_pass</code></td><td>SMTP password.</td></tr>
+                <tr><td><code>mail_smtp_ssl</code></td><td>Enables SMTP encryption. Port 465 uses SMTPS; other ports use STARTTLS.</td></tr>
+                <tr><td><code>SITEEMAIL</code></td><td>Default sender address.</td></tr>
+                <tr><td><code>SITENAME</code></td><td>Optional sender display name.</td></tr>
+            </tbody>
+        </table>
+        <p>When using native PHP mail, the hosting server controls the outgoing mail transport. A successful return from <code>mail()</code> means the local mail system accepted the message; it does not prove that the recipient received it.</p>
+    </section>
+
+    <section id="construction">
+        <h2>Construction</h2>
+        <h3><code>__construct(): void</code></h3>
+        <p>Creates the mail handler and reads the configured transport.</p>
+        <pre><code>use Backend\Libs\TTMail;
+
+$mail = new TTMail();</code></pre>
+        <p>When SMTP is selected, the constructor loads the bundled PHPMailer files and reads the SMTP settings. Otherwise, the handler remains configured to use native PHP mail.</p>
+    </section>
+
+    <section id="status">
+        <h2>Status methods</h2>
+        <h3><code>getError(): string</code></h3>
+        <p>Returns the error message from the most recent failed operation. An empty string means no error has been recorded for that operation.</p>
+
+        <h3><code>getTransport(): string</code></h3>
+        <p>Returns the transport selected for the most recent send attempt: <code>php</code> or <code>phpmailer</code>.</p>
+    </section>
+
+    <section id="send">
+        <h2>Sending email</h2>
+        <h3><code>send(string $to, string $subject, string $message, string $additionalHeaders = '', string $additionalParameters = ''): bool</code></h3>
+        <p>Sends an email using the configured transport.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$to</code></td><td>Recipient email address.</td></tr>
+                <tr><td><code>$subject</code></td><td>Email subject.</td></tr>
+                <tr><td><code>$message</code></td><td>Plain-text or HTML message body.</td></tr>
+                <tr><td><code>$additionalHeaders</code></td><td>Optional additional email headers. A supplied From header is extracted and handled separately.</td></tr>
+                <tr><td><code>$additionalParameters</code></td><td>Optional additional parameters passed to native PHP <code>mail()</code>. Used only by the native transport.</td></tr>
+            </tbody>
+        </table>
+        <p><strong>Returns:</strong> <code>true</code> when the selected transport accepts the message; otherwise <code>false</code>.</p>
+        <p>The method trims line breaks from the recipient and subject, validates the recipient and sender addresses, and uses <code>CONFIG['SITEEMAIL']</code> as the default sender. HTML is detected by checking whether <code>strip_tags()</code> changes the message.</p>
+        <pre><code>$mail = new TTMail();
+
+$sent = $mail->send(
+    'member@example.com',
+    'Welcome to M-BiTsy',
+    'Your account is ready.'
+);
+
+if (!$sent) {
+    $error = $mail->getError();
+}</code></pre>
+        <p>For HTML messages, PHPMailer also creates a plain-text alternative. The native transport sets the content type and UTF-8 charset in its headers.</p>
+    </section>
+
+    <section id="templates">
+        <h2>Email templates</h2>
+        <h3><code>template(string $name, array $vars = []): string</code></h3>
+        <p>Static method. Loads an email template and replaces tokens written as <code>%token%</code>.</p>
+        <p>Templates are searched in <code>BASEROOT/page/email/text/</code>, trying these names in order:</p>
+        <ul>
+            <li>The supplied filename exactly as given.</li>
+            <li>The filename with <code>.txt</code> appended.</li>
+            <li>The filename with <code>.php</code> appended.</li>
+        </ul>
+        <p>The supplied name is reduced to its basename, preventing directory traversal through the template name.</p>
+        <p>The standard tokens <code>%sitename%</code> and <code>%siteurl%</code> are provided automatically. Values in <code>$vars</code> can add tokens or override those defaults.</p>
+        <p><strong>Returns:</strong> The rendered template string, or an empty string if no readable template is found.</p>
+        <pre><code>$body = TTMail::template('welcome', [
+    'username' => 'Bob',
+    'activation_link' => $activationLink,
+]);</code></pre>
+
+        <h3><code>style(string $plain): string</code></h3>
+        <p>Static method. Wraps plain text in the site's standard HTML email layout.</p>
+        <p>The supplied text is HTML-escaped before line breaks are converted to HTML line breaks. The site name is also escaped before being inserted into the layout.</p>
+        <pre><code>$html = TTMail::style(
+    "Hello Bob,\n\nWelcome to M-BiTsy."
+);</code></pre>
+
+        <h3><code>sendTemplate(string $to, string $subject, string $templateName, array $vars = [], bool $styled = true): bool</code></h3>
+        <p>Loads a template, optionally wraps it using <code>style()</code>, and sends it using <code>send()</code>.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$to</code></td><td>Recipient email address.</td></tr>
+                <tr><td><code>$subject</code></td><td>Email subject.</td></tr>
+                <tr><td><code>$templateName</code></td><td>Template filename, with or without a supported extension.</td></tr>
+                <tr><td><code>$vars</code></td><td>Template token values.</td></tr>
+                <tr><td><code>$styled</code></td><td>Whether to apply the standard HTML wrapper. Defaults to <code>true</code>.</td></tr>
+            </tbody>
+        </table>
+        <p><strong>Returns:</strong> The result of the send operation. If the template is missing or empty, it returns <code>false</code> and records an error.</p>
+        <pre><code>$sent = $mail->sendTemplate(
+    'member@example.com',
+    'Welcome to M-BiTsy',
+    'welcome',
+    ['username' => 'Bob']
+);</code></pre>
+    </section>
+
+    <section id="notes">
+        <h2>Implementation notes</h2>
+        <ul>
+            <li>The class does not verify that an email reaches the recipient's inbox.</li>
+            <li>Native PHP mail depends on the server's mail configuration and sender-domain policy.</li>
+            <li>SMTP settings are only used when <code>mail_type</code> is <code>smtp</code>, <code>phpmailer</code> or <code>pear</code>.</li>
+            <li>Template variables are replaced as text. Escape untrusted values appropriately for the context in which the template uses them.</li>
+            <li><code>style()</code> is intended for plain-text input. It escapes that input before building the HTML layout.</li>
+        </ul>
+    </section>
+</article>

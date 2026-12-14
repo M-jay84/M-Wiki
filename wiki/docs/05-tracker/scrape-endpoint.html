@@ -1,0 +1,183 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Tracker Scrape Endpoint</h1>
+        <p class="lead">Technical reference for the standalone scrape endpoint, including binary hash parsing, multiple torrent lookups and bencoded swarm statistics.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Purpose</h2>
+        <p><code>scrape.php</code> provides torrent clients with swarm statistics without registering or updating a peer.</p>
+        <p>It supports:</p>
+        <ul>
+            <li>V1 torrents.</li>
+            <li>V2-only torrents using the tracker's stored 20-byte hash representation.</li>
+            <li>Hybrid torrents with v1 and v2 hash records.</li>
+            <li>Binary 20-byte hash values.</li>
+            <li>40-character hexadecimal hash values.</li>
+            <li>Multiple hashes in one request, up to 50 unique values.</li>
+        </ul>
+        <p>The endpoint is standalone and does not load the normal application bootstrap.</p>
+    </section>
+
+    <section id="bootstrap">
+        <h2>Bootstrap and configuration</h2>
+        <p>The script configures PHP execution limits and output buffering.</p>
+        <pre><code>error_reporting(E_ALL);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+ini_set('max_execution_time', '5');
+ini_set('memory_limit', '64M');
+
+ob_start();
+
+define('RUNAPP', true);
+
+require_once 'Backend/config/config.php';
+
+define('CONFIG', require 'Backend/config/cache.php');</code></pre>
+        <p>The database connection uses the constants from <code>Backend/config/config.php</code>.</p>
+        <p>Site settings are loaded from the PHP cache, although this endpoint does not use the main application's full configuration or bootstrap process.</p>
+    </section>
+
+    <section id="logging">
+        <h2>Logging and error handling</h2>
+        <p>Scrape errors are appended to:</p>
+        <pre><code>storage/logs/scrape_error.log</code></pre>
+        <p>The endpoint has its own logging and error handlers:</p>
+        <ul>
+            <li><code>scrape_log()</code> writes timestamped log messages.</li>
+            <li><code>scrape_debug()</code> writes only when <code>DEBUG</code> is enabled.</li>
+            <li>The PHP error handler records warnings and notices.</li>
+            <li>The exception handler logs uncaught exceptions and returns a failure response.</li>
+            <li>The shutdown handler records fatal errors.</li>
+        </ul>
+    </section>
+
+    <section id="failure">
+        <h2>scrape_fail()</h2>
+        <pre><code>scrape_fail(string $message): never</code></pre>
+        <p>Sends a bencoded failure response and terminates the script.</p>
+        <p><strong>Parameter:</strong> <code>$message</code> is the failure reason.</p>
+        <p><strong>Return:</strong> never. The function exits after writing the response.</p>
+        <p>The response uses the BitTorrent failure dictionary format:</p>
+        <pre><code>d14:failure reasonN:messagee</code></pre>
+        <p>Output buffering is cleared before the response is sent.</p>
+    </section>
+
+    <section id="connection">
+        <h2>Database connection</h2>
+        <p>The endpoint creates a PDO connection using the configured database host, database name, character set, username and password.</p>
+        <p>It uses:</p>
+        <ul>
+            <li>PDO exception mode.</li>
+            <li>Associative fetch mode.</li>
+            <li>Native prepared statements.</li>
+            <li>Persistent connections.</li>
+        </ul>
+        <p>A failed connection is logged and returns a bencoded database-unavailable response.</p>
+    </section>
+
+    <section id="input">
+        <h2>Reading scrape hashes</h2>
+        <p>The endpoint reads the raw query string directly because hash values may contain binary data.</p>
+        <p>The entire query string must be present and no longer than 16,384 characters.</p>
+        <p>Each <code>info_hash</code> parameter is decoded and validated.</p>
+        <table>
+            <thead><tr><th>Input format</th><th>Validation</th><th>Internal representation</th></tr></thead>
+            <tbody>
+                <tr><td>Binary hash</td><td>Exactly 20 bytes</td><td>Converted using <code>bin2hex()</code>.</td></tr>
+                <tr><td>Hexadecimal hash</td><td>Exactly 40 hexadecimal characters</td><td>Converted to lowercase.</td></tr>
+            </tbody>
+        </table>
+        <p>Invalid hashes are rejected.</p>
+        <p>Duplicate hashes are removed using an associative hash set.</p>
+        <p>The request must contain at least one valid hash and cannot contain more than 50 unique hashes.</p>
+    </section>
+
+    <section id="lookup">
+        <h2>Torrent lookup</h2>
+        <p>The endpoint creates a prepared SQL query with one placeholder for each requested hash.</p>
+        <p>It searches both:</p>
+        <ul>
+            <li><code>torrents.info_hash</code></li>
+            <li><code>torrents.info_hash2</code></li>
+        </ul>
+        <p>The lookup only returns torrents that satisfy both conditions:</p>
+        <ul>
+            <li><code>banned = no</code></li>
+            <li><code>visible = yes</code></li>
+        </ul>
+        <p>It retrieves the v1 hash, v2 hash, seeder count, leecher count and completion count.</p>
+        <p>All hash values are passed through prepared-statement parameters.</p>
+    </section>
+
+    <section id="mapping">
+        <h2>Mapping requested hashes to statistics</h2>
+        <p>Each returned torrent row is converted into a statistics array:</p>
+        <pre><code>[
+    'complete'   => seeders,
+    'downloaded' => times_completed,
+    'incomplete' => leechers,
+]</code></pre>
+        <p>The endpoint checks both stored hash columns against the requested hashes.</p>
+        <p>Only valid 40-character hexadecimal values that were requested are added to the response map.</p>
+        <p>Statistics are clamped to zero or greater before being returned.</p>
+    </section>
+
+    <section id="response">
+        <h2>Bencoded scrape response</h2>
+        <p>The output is a bencoded dictionary containing a <code>files</code> dictionary.</p>
+        <p>Each entry is keyed by the original binary 20-byte hash and contains:</p>
+        <table>
+            <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+            <tbody>
+                <tr><td><code>complete</code></td><td>Current seeder count.</td></tr>
+                <tr><td><code>downloaded</code></td><td>Total recorded completions.</td></tr>
+                <tr><td><code>incomplete</code></td><td>Current leecher count.</td></tr>
+            </tbody>
+        </table>
+        <p>The response entries are sorted by hexadecimal hash before being encoded.</p>
+        <p>Each key is converted back into its original binary representation with <code>hex2bin()</code>.</p>
+        <p>The final response is sent as plain text with a calculated <code>Content-Length</code>.</p>
+    </section>
+
+    <section id="example">
+        <h2>Example request structure</h2>
+        <p>A client can request more than one torrent hash by including repeated <code>info_hash</code> parameters.</p>
+        <pre><code>scrape.php?info_hash=HASH_ONE&info_hash=HASH_TWO</code></pre>
+        <p>The hash values must be URL-encoded appropriately when binary. The endpoint accepts the hexadecimal form as an alternative.</p>
+        <p>The actual response is binary bencoded data, not JSON or HTML.</p>
+    </section>
+
+    <section id="differences">
+        <h2>Announce versus scrape</h2>
+        <table>
+            <thead><tr><th>Feature</th><th>announce.php</th><th>scrape.php</th></tr></thead>
+            <tbody>
+                <tr><td>Purpose</td><td>Peer registration and peer exchange</td><td>Swarm statistics</td></tr>
+                <tr><td>Requires peer ID</td><td>Yes</td><td>No</td></tr>
+                <tr><td>Requires port</td><td>Yes</td><td>No</td></tr>
+                <tr><td>Requires transfer counters</td><td>Yes</td><td>No</td></tr>
+                <tr><td>Supports multiple hashes</td><td>No</td><td>Yes, up to 50 unique hashes</td></tr>
+                <tr><td>Updates peers</td><td>Yes</td><td>No</td></tr>
+                <tr><td>Updates member totals</td><td>Yes, for authenticated activity</td><td>No</td></tr>
+                <tr><td>Returns peer addresses</td><td>Yes, compact IPv4</td><td>No</td></tr>
+                <tr><td>Returns swarm totals</td><td>Yes</td><td>Yes</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="important-notes">
+        <h2>Important implementation notes</h2>
+        <ul>
+            <li>The scrape endpoint does not create or update peer records.</li>
+            <li>It does not update member upload/download totals or snatch history.</li>
+            <li>Only visible and non-banned torrents are included.</li>
+            <li>Binary hash values must be handled without normal PHP query-string conversion.</li>
+            <li>The endpoint supports multiple hashes but enforces a maximum of 50 unique values.</li>
+            <li>The endpoint has its own PDO connection and logging functions.</li>
+            <li>The v2 hash lookup depends on the hash representation stored in <code>info_hash2</code>.</li>
+        </ul>
+    </section>
+</article>

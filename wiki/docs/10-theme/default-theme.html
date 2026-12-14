@@ -1,0 +1,242 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Default Theme</h1>
+        <p class="lead">Reference for the default M-BiTsy theme, including its PHP layout templates, reusable sidebar blocks, stylesheet, images and JavaScript.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p>The default theme is stored in:</p>
+        <pre><code>storage/theme/default/</code></pre>
+        <p>The theme controls the main page layout and presentation. It contains:</p>
+        <ul>
+            <li><code>header.php</code> — document header, navigation and left sidebar.</li>
+            <li><code>footer.php</code> — right sidebar, footer and shared scripts.</li>
+            <li><code>default_style.css</code> — main theme stylesheet.</li>
+            <li><code>block/</code> — reusable sidebar blocks.</li>
+            <li><code>images/</code> — theme images and icons.</li>
+            <li><code>js/</code> — JavaScript functionality used by the theme.</li>
+        </ul>
+    </section>
+
+    <section id="theme-selection">
+        <h2>Theme selection</h2>
+        <p>The application uses the configured default theme and the theme selection stored for the current user or session.</p>
+        <p>The theme name must correspond to a real directory below <code>THEME_PATH</code>.</p>
+        <p>The current theme directory is:</p>
+        <pre><code>THEME_PATH . '/default'</code></pre>
+        <p>When adding another theme, keep the directory structure compatible with the theme loader and provide the templates and assets expected by the application.</p>
+    </section>
+
+    <section id="header">
+        <h2>header.php</h2>
+        <p><code>header.php</code> starts the HTML document and renders the top-level site layout.</p>
+        <p>Its responsibilities include:</p>
+        <ul>
+            <li>HTML document metadata and page title.</li>
+            <li>Loading the default stylesheet.</li>
+            <li>Site branding and navigation.</li>
+            <li>Search and account navigation.</li>
+            <li>Logged-in member notifications and dropdowns.</li>
+            <li>Mobile navigation controls.</li>
+            <li>Opening the main three-column layout.</li>
+            <li>Rendering the left sidebar blocks.</li>
+            <li>Opening the main content container.</li>
+        </ul>
+        <p>The main content area is represented by the <code>portalmain</code> container. The application renders the requested page inside this area between the header and footer.</p>
+        <p>The left sidebar is assembled from individual PHP files in <code>block/</code>.</p>
+    </section>
+
+    <section id="footer">
+        <h2>footer.php</h2>
+        <p><code>footer.php</code> completes the page layout.</p>
+        <p>Its responsibilities include:</p>
+        <ul>
+            <li>Closing the main content container.</li>
+            <li>Rendering the right sidebar blocks.</li>
+            <li>Rendering contact and RSS links.</li>
+            <li>Displaying the site name and project attribution.</li>
+            <li>Displaying page generation time.</li>
+            <li>Loading shared JavaScript files.</li>
+            <li>Closing the HTML document and flushing output buffering.</li>
+        </ul>
+        <p>The right sidebar is assembled from the navigation, online users, invites, newest member, search and statistics blocks.</p>
+    </section>
+
+    <section id="layout">
+        <h2>Three-column layout</h2>
+        <p>The default theme uses a three-column layout:</p>
+        <pre><code>┌──────────────────────────────────────────────┐
+│                  Navigation                  │
+├──────────────┬─────────────────┬─────────────┤
+│              │                 │             │
+│ Left sidebar │  Main content   │ Right side  │
+│              │                 │             │
+│              │                 │             │
+├──────────────┴─────────────────┴─────────────┤
+│                    Footer                    │
+└──────────────────────────────────────────────┘</code></pre>
+        <p>The main layout uses:</p>
+        <ul>
+            <li><code>.container</code></li>
+            <li><code>.layout</code></li>
+            <li><code>.portal_sidebar</code></li>
+            <li><code>.portalmain</code></li>
+        </ul>
+        <p>The stylesheet includes responsive layout rules that adjust the columns for narrower screens.</p>
+    </section>
+
+    <section id="blocks">
+        <h2>Reusable sidebar blocks</h2>
+        <p>Sidebar blocks are PHP files stored in:</p>
+        <pre><code>storage/theme/default/block/</code></pre>
+        <p>The header and footer include these files directly using <code>require</code>.</p>
+        <table>
+            <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>invite_block.php</code></td><td>Displays remaining invites and invite-related links to authenticated members when invites are enabled.</td></tr>
+                <tr><td><code>latestimages_block.php</code></td><td>Displays recent torrent poster images, up to eight records.</td></tr>
+                <tr><td><code>latestuploads_block.php</code></td><td>Displays the latest five visible torrents. Uses a 900-second cache.</td></tr>
+                <tr><td><code>login_block.php</code></td><td>Displays the logged-in member panel or the guest login form.</td></tr>
+                <tr><td><code>maincats_block.php</code></td><td>Displays the main torrent categories.</td></tr>
+                <tr><td><code>mostactivetorrents_block.php</code></td><td>Displays the most active torrents.</td></tr>
+                <tr><td><code>navigate_block.php</code></td><td>Displays the navigation links.</td></tr>
+                <tr><td><code>newestmember_block.php</code></td><td>Displays the newest member.</td></tr>
+                <tr><td><code>popular_block.php</code></td><td>Displays popular torrent content.</td></tr>
+                <tr><td><code>search_block.php</code></td><td>Displays the sidebar search interface.</td></tr>
+                <tr><td><code>serverload_block.php</code></td><td>Displays server load information.</td></tr>
+                <tr><td><code>statistics_block.php</code></td><td>Displays site statistics.</td></tr>
+                <tr><td><code>style_block.php</code></td><td>Displays the theme/style selection interface.</td></tr>
+                <tr><td><code>usersonline_block.php</code></td><td>Displays online user information.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="block-conventions">
+        <h2>Block conventions</h2>
+        <p>Blocks are included by the theme rather than being independent routes.</p>
+        <p>Most blocks use the shared layout helpers:</p>
+        <pre><code>block_begin(__('Block title'));
+
+// Block content.
+
+block_end();</code></pre>
+        <p>Blocks can use application services such as <code>Auth</code>, <code>DB</code> and <code>Cache</code>.</p>
+        <p>Some blocks return early when their content should not be displayed. For example:</p>
+        <ul>
+            <li>The invite block is hidden when invites are disabled or the visitor is not logged in.</li>
+            <li>The login block is hidden for guests on member-only sites.</li>
+            <li>The latest upload and poster blocks respect the member's torrent-view permission and member-only access setting.</li>
+        </ul>
+        <p>When creating a new block, follow the existing permission checks and use the shared escaping and URL helpers.</p>
+    </section>
+
+    <section id="stylesheet">
+        <h2>default_style.css</h2>
+        <p>The main stylesheet is:</p>
+        <pre><code>storage/theme/default/default_style.css</code></pre>
+        <p>It defines the visual appearance and responsive layout of the default theme.</p>
+        <p>The stylesheet is organised into sections covering:</p>
+        <ul>
+            <li>Global elements and typography.</li>
+            <li>Three-column layout and responsive behaviour.</li>
+            <li>Navigation bar and dropdowns.</li>
+            <li>Reusable content blocks.</li>
+            <li>Forms and buttons.</li>
+            <li>Tables and torrent tables.</li>
+            <li>Alerts and badges.</li>
+            <li>Progress bars and pagination.</li>
+            <li>Modals and collapsible content.</li>
+            <li>Utility classes.</li>
+            <li>Top-ten, profile and torrent layouts.</li>
+            <li>BBCode editor controls.</li>
+        </ul>
+        <p>The default theme uses a dark navy background with lighter blue panels, borders and accent colours.</p>
+        <p>When changing shared CSS classes, check the pages and components that use them. A global change can affect multiple unrelated parts of the site.</p>
+    </section>
+
+    <section id="images">
+        <h2>Theme images</h2>
+        <p>Theme images are stored in:</p>
+        <pre><code>storage/theme/default/images/</code></pre>
+        <p>The current image groups include:</p>
+        <table>
+            <thead><tr><th>Directory</th><th>Contents</th></tr></thead>
+            <tbody>
+                <tr><td><code>health/</code></td><td>Tracker health indicator images.</td></tr>
+                <tr><td><code>languages/</code></td><td>Country and language flag images.</td></tr>
+                <tr><td><code>misc/</code></td><td>General interface images, including the logo, default avatar and status icons.</td></tr>
+                <tr><td><code>rating/</code></td><td>Rating images numbered from 1 to 5.</td></tr>
+            </tbody>
+        </table>
+        <p>When adding an image, use the same naming and directory conventions as the existing theme assets.</p>
+    </section>
+
+    <section id="javascript">
+        <h2>Theme JavaScript</h2>
+        <p>Theme JavaScript files are stored in:</p>
+        <pre><code>storage/theme/default/js/</code></pre>
+        <table>
+            <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>carousel.js</code></td><td>Controls the poster carousel, including previous/next navigation, responsive visible item counts and automatic movement.</td></tr>
+                <tr><td><code>checkall.js</code></td><td>Provides the <code>checkAll(form)</code> function for toggling form checkboxes.</td></tr>
+                <tr><td><code>overlib.js</code></td><td>Provides the existing overlib interface library.</td></tr>
+                <tr><td><code>shoutbox.js</code></td><td>Submits the shoutbox form using AJAX and refreshes shoutbox content periodically.</td></tr>
+                <tr><td><code>tags.js</code></td><td>Handles tag badge selection and limits selected tags to five.</td></tr>
+                <tr><td><code>usersearch.js</code></td><td>Provides AJAX username suggestions for the message recipient search.</td></tr>
+            </tbody>
+        </table>
+        <p>The footer loads some JavaScript files as external scripts and includes others directly as PHP files.</p>
+        <p>For example, the shoutbox and tag scripts are required by <code>footer.php</code>, while <code>checkall.js</code> is loaded through a script URL.</p>
+    </section>
+
+    <section id="external-assets">
+        <h2>External front-end assets</h2>
+        <p>The default footer also loads Highlight.js from a CDN and initialises syntax highlighting.</p>
+        <p>This means the theme uses both local assets and an external front-end dependency.</p>
+        <p>If external CDN access is unavailable or the site requires all assets to be self-hosted, this dependency should be reviewed separately.</p>
+    </section>
+
+    <section id="adding-block">
+        <h2>Adding a sidebar block</h2>
+        <ol>
+            <li>Create a PHP file under <code>storage/theme/default/block/</code>.</li>
+            <li>Use strict types and the normal application request guard where appropriate.</li>
+            <li>Import the application classes the block actually uses.</li>
+            <li>Check authentication and permissions before displaying member-specific information.</li>
+            <li>Use <code>block_begin()</code> and <code>block_end()</code> for the standard block layout.</li>
+            <li>Escape displayed values with <code>e()</code>.</li>
+            <li>Build internal links using <code>url()</code>.</li>
+            <li>Include the block from the appropriate theme layout file.</li>
+        </ol>
+    </section>
+
+    <section id="adding-theme">
+        <h2>Adding another theme</h2>
+        <p>A new theme should follow the existing theme structure:</p>
+        <pre><code>storage/theme/mytheme/
+├── block/
+├── images/
+├── js/
+├── default_style.css
+├── header.php
+└── footer.php</code></pre>
+        <p>The exact files required depend on how much of the default layout the new theme reuses.</p>
+        <p>Before selecting a new theme in the database or configuration, make sure its directory exists and that its layout templates are compatible with the application.</p>
+    </section>
+
+    <section id="developer-notes">
+        <h2>Developer notes</h2>
+        <ul>
+            <li>Keep application logic in the appropriate libraries and helpers rather than duplicating it inside theme templates.</li>
+            <li>Keep reusable sidebar content in individual block files.</li>
+            <li>Use the shared helper functions for escaping, links and block layout.</li>
+            <li>Do not output filesystem paths into HTML.</li>
+            <li>Check responsive layouts when changing the stylesheet.</li>
+            <li>Check both desktop and mobile navigation after changing the header or footer.</li>
+            <li>Remember that the footer loads shared JavaScript used by multiple page features.</li>
+        </ul>
+    </section>
+</article>

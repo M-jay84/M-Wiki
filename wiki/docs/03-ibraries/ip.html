@@ -1,0 +1,292 @@
+
+<div class="eyebrow">CORE LIBRARIES</div>
+
+<h1>IP Address Library</h1>
+
+<p class="lead">
+    The Ip class provides client IP detection, IP validation,
+    proxy/VPN header detection and account limits based on
+    the visitor's IP address.
+</p>
+
+<h2>File Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/Ip.php</code></pre>
+
+<h2>Namespace</h2>
+
+<pre><code>Backend\Libs</code></pre>
+
+<h2>Purpose</h2>
+
+<p>
+    IP handling is shared by authentication and other parts
+    of the application.
+</p>
+
+<p>
+    The class provides methods to identify the visitor address,
+    determine whether an address is public or simply valid,
+    detect proxy-related request headers and enforce the
+    configured account limit.
+</p>
+
+<h2>Public Methods</h2>
+
+<h3>Ip::getIP()</h3>
+
+<p>
+    Attempts to resolve the visitor's IP address from the
+    available server request information.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Ip::getIP(): string</code></pre>
+
+<h4>Parameters</h4>
+
+<p>None.</p>
+
+<h4>Return Value</h4>
+
+<p>
+    A valid IP address as a string. If no usable address is
+    available, the method falls back to <code>127.0.0.1</code>.
+</p>
+
+<h4>Detection Order</h4>
+
+<ol>
+    <li><code>HTTP_CF_CONNECTING_IP</code> – Cloudflare client IP.</li>
+    <li>Common forwarded IP headers – first public IP found.</li>
+    <li><code>REMOTE_ADDR</code> – direct remote address.</li>
+</ol>
+
+<p>
+    For forwarded headers, the method checks:
+</p>
+
+<ul>
+    <li><code>HTTP_CLIENT_IP</code></li>
+    <li><code>HTTP_X_FORWARDED_FOR</code></li>
+    <li><code>HTTP_X_FORWARDED</code></li>
+    <li><code>HTTP_X_CLUSTER_CLIENT_IP</code></li>
+    <li><code>HTTP_FORWARDED_FOR</code></li>
+    <li><code>HTTP_FORWARDED</code></li>
+</ul>
+
+<p>
+    A comma-separated forwarded chain is checked one address
+    at a time. The first public IP that passes validation
+    is returned.
+</p>
+
+<h4>Example</h4>
+
+<pre><code>use Backend\Libs\Ip;
+
+$visitorIp = Ip::getIP();
+
+echo $visitorIp;</code></pre>
+
+<h3>Ip::validIP()</h3>
+
+<p>
+    Checks whether a value is a public IPv4 or IPv6 address.
+    Private and reserved address ranges are rejected.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Ip::validIP(string $ip): bool</code></pre>
+
+<h4>Parameters</h4>
+
+<ul>
+    <li><code>$ip</code> – IP address to validate.</li>
+</ul>
+
+<h4>Return Value</h4>
+
+<p>
+    <code>true</code> when the value is a valid public IP;
+    otherwise <code>false</code>.
+</p>
+
+<h4>Example</h4>
+
+<pre><code>if (Ip::validIP('8.8.8.8')) {
+    echo 'Valid public IP';
+}</code></pre>
+
+<h3>Ip::isValidAnyIp()</h3>
+
+<p>
+    Checks whether a value is a syntactically valid IPv4
+    or IPv6 address. Private and loopback addresses are
+    allowed by this method.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Ip::isValidAnyIp(string $ip): bool</code></pre>
+
+<h4>Parameters</h4>
+
+<ul>
+    <li><code>$ip</code> – IP address to validate.</li>
+</ul>
+
+<h4>Return Value</h4>
+
+<p>
+    <code>true</code> for any valid IP address, including
+    private and loopback addresses. Otherwise
+    <code>false</code>.
+</p>
+
+<h4>Example</h4>
+
+<pre><code>if (Ip::isValidAnyIp('127.0.0.1')) {
+    echo 'Valid IP format';
+}</code></pre>
+
+<h3>Difference Between validIP() and isValidAnyIp()</h3>
+
+<table>
+    <thead>
+        <tr><th>Method</th><th>Public IP</th><th>Private IP</th><th>Loopback IP</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>validIP()</code></td>
+            <td>Accepted</td>
+            <td>Rejected</td>
+            <td>Rejected</td>
+        </tr>
+        <tr>
+            <td><code>isValidAnyIp()</code></td>
+            <td>Accepted</td>
+            <td>Accepted</td>
+            <td>Accepted</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Ip::isUsingProxyOrVpn()</h3>
+
+<p>
+    Checks for request headers that suggest the visitor may
+    be connecting through a proxy, VPN or forwarded connection.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Ip::isUsingProxyOrVpn(): bool</code></pre>
+
+<h4>Parameters</h4>
+
+<p>None.</p>
+
+<h4>Return Value</h4>
+
+<p>
+    <code>true</code> when one of the checked proxy-related
+    headers is present; otherwise <code>false</code>.
+</p>
+
+<p>
+    The method checks:
+</p>
+
+<ul>
+    <li><code>HTTP_CF_VISITOR</code> for a proxy indication.</li>
+    <li><code>HTTP_CLIENT_IP</code></li>
+    <li><code>HTTP_X_FORWARDED_FOR</code></li>
+    <li><code>HTTP_X_FORWARDED</code></li>
+    <li><code>HTTP_X_CLUSTER_CLIENT_IP</code></li>
+    <li><code>HTTP_FORWARDED_FOR</code></li>
+    <li><code>HTTP_FORWARDED</code></li>
+    <li><code>HTTP_VIA</code></li>
+    <li><code>HTTP_X_PROXY_ID</code></li>
+</ul>
+
+<h4>Example</h4>
+
+<pre><code>if (Ip::isUsingProxyOrVpn()) {
+    // Apply additional checks if required.
+}</code></pre>
+
+<div class="callout">
+    <strong>Important limitation:</strong>
+    This is a heuristic, not proof that a visitor is using
+    a VPN or malicious proxy. Legitimate reverse proxies,
+    Cloudflare and load balancers can also set these headers.
+    The source specifically advises against using this result
+    as an automatic hard-ban rule.
+</div>
+
+<h3>Ip::checkIP()</h3>
+
+<p>
+    Enforces the configured maximum number of accounts
+    associated with the visitor's IP address.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Ip::checkIP(): void</code></pre>
+
+<h4>Parameters</h4>
+
+<p>None.</p>
+
+<h4>Return Value</h4>
+
+<p><code>void</code>.</p>
+
+<h4>How It Works</h4>
+
+<ol>
+    <li>Reads <code>CONFIG['ACCOUNTMAX']</code>.</li>
+    <li>If the value is less than one, no limit is enforced.</li>
+    <li>Gets the visitor IP using <code>getIP()</code>.</li>
+    <li>Counts matching rows in the users table.</li>
+    <li>If the count reaches the configured maximum, the visitor is redirected to the login page with an information message.</li>
+</ol>
+
+<h4>Database Query</h4>
+
+<pre><code>SELECT COUNT(id)
+FROM `users`
+WHERE ip = ?</code></pre>
+
+<h4>Example</h4>
+
+<pre><code>Ip::checkIP();</code></pre>
+
+<p>
+    The method handles the redirect itself. If the normal
+    <code>redirect()</code> helper is unavailable, it attempts
+    a basic HTTP redirect and then exits.
+</p>
+
+<h2>Important Development Notes</h2>
+
+<ul>
+    <li>Use <code>getIP()</code> rather than reading server headers independently throughout the application.</li>
+    <li>Use <code>validIP()</code> when a public address is specifically required.</li>
+    <li>Use <code>isValidAnyIp()</code> when private and loopback addresses must also be accepted.</li>
+    <li>Do not treat proxy headers as trusted proof of a visitor's real IP unless the proxy infrastructure is configured and trusted.</li>
+    <li>Account limits use the stored <code>users.ip</code> value.</li>
+</ul>
+
+<h2>Related Files</h2>
+
+<ul>
+    <li><code>Backend/Libs/Auth.php</code></li>
+    <li><code>Backend/Libs/DB.php</code></li>
+    <li><code>Backend/Libs/Helpers/BansHelper.php</code></li>
+    <li><code>Backend/config/defaults.php</code></li>
+</ul>

@@ -1,0 +1,176 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>ForumsHelper</h1>
+        <p class="lead">Provides forum access checks, category and forum administration data, ordering operations and reusable forum display blocks.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Helpers\ForumsHelper</code> works with the forum category, forum, topic and post tables.</p>
+        <p>Its responsibilities include:</p>
+        <ul>
+            <li>Checking whether a visitor can access the forums.</li>
+            <li>Loading categories and forums for administration.</li>
+            <li>Reordering categories and forums.</li>
+            <li>Displaying recent forum topics.</li>
+            <li>Displaying the forum controls and breadcrumb header.</li>
+        </ul>
+    </section>
+
+    <section id="guard">
+        <h2>Forum access guard</h2>
+        <h3><code>forum_guard(): object</code></h3>
+        <p>Checks the forum configuration and current user's access before allowing a forum page to continue.</p>
+        <p>It checks:</p>
+        <ol>
+            <li><code>CONFIG['FORUMS']</code> — forums must be enabled.</li>
+            <li><code>CONFIG['FORUMS_GUESTREAD']</code> — guests must be allowed when the visitor is not logged in.</li>
+            <li><code>forumbanned</code> — the member must not be forum banned.</li>
+            <li><code>view_forum</code> — the member must have permission to view the forums.</li>
+        </ol>
+        <p>When access is denied, the method redirects the visitor with an informational message.</p>
+        <p><strong>Returns:</strong> the current user object when access is allowed.</p>
+        <pre><code>$user = ForumsHelper::forum_guard();
+
+// Continue rendering the forum page.</code></pre>
+        <p>This should be called before loading protected forum content.</p>
+    </section>
+
+    <section id="categories">
+        <h2>Load forum categories</h2>
+        <h3><code>getCats(): array</code></h3>
+        <p>Returns all forum categories ordered by their <code>sort</code> value and then by name.</p>
+        <p>Selected columns:</p>
+        <ul>
+            <li><code>id</code></li>
+            <li><code>name</code></li>
+            <li><code>sort</code></li>
+        </ul>
+        <p>Returns an empty array when no categories exist.</p>
+        <pre><code>$categories = ForumsHelper::getCats();
+
+foreach ($categories as $category) {
+    echo e($category['name']);
+}</code></pre>
+    </section>
+
+    <section id="forums">
+        <h2>Load forum administration data</h2>
+        <h3><code>getForums(int $id = 0): array</code></h3>
+        <p>Loads categories, forums and member groups for forum administration or category-specific views.</p>
+        <p>Parameter:</p>
+        <ul>
+            <li><code>$id</code> — category ID. A value of <code>0</code> loads all forums.</li>
+        </ul>
+        <p>The returned array contains:</p>
+        <table>
+            <thead><tr><th>Key</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>forumcat</code></td><td>All categories, ordered by sort and name.</td></tr>
+                <tr><td><code>forumforum</code></td><td>Forums belonging to the selected category, or all forums.</td></tr>
+                <tr><td><code>query</code></td><td>Alias of <code>forumforum</code> for older templates.</td></tr>
+                <tr><td><code>name</code></td><td>Selected category name, or an empty string for the all-forums view.</td></tr>
+                <tr><td><code>groups</code></td><td>All member groups ordered by <code>group_id</code>.</td></tr>
+            </tbody>
+        </table>
+        <pre><code>// Load all categories and forums.
+$data = ForumsHelper::getForums();
+
+// Load forums for one category.
+$data = ForumsHelper::getForums($categoryId);
+
+$categories = $data['forumcat'];
+$forums     = $data['forumforum'];
+$groups     = $data['groups'];</code></pre>
+    </section>
+
+    <section id="reorder-category">
+        <h2>Reorder categories</h2>
+        <h3><code>reorder(int $id, string $move): never</code></h3>
+        <p>Moves a category up or down by swapping its sort value with the neighbouring sort value.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$id</code></td><td>Category ID.</td></tr>
+                <tr><td><code>$move</code></td><td>Must be <code>up</code> or <code>down</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>The method validates the input and checks that the category exists. It then swaps the sort values and redirects to the forum category administration page.</p>
+        <p>Because the return type is <code>never</code>, this method always redirects and does not return normally.</p>
+        <pre><code>ForumsHelper::reorder($categoryId, 'up');
+ForumsHelper::reorder($categoryId, 'down');</code></pre>
+    </section>
+
+    <section id="reorder-forum">
+        <h2>Reorder forums</h2>
+        <h3><code>reorderForum(int $catId, int $forumId, string $move): never</code></h3>
+        <p>Moves a forum up or down within its own category.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$catId</code></td><td>Category containing the forum.</td></tr>
+                <tr><td><code>$forumId</code></td><td>Forum being moved.</td></tr>
+                <tr><td><code>$move</code></td><td><code>up</code> or <code>down</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>The method verifies that the forum belongs to the supplied category. It then swaps the sort values with the neighbouring forum in that same category.</p>
+        <p>It always redirects to the category administration page.</p>
+        <pre><code>ForumsHelper::reorderForum(
+    $categoryId,
+    $forumId,
+    'down'
+);</code></pre>
+    </section>
+
+    <section id="latest-topics">
+        <h2>Latest forum topics block</h2>
+        <h3><code>latestforumposts(int $sub_id = 0): void</code></h3>
+        <p>Prints a table containing the latest eight forum topics.</p>
+        <p>The table displays:</p>
+        <ul>
+            <li>Topic subject and link to the last post.</li>
+            <li>Reply count.</li>
+            <li>View count.</li>
+            <li>Topic author.</li>
+            <li>Last poster and post date.</li>
+        </ul>
+        <p>The optional <code>$sub_id</code> parameter is currently reserved for future filtered views and is not used.</p>
+        <p>The method checks the forum's <code>minclassread</code> and <code>guest_read</code> values before displaying a topic. Topics whose forum cannot be read by the current class are skipped.</p>
+        <p>It prints HTML directly and does not return a value.</p>
+        <pre><code>// Render the latest forum topics block.
+ForumsHelper::latestforumposts();</code></pre>
+    </section>
+
+    <section id="header">
+        <h2>Forum header</h2>
+        <h3><code>forumheader(string $location = ''): void</code></h3>
+        <p>Prints the common forum control bar and breadcrumb.</p>
+        <p>The control bar includes links to:</p>
+        <ul>
+            <li>Forum search.</li>
+            <li>New posts.</li>
+            <li>Mark unread.</li>
+        </ul>
+        <p>The breadcrumb begins with the Forum link and then displays the supplied location.</p>
+        <pre><code>// Forum index.
+ForumsHelper::forumheader();
+
+// A specific forum page.
+ForumsHelper::forumheader(
+    '&lt;a href="/forum/view/3"&gt;General Discussion&lt;/a&gt;'
+);</code></pre>
+        <p><strong>Important:</strong> <code>$location</code> is inserted as HTML rather than escaped as plain text. It may contain trusted, pre-built HTML such as a linked forum name. Escape any untrusted content before passing it to this method.</p>
+    </section>
+
+    <section id="notes">
+        <h2>Implementation notes</h2>
+        <ul>
+            <li>Database operations use <code>DB::run()</code> with parameterised values.</li>
+            <li><code>forum_guard()</code> handles general forum access, but individual forum permissions and moderation permissions may require additional checks.</li>
+            <li><code>reorder()</code> and <code>reorderForum()</code> perform redirects and should be called from an appropriate authorised action.</li>
+            <li><code>latestforumposts()</code> and <code>forumheader()</code> print HTML directly.</li>
+            <li>The latest topics block performs additional queries for each topic. If the block becomes a performance bottleneck, its query pattern is a candidate for optimisation.</li>
+        </ul>
+    </section>
+</article>

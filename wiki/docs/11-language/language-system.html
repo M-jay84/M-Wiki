@@ -1,0 +1,273 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Language and Translation System</h1>
+        <p class="lead">Reference for loading language packs, translating application text, formatting placeholders and adding additional languages.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p>M-BiTsy uses PHP language arrays to provide translated text throughout the application.</p>
+        <p>The language system consists of:</p>
+        <ul>
+            <li><code>Backend/functions/language_functions.php</code> — language loading and translation functions.</li>
+            <li><code>storage/language/english.php</code> — the current English language pack.</li>
+            <li><code>LANG_PATH</code> — filesystem location of language packs.</li>
+            <li><code>CONFIG['DEFAULTLANG']</code> — default language setting.</li>
+            <li><code>$_SESSION['language']</code> — optional language selection for the current session.</li>
+        </ul>
+        <p>Application text is normally passed through the <code>__()</code> translation function.</p>
+    </section>
+
+    <section id="directory">
+        <h2>Language directory</h2>
+        <p>Language files are stored in:</p>
+        <pre><code>storage/language/</code></pre>
+        <p>The directory is resolved using <code>LANG_PATH</code>, defined by <code>Backend/paths.php</code>.</p>
+        <p>The current source contains:</p>
+        <pre><code>storage/language/english.php</code></pre>
+        <p>English is the only language pack currently supplied in the source.</p>
+    </section>
+
+    <section id="loading">
+        <h2>Language loading</h2>
+        <h3>load_language()</h3>
+        <pre><code>function load_language(): void</code></pre>
+        <p>Loads the selected language file and defines the global <code>LANG</code> array.</p>
+
+        <h3>Language selection priority</h3>
+        <p>The language is selected in this order:</p>
+        <ol>
+            <li><code>$_SESSION['language']</code></li>
+            <li><code>CONFIG['DEFAULTLANG']</code></li>
+            <li><code>english</code></li>
+        </ol>
+        <p>If the selected value is not a string or is empty, English is used.</p>
+
+        <h3>Language code sanitisation</h3>
+        <p>The selected language code is:</p>
+        <ul>
+            <li>Restricted to alphabetic characters.</li>
+            <li>Converted to lowercase.</li>
+            <li>Used as the filename below <code>LANG_PATH</code>.</li>
+        </ul>
+        <p>For example, a language code of <code>french</code> resolves to:</p>
+        <pre><code>storage/language/french.php</code></pre>
+
+        <h3>Fallback behaviour</h3>
+        <p>If the selected language file does not exist, the loader attempts to load:</p>
+        <pre><code>storage/language/english.php</code></pre>
+        <p>If English is also missing, the function returns without defining a language pack.</p>
+        <p>In that situation, <code>__()</code> returns the original source key unchanged.</p>
+
+        <h3>Resolved language</h3>
+        <p>After successfully loading a language file, the selected language code is stored in:</p>
+        <pre><code>$GLOBALS['MBITSY_LANG']</code></pre>
+        <p>This value is used by <code>current_language()</code>.</p>
+    </section>
+
+    <section id="initialisation">
+        <h2>Application initialisation</h2>
+        <p>The language system is loaded during the normal application bootstrap.</p>
+        <p>In <code>Backend/init.php</code>, it is loaded after configuration and session initialisation:</p>
+        <pre><code>require_once BASEROOT . '/Backend/functions/language_functions.php';
+
+load_language();</code></pre>
+        <p>This order is important because language selection depends on:</p>
+        <ul>
+            <li>The session being available.</li>
+            <li>The <code>CONFIG</code> array being defined.</li>
+            <li>The <code>LANG_PATH</code> constant being defined.</li>
+        </ul>
+        <p>Normal page code should use translations after the application initialisation has completed.</p>
+    </section>
+
+    <section id="translation">
+        <h2>Translation function</h2>
+        <h3>__()</h3>
+        <pre><code>function __(string $key, mixed ...$args): string</code></pre>
+        <p>Looks up a source string in the loaded <code>LANG</code> array.</p>
+
+        <h3>Basic usage</h3>
+        <pre><code>echo __('Welcome');
+echo __('Username');
+echo __('Upload');</code></pre>
+        <p>The supplied string is the language array key.</p>
+        <p>If a matching key exists, its translated value is returned. Otherwise, the original key is returned unchanged.</p>
+
+        <h3>Example language entry</h3>
+        <pre><code>'Welcome' => 'Welcome to M-BiTsy',</code></pre>
+        <p>Calling:</p>
+        <pre><code>__('Welcome')</code></pre>
+        <p>returns:</p>
+        <pre><code>Welcome to M-BiTsy</code></pre>
+
+        <h3>Missing keys</h3>
+        <p>If a key is missing from the language pack, the function returns the supplied key.</p>
+        <p>This allows the application to remain readable even when a translation has not yet been added.</p>
+
+        <h3>Invalid translation values</h3>
+        <p>If a language entry exists but its value is not a string, the function falls back to the original key.</p>
+    </section>
+
+    <section id="placeholders">
+        <h2>Formatted translations</h2>
+        <p>The translation function supports PHP <code>vsprintf()</code> placeholders.</p>
+        <p>Extra arguments are supplied after the translation key.</p>
+
+        <h3>String placeholder</h3>
+        <pre><code>echo __('User details for %s', $username);</code></pre>
+
+        <h3>Integer placeholder</h3>
+        <pre><code>echo __('Username too long %d', 20);</code></pre>
+
+        <h3>Multiple placeholders</h3>
+        <pre><code>echo __('Auto ratio warning: ratio below %d. Improve within %d days', 4, 7);</code></pre>
+
+        <h3>Supported formatting</h3>
+        <p>Placeholders follow PHP's <code>sprintf()</code> formatting rules, including:</p>
+        <ul>
+            <li><code>%s</code> — string.</li>
+            <li><code>%d</code> — integer.</li>
+            <li><code>%f</code> — floating-point number.</li>
+            <li><code>%.2f</code> — floating-point number with two decimal places.</li>
+        </ul>
+        <p>Only scalar values and <code>null</code> are passed to <code>vsprintf()</code>. Other argument types are replaced with an empty string.</p>
+        <p>If formatting fails, the original translated text is returned rather than causing a formatting error to interrupt the page.</p>
+    </section>
+
+    <section id="current">
+        <h2>Current language</h2>
+        <h3>current_language()</h3>
+        <pre><code>function current_language(): string</code></pre>
+        <p>Returns the resolved language code recorded by <code>load_language()</code>.</p>
+        <p>Example:</p>
+        <pre><code>$language = current_language();
+
+echo $language;</code></pre>
+        <p>If no language has been successfully loaded, it returns:</p>
+        <pre><code>english</code></pre>
+        <p>This is useful when a template or HTML document needs the active language code.</p>
+    </section>
+
+    <section id="language-file">
+        <h2>Language file structure</h2>
+        <p>Every language file must be a PHP file and must define the <code>LANG</code> constant as an array.</p>
+        <p>The current English file uses:</p>
+        <pre><code>define('LANG', [
+    'en' => 'en',
+    'Welcome' => 'Welcome',
+    'Browse' => 'Browse',
+    'Username' => 'Username',
+]);</code></pre>
+        <p>The file begins with the normal application guard:</p>
+        <pre><code>defined('RUNAPP') or exit('No direct access');</code></pre>
+        <p>It also declares strict types.</p>
+        <p>The language array is defined as a constant because the application reads it globally through <code>LANG</code>.</p>
+    </section>
+
+    <section id="english">
+        <h2>English language pack</h2>
+        <p>The English language pack is the reference language file for the application.</p>
+        <p>It contains approximately 791 translation keys in the current source.</p>
+        <p>Keys are arranged alphabetically to make them easier to find and maintain.</p>
+        <p>The English file also contains the <code>en</code> entry, used as the language code for the HTML document's <code>lang</code> attribute.</p>
+        <p>Many English values are identical to their keys. This is intentional: the key is the source text used by the application, while the value is the displayed translation.</p>
+    </section>
+
+    <section id="adding-language">
+        <h2>Adding another language</h2>
+        <p>To add another language, create a new PHP file in <code>storage/language</code>.</p>
+        <p>For example:</p>
+        <pre><code>storage/language/french.php</code></pre>
+
+        <h3>Example structure</h3>
+        <pre><code>&lt;?php
+
+declare(strict_types=1);
+
+defined('RUNAPP') or exit('No direct access');
+
+define('LANG', [
+    'en' => 'fr',
+    'Welcome' => 'Bienvenue',
+    'Browse' => 'Parcourir',
+    'Username' => 'Nom d’utilisateur',
+]);</code></pre>
+
+        <h3>Important rules</h3>
+        <ul>
+            <li>Use the same keys as the English language pack.</li>
+            <li>Translate the values, not the keys.</li>
+            <li>Keep the <code>en</code> entry and set its value to the appropriate HTML language code.</li>
+            <li>Keep all formatting placeholders exactly as they appear in English.</li>
+            <li>Use valid UTF-8 text.</li>
+            <li>Keep the application guard and strict types declaration.</li>
+            <li>Define <code>LANG</code> only once.</li>
+        </ul>
+    </section>
+
+    <section id="placeholders-rules">
+        <h2>Placeholder consistency</h2>
+        <p>Formatting placeholders must remain compatible across every language pack.</p>
+        <p>For example, if the English entry is:</p>
+        <pre><code>'Username too long %d' => 'Username too long %d',</code></pre>
+        <p>The translated entry must retain <code>%d</code>:</p>
+        <pre><code>'Username too long %d' => 'Le nom d’utilisateur est trop long (%d)',</code></pre>
+        <p>Do not remove or change the placeholder type. A mismatch can cause formatting to fail or produce incorrect output.</p>
+        <p>Where a translation needs a different word order, placeholders can be moved within the translated value, provided the same arguments remain valid.</p>
+    </section>
+
+    <section id="changing-default">
+        <h2>Changing the default language</h2>
+        <p>The default language is configured using:</p>
+        <pre><code>'DEFAULTLANG' => 'english',</code></pre>
+        <p>Change the value to the language filename without the <code>.php</code> extension.</p>
+        <p>For example:</p>
+        <pre><code>'DEFAULTLANG' => 'french',</code></pre>
+        <p>The corresponding file must exist at:</p>
+        <pre><code>storage/language/french.php</code></pre>
+        <p>A valid language selection stored in the session takes priority over the configured default.</p>
+    </section>
+
+    <section id="security">
+        <h2>Security and developer notes</h2>
+        <ul>
+            <li>Language codes are sanitised before being used to construct a filename.</li>
+            <li>Language files are PHP files and should only be created or edited by trusted administrators or developers.</li>
+            <li>Do not allow arbitrary uploaded PHP files into the language directory.</li>
+            <li>Do not translate database identifiers, permission keys or internal configuration names.</li>
+            <li>Use <code>__()</code> for text intended to be translated.</li>
+            <li>Use <code>e()</code> when displaying translated text in an HTML context that requires escaping.</li>
+            <li>Keep placeholders consistent across language packs.</li>
+            <li>When adding a new application message, add its English entry as part of the same change.</li>
+        </ul>
+    </section>
+
+    <section id="troubleshooting">
+        <h2>Troubleshooting</h2>
+
+        <h3>Text appears as the original key</h3>
+        <ul>
+            <li>Check that <code>load_language()</code> has been called.</li>
+            <li>Check that the language file exists.</li>
+            <li>Check that the key is present in the language array.</li>
+            <li>Check that the key matches exactly, including capitalisation and spaces.</li>
+        </ul>
+
+        <h3>The wrong language is loaded</h3>
+        <ul>
+            <li>Check <code>$_SESSION['language']</code>.</li>
+            <li>Check <code>CONFIG['DEFAULTLANG']</code>.</li>
+            <li>Check that the selected language file exists under <code>LANG_PATH</code>.</li>
+            <li>Remember that the session selection takes priority over the configured default.</li>
+        </ul>
+
+        <h3>Formatted text displays incorrectly</h3>
+        <ul>
+            <li>Check the number of arguments supplied to <code>__()</code>.</li>
+            <li>Check that the translation contains the correct placeholders.</li>
+            <li>Check that the placeholder types match the supplied values.</li>
+        </ul>
+    </section>
+</article>

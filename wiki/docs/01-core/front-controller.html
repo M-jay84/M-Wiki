@@ -1,0 +1,193 @@
+
+<div class="eyebrow">CORE APPLICATION</div>
+
+<h1>Front Controller</h1>
+
+<p class="lead">
+    The front controller is the main entry point for normal
+    M-BiTsy website requests.
+</p>
+
+<h2>File Location</h2>
+
+<pre><code>M-BiTsy/index.php</code></pre>
+
+<h2>Purpose</h2>
+
+<p>
+    The front controller provides one entry point for the website.
+    It prepares the application root, loads the shared bootstrap
+    and then hands the request to the router.
+</p>
+
+<p>
+    This means individual page files do not need to initialise
+    the entire application themselves.
+</p>
+
+<h2>Source Code</h2>
+
+<pre><code>&lt;?php
+
+declare(strict_types=1);
+
+/**
+ * Front controller — every public request is rewritten here by .htaccess.
+ *
+ * Flow:
+ *   1. Define BASEROOT (absolute project root on disk)
+ *   2. Bootstrap the application (paths, config, session, helpers, Auth, …)
+ *   3. Dispatch the URL to a page file via the router
+ */
+
+// =============================================================================
+// 1. Project root
+// =============================================================================
+
+// Resolve absolute project root (normalises Windows \ vs /).
+$baseRoot = realpath(__DIR__);
+
+if ($baseRoot === false) {
+    $baseRoot = __DIR__;
+}
+
+define('BASEROOT', $baseRoot);
+
+// =============================================================================
+// 2. Bootstrap
+// =============================================================================
+
+require BASEROOT . '/Backend/init.php';
+
+// =============================================================================
+// 3. Dispatch
+// =============================================================================
+
+// Match the request URL to a page and run it.
+router_dispatch();</code></pre>
+
+<h2>How It Works</h2>
+
+<h3>1. Strict Types</h3>
+
+<pre><code>declare(strict_types=1);</code></pre>
+
+<p>
+    Enables strict scalar type handling for calls made from this
+    PHP file. It is declared at the start of the script.
+</p>
+
+<h3>2. Resolve the Application Directory</h3>
+
+<pre><code>$baseRoot = realpath(__DIR__);
+
+if ($baseRoot === false) {
+    $baseRoot = __DIR__;
+}</code></pre>
+
+<p>
+    <code>__DIR__</code> identifies the directory containing
+    the current file.
+</p>
+
+<p>
+    <code>realpath()</code> attempts to return the canonical
+    absolute filesystem path. If it cannot resolve the path,
+    the code falls back to <code>__DIR__</code>.
+</p>
+
+<h3>3. Define BASEROOT</h3>
+
+<pre><code>define('BASEROOT', $baseRoot);</code></pre>
+
+<p>
+    <code>BASEROOT</code> is the absolute filesystem root of
+    the M-BiTsy application.
+</p>
+
+<p>
+    Other application files use this constant to build reliable
+    filesystem paths.
+</p>
+
+<h3>4. Load the Bootstrap</h3>
+
+<pre><code>require BASEROOT . '/Backend/init.php';</code></pre>
+
+<p>
+    This loads the shared application initialisation file.
+    The bootstrap prepares the environment needed by the
+    rest of the website.
+</p>
+
+<h3>5. Dispatch the Request</h3>
+
+<pre><code>router_dispatch();</code></pre>
+
+<p>
+    Once the bootstrap has loaded, the router is called to
+    handle the requested URL.
+</p>
+
+<h2>Function and Constant Reference</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Purpose</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>__DIR__</code></td>
+            <td>PHP magic constant</td>
+            <td>Directory containing index.php.</td>
+        </tr>
+        <tr>
+            <td><code>realpath()</code></td>
+            <td>PHP function</td>
+            <td>Resolves a canonical absolute path.</td>
+        </tr>
+        <tr>
+            <td><code>BASEROOT</code></td>
+            <td>Application constant</td>
+            <td>Stores the application filesystem root.</td>
+        </tr>
+        <tr>
+            <td><code>require</code></td>
+            <td>PHP language construct</td>
+            <td>Loads the application bootstrap.</td>
+        </tr>
+        <tr>
+            <td><code>router_dispatch()</code></td>
+            <td>Application function</td>
+            <td>Dispatches the requested URL.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Important Notes</h2>
+
+<ul>
+    <li>
+        <code>BASEROOT</code> is a filesystem path, not a public URL.
+    </li>
+    <li>
+        The bootstrap must load before the router can dispatch
+        normal website requests.
+    </li>
+    <li>
+        The front controller is not the entry point used by
+        the standalone announce and scrape scripts.
+    </li>
+</ul>
+
+<h2>Related Files</h2>
+
+<ul>
+    <li><code>Backend/init.php</code></li>
+    <li><code>Backend/paths.php</code></li>
+    <li><code>Backend/functions/router_functions.php</code></li>
+</ul>

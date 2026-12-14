@@ -1,0 +1,137 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Router Functions</h1>
+        <p class="lead">Resolves friendly URLs into PHP page files and exposes any remaining URL segments as route parameters.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p>Source: <code>Backend/functions/router_functions.php</code>.</p>
+        <p>M-BiTsy uses a file-based router. It reads the rewritten <code>?url=</code> query parameter, searches the <code>BASEROOT/page</code> directory for a matching PHP file and includes the resolved file.</p>
+        <p>URL segments remaining after the page filename are made available through <code>router_param()</code>.</p>
+        <h3>Examples</h3>
+        <table>
+            <thead><tr><th>URL</th><th>Resolved page</th><th>Parameters</th></tr></thead>
+            <tbody>
+                <tr><td><code>/</code></td><td><code>page/home.php</code></td><td>None.</td></tr>
+                <tr><td><code>/authorise/login</code></td><td><code>page/authorise/login.php</code></td><td>None.</td></tr>
+                <tr><td><code>/account/view/3</code></td><td><code>page/account/view.php</code></td><td><code>router_param(0)</code> = <code>3</code>.</td></tr>
+                <tr><td><code>/account-signup</code></td><td><code>page/account/signup.php</code></td><td>None.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="dispatch">
+        <h2>Dispatch the request</h2>
+        <h3><code>router_dispatch(): void</code></h3>
+        <p>Main router entry point. It should be called by the front controller after the application bootstrap has completed.</p>
+        <p>The function:</p>
+        <ol>
+            <li>Reads and splits the current URL using <code>router_get_url()</code>.</li>
+            <li>Converts a single hyphenated segment such as <code>account-signup</code> into separate segments.</li>
+            <li>Uses <code>home</code> when the URL contains no segments.</li>
+            <li>Calls <code>router_resolve_file()</code> to locate the page.</li>
+            <li>Displays a 404 error when no page is found.</li>
+            <li>Stores leftover segments in <code>$GLOBALS['params']</code>.</li>
+            <li>Includes the resolved PHP page file.</li>
+        </ol>
+        <p><strong>Returns:</strong> nothing. The resolved page is executed directly.</p>
+        <pre><code>// Called by the front controller after bootstrap.
+router_dispatch();</code></pre>
+    </section>
+
+    <section id="resolve">
+        <h2>Resolve a page file</h2>
+        <h3><code>router_resolve_file(array $segments, array &$params): ?string</code></h3>
+        <p>Searches the page directory for the first matching PHP file.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$segments</code></td><td>URL segments to resolve.</td></tr>
+                <tr><td><code>$params</code></td><td>Passed by reference. Filled with segments left over after the matching page file.</td></tr>
+            </tbody>
+        </table>
+        <p>The search base is:</p>
+        <pre><code>BASEROOT/page</code></pre>
+        <p>The router builds a candidate filename one segment at a time. For example, with the segments <code>account</code>, <code>view</code> and <code>3</code>, it checks:</p>
+        <pre><code>page/account.php
+page/account/view.php</code></pre>
+        <p>When it finds <code>view.php</code>, the remaining segment <code>3</code> is placed into <code>$params</code>.</p>
+        <p>If no PHP file matches, it also checks for an <code>index.php</code> inside the final directory.</p>
+        <p>Returns the absolute resolved file path, or <code>null</code> when no valid page is found.</p>
+    </section>
+
+    <section id="base-check">
+        <h2>Check resolved path boundaries</h2>
+        <h3><code>router_is_under_base(string $path, string $base): bool</code></h3>
+        <p>Checks that a resolved page file is physically located underneath the permitted page directory.</p>
+        <p>It uses <code>realpath()</code> on both paths and verifies that the resolved file path starts with the resolved base directory path.</p>
+        <p>This prevents directory traversal and symlink paths from resolving to PHP files outside the page tree.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$path</code></td><td>Candidate page file.</td></tr>
+                <tr><td><code>$base</code></td><td>Permitted base directory.</td></tr>
+            </tbody>
+        </table>
+        <p>Returns <code>true</code> when the resolved file is inside the base directory, otherwise <code>false</code>.</p>
+    </section>
+
+    <section id="get-url">
+        <h2>Read URL segments</h2>
+        <h3><code>router_get_url(): array</code></h3>
+        <p>Reads the rewritten URL from <code>$_GET['url']</code> and returns an indexed array of URL segments.</p>
+        <p>The function:</p>
+        <ul>
+            <li>Rejects missing, empty or non-string URL values.</li>
+            <li>Trims whitespace and leading/trailing slashes.</li>
+            <li>Decodes URL-encoded characters.</li>
+            <li>Converts backslashes to forward slashes.</li>
+            <li>Removes null bytes and control characters.</li>
+            <li>Splits the URL at forward slashes and removes empty segments.</li>
+        </ul>
+        <p>Returns an empty array when no usable URL is provided.</p>
+    </section>
+
+    <section id="sanitize">
+        <h2>Sanitise a route segment</h2>
+        <h3><code>router_sanitize(string $value): string</code></h3>
+        <p>Removes characters other than letters, numbers, underscores and hyphens, then converts the remaining value to lowercase.</p>
+        <p>Allowed characters are:</p>
+        <pre><code>a-z  0-9  _  -</code></pre>
+        <p>Returns the sanitised string. A value containing no allowed characters becomes an empty string.</p>
+        <pre><code>$segment = router_sanitize('Account_View');
+// account_view</code></pre>
+    </section>
+
+    <section id="param">
+        <h2>Read a route parameter</h2>
+        <h3><code>router_param(int $index, mixed $default = null): mixed</code></h3>
+        <p>Retrieves one leftover URL segment from <code>$GLOBALS['params']</code>.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$index</code></td><td>Zero-based parameter position.</td></tr>
+                <tr><td><code>$default</code></td><td>Value returned when the requested parameter does not exist. Defaults to <code>null</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>For <code>/account/view/3/edit</code>, where <code>view.php</code> is the resolved page:</p>
+        <pre><code>$id     = router_param(0); // "3"
+$action = router_param(1); // "edit"</code></pre>
+        <p>Returns the requested parameter or the supplied default.</p>
+        <p>It returns the original segment as a string. Convert and validate numeric IDs or other expected values in the page/controller.</p>
+    </section>
+
+    <section id="notes">
+        <h2>Implementation notes</h2>
+        <ul>
+            <li>The router must run after <code>BASEROOT</code> and the error helpers have been initialised.</li>
+            <li>Page files must be located under <code>BASEROOT/page</code>.</li>
+            <li>Route parameters are strings and should be validated by the receiving page.</li>
+            <li>Do not treat URL sanitisation as permission checking or input validation.</li>
+            <li>The router includes the matched PHP file in the current request; it does not create a separate process.</li>
+            <li>Hyphen-to-folder conversion applies only when the original URL contains exactly one segment.</li>
+        </ul>
+    </section>
+</article>

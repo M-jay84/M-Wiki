@@ -1,0 +1,132 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Bencode</h1>
+        <p class="lead">Static BitTorrent bencode encoder, decoder and file helper. Handles the data format used by torrent metadata.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Torrents\Bencode</code> converts between PHP values and the bencoded representation used in <code>.torrent</code> files.</p>
+        <p>The class supports integers, byte strings, lists and dictionaries. It also provides helpers for reading and writing torrent files and for preserving the original encoded <code>info</code> value when calculating an info-hash.</p>
+        <p>The class is final and all its public methods are static. Its decoder limits nesting to 100 levels.</p>
+    </section>
+
+    <section id="format">
+        <h2>Bencode format</h2>
+        <table>
+            <thead><tr><th>Encoded form</th><th>Meaning</th></tr></thead>
+            <tbody>
+                <tr><td><code>i123e</code></td><td>Integer <code>123</code>.</td></tr>
+                <tr><td><code>4:wiki</code></td><td>Byte string containing four bytes: <code>wiki</code>.</td></tr>
+                <tr><td><code>l...e</code></td><td>List.</td></tr>
+                <tr><td><code>d...e</code></td><td>Dictionary.</td></tr>
+            </tbody>
+        </table>
+        <p>Dictionary keys are encoded as strings and must be sorted when encoding.</p>
+    </section>
+
+    <section id="decode">
+        <h2>Decoding</h2>
+        <h3><code>decode(string $data, int &amp;$pos = 0): mixed</code></h3>
+        <p>Decodes one complete bencoded value into PHP data.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$data</code></td><td>Raw bencoded bytes.</td></tr>
+                <tr><td><code>$pos</code></td><td>Read position, passed by reference and advanced during decoding.</td></tr>
+            </tbody>
+        </table>
+        <p><strong>Returns:</strong> The decoded PHP value. Integers become integers, byte strings become strings, and lists or dictionaries become arrays.</p>
+        <p>The complete input must contain exactly one root value. Trailing bytes cause an error. Malformed values, invalid integers, unexpected end-of-input and excessive nesting are also rejected through the application's <code>error()</code> handler.</p>
+        <pre><code>$decoded = Bencode::decode($rawTorrentData);
+
+$name = $decoded['info']['name'] ?? '';</code></pre>
+    </section>
+
+    <section id="encode">
+        <h2>Encoding</h2>
+        <h3><code>encode(mixed $value, ?string $contextKey = null): string</code></h3>
+        <p>Encodes a supported PHP value into bencode.</p>
+        <ul>
+            <li>Integers become bencoded integers.</li>
+            <li>Strings become length-prefixed byte strings.</li>
+            <li>Sequential arrays become lists.</li>
+            <li>Associative arrays become dictionaries with string keys sorted before encoding.</li>
+        </ul>
+        <p><code>$contextKey</code> is an internal context hint used for BEP 52 structures. Empty arrays under <code>piece layers</code> and <code>file tree</code> are encoded as dictionaries rather than lists. The file-tree context is propagated to nested values.</p>
+        <p>Unsupported PHP value types cause an application error.</p>
+        <pre><code>$data = [
+    'name' => 'example',
+    'length' => 1024,
+];
+
+$encoded = Bencode::encode($data);</code></pre>
+    </section>
+
+    <section id="files">
+        <h2>File helpers</h2>
+        <h3><code>load(string $path): array</code></h3>
+        <p>Reads a readable file, decodes its contents and requires the root value to be an array representing a dictionary.</p>
+        <p><strong>Returns:</strong> The decoded root dictionary. Read failures, malformed data or a non-dictionary root cause an application error.</p>
+        <pre><code>$torrentData = Bencode::load($torrentPath);</code></pre>
+
+        <h3><code>dump(string $path, array $data): bool</code></h3>
+        <p>Encodes the supplied array and writes it to the given path using <code>LOCK_EX</code>.</p>
+        <p><strong>Returns:</strong> <code>true</code> when the write succeeds, otherwise <code>false</code>.</p>
+        <pre><code>$saved = Bencode::dump($outputPath, $torrentData);</code></pre>
+    </section>
+
+    <section id="raw">
+        <h2>Raw dictionary helpers</h2>
+        <h3><code>extractDictionaryValue(string $data, string $wantedKey): ?string</code></h3>
+        <p>Extracts the original encoded value belonging to a top-level dictionary key.</p>
+        <p>The method reads the root dictionary and skips over each value without fully decoding it. When the requested key is found, it returns the exact byte sequence representing that value.</p>
+        <p><strong>Returns:</strong> The raw encoded value, or <code>null</code> if the key is absent.</p>
+        <p>This is particularly important for the torrent <code>info</code> dictionary. Re-encoding decoded data can change the original byte representation and therefore change its hash. Extracting the original bytes allows the original info-hash to be preserved.</p>
+        <pre><code>$rawInfo = Bencode::extractDictionaryValue(
+    $torrentBytes,
+    'info'
+);</code></pre>
+
+        <h3><code>encodeDictionaryWithRawValue(array $dictionary, string $rawKey, string $rawValue): string</code></h3>
+        <p>Encodes a root dictionary while inserting one supplied value as already-encoded bencode rather than encoding it again.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$dictionary</code></td><td>Root dictionary to encode.</td></tr>
+                <tr><td><code>$rawKey</code></td><td>Dictionary key whose value is already encoded.</td></tr>
+                <tr><td><code>$rawValue</code></td><td>Raw bencoded bytes to insert for that key.</td></tr>
+            </tbody>
+        </table>
+        <p>The key must exist in the dictionary. Keys are sorted before output. The supplied raw value is inserted unchanged; all other values are encoded normally.</p>
+        <pre><code>$rawInfo = Bencode::extractDictionaryValue($original, 'info');
+
+$updated = Bencode::encodeDictionaryWithRawValue(
+    $rootData,
+    'info',
+    $rawInfo
+);</code></pre>
+    </section>
+
+    <section id="internal">
+        <h2>Internal implementation</h2>
+        <p>The class also contains private decoding and skipping helpers. These are not part of the public API and should not be called directly.</p>
+        <ul>
+            <li><code>decodeValue()</code> recursively decodes the next value and enforces the nesting limit.</li>
+            <li><code>decodeString()</code> reads a length-prefixed byte string.</li>
+            <li><code>skipValue()</code> advances over an encoded value without building its decoded PHP representation. This is used by raw dictionary extraction.</li>
+        </ul>
+    </section>
+
+    <section id="notes">
+        <h2>Implementation notes</h2>
+        <ul>
+            <li>Bencoded strings are byte strings; do not assume they are UTF-8 text.</li>
+            <li>Dictionary keys are sorted as strings during encoding.</li>
+            <li>Empty arrays normally encode as lists. The two BEP 52 context keys receive special handling.</li>
+            <li>The nesting limit helps protect decoding from deeply nested input.</li>
+            <li>Use the raw-value helpers when exact original info bytes must be retained for info-hash consistency.</li>
+        </ul>
+    </section>
+</article>

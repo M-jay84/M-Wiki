@@ -1,0 +1,285 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Tracker Announce Endpoint</h1>
+        <p class="lead">Technical reference for the standalone BitTorrent announce endpoint, including peer registration, member accounting, torrent statistics and compact peer responses.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Purpose</h2>
+        <p><code>announce.php</code> is the HTTP tracker endpoint used by BitTorrent clients to report their activity and obtain a list of other peers.</p>
+        <p>It is deliberately independent of the normal application bootstrap. It loads only the database configuration and cached site settings needed by the tracker.</p>
+        <p>The endpoint currently requires compact peer responses using <code>compact=1</code> and returns IPv4 peers only.</p>
+    </section>
+
+    <section id="bootstrap">
+        <h2>Bootstrap and configuration</h2>
+        <p>The endpoint starts by setting PHP execution limits and enabling output buffering.</p>
+        <pre><code>error_reporting(E_ALL);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+ini_set('max_execution_time', '5');
+ini_set('memory_limit', '64M');
+
+ob_start();
+
+define('RUNAPP', true);
+
+require_once 'Backend/config/config.php';
+
+define('CONFIG', require 'Backend/config/cache.php');</code></pre>
+        <p>It uses the following configuration sources:</p>
+        <ul>
+            <li><code>Backend/config/config.php</code> supplies database connection constants.</li>
+            <li><code>Backend/config/cache.php</code> supplies the cached application settings.</li>
+            <li><code>storage/logs</code> stores tracker error logs.</li>
+        </ul>
+        <p>It does not load the application's autoloader, session system, language files, theme helpers or normal router.</p>
+    </section>
+
+    <section id="logging">
+        <h2>Logging and error handling</h2>
+        <h3>announce_log()</h3>
+        <p>Appends a timestamped message to:</p>
+        <pre><code>storage/logs/announce_error.log</code></pre>
+        <p>It creates the log directory if necessary.</p>
+
+        <h3>announce_debug()</h3>
+        <p>Writes a debug message only when the <code>DEBUG</code> constant is enabled.</p>
+        <p>Debugging is disabled by default.</p>
+
+        <h3>Error handlers</h3>
+        <ul>
+            <li>PHP warnings and notices are written to the announce log.</li>
+            <li>Uncaught exceptions are logged and converted into a tracker failure response.</li>
+            <li>Fatal errors are recorded by the shutdown handler.</li>
+        </ul>
+    </section>
+
+    <section id="functions">
+        <h2>Internal functions</h2>
+
+        <h3>announce_fail()</h3>
+        <pre><code>announce_fail(string $message): never</code></pre>
+        <p>Sends a bencoded tracker failure response and terminates execution.</p>
+        <p>If a database transaction is open, it attempts to roll it back first.</p>
+        <p><strong>Parameter:</strong> <code>$message</code> is the failure reason returned to the torrent client.</p>
+        <p><strong>Return:</strong> never. The function exits after sending the response.</p>
+
+        <h3>get_query_param()</h3>
+        <pre><code>get_query_param(string $name): ?string</code></pre>
+        <p>Reads a parameter directly from <code>$_SERVER['QUERY_STRING']</code>.</p>
+        <p>This is important for binary tracker values such as <code>info_hash</code> and <code>peer_id</code>. PHP's normal query parameter handling can alter binary values.</p>
+        <p><strong>Parameter:</strong> <code>$name</code> is the query-string parameter name.</p>
+        <p><strong>Return:</strong> the decoded parameter value, or <code>null</code> when it is missing.</p>
+
+        <h3>announce_response()</h3>
+        <pre><code>announce_response(
+    array $peers,
+    int $seeders = 0,
+    int $leechers = 0
+): string</code></pre>
+        <p>Builds the bencoded announce response containing swarm totals, interval values and the compact peer list.</p>
+        <p>Each peer entry may contain:</p>
+        <ul>
+            <li><code>ip</code> — IPv4 address.</li>
+            <li><code>port</code> — listening port.</li>
+        </ul>
+        <p>Only valid IPv4 addresses and ports between 1 and 65535 are included.</p>
+        <p>Each compact IPv4 peer is represented by four packed address bytes followed by a two-byte network-order port.</p>
+        <p>The interval values come from:</p>
+        <ul>
+            <li><code>CONFIG['ANNOUNCEINTERVAL']</code>, default 600 seconds.</li>
+            <li><code>CONFIG['MIN_INTERVAL']</code>, default 30 seconds.</li>
+        </ul>
+        <p><strong>Return:</strong> a bencoded response string.</p>
+
+        <h3>announce_pdo()</h3>
+        <pre><code>announce_pdo(
+    PDO $pdo,
+    string $sql,
+    ?array $args = null
+): PDOStatement</code></pre>
+        <p>Runs a database query or prepared statement.</p>
+        <ul>
+            <li>When <code>$args</code> is <code>null</code>, it executes the query directly.</li>
+            <li>When arguments are supplied, it prepares the SQL and executes it with those arguments.</li>
+            <li>Database errors are logged before a tracker failure response is returned.</li>
+        </ul>
+        <p><strong>Return:</strong> a <code>PDOStatement</code> when successful. Database failures terminate through <code>announce_fail()</code>.</p>
+    </section>
+
+    <section id="connection">
+        <h2>Database connection</h2>
+        <p>The endpoint creates its own PDO connection using:</p>
+        <ul>
+            <li><code>DB_HOST</code></li>
+            <li><code>DB_NAME</code></li>
+            <li><code>DB_CHAR</code></li>
+            <li><code>DB_USER</code></li>
+            <li><code>DB_PASS</code></li>
+        </ul>
+        <p>Connection options include exception-based error handling, associative fetches, native prepared statements and persistent connections.</p>
+        <p>If the connection fails, the error is logged and the client receives a database-unavailable failure response.</p>
+    </section>
+
+    <section id="parameters">
+        <h2>Accepted announce parameters</h2>
+        <table>
+            <thead><tr><th>Parameter</th><th>Requirement</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>compact</code></td><td>Required, value <code>1</code></td><td>Enables compact peer responses.</td></tr>
+                <tr><td><code>info_hash</code></td><td>Required, exactly 20 binary bytes</td><td>Identifies the torrent.</td></tr>
+                <tr><td><code>peer_id</code></td><td>Required, exactly 20 binary bytes</td><td>Identifies the peer.</td></tr>
+                <tr><td><code>port</code></td><td>Required, 1–65535</td><td>Peer listening port.</td></tr>
+                <tr><td><code>uploaded</code></td><td>Required, non-negative integer</td><td>Client's cumulative uploaded bytes.</td></tr>
+                <tr><td><code>downloaded</code></td><td>Required, non-negative integer</td><td>Client's cumulative downloaded bytes.</td></tr>
+                <tr><td><code>left</code></td><td>Required, non-negative integer</td><td>Bytes remaining to download.</td></tr>
+                <tr><td><code>event</code></td><td>Optional</td><td><code>started</code>, <code>completed</code>, <code>stopped</code> or empty.</td></tr>
+                <tr><td><code>passkey</code></td><td>Conditional</td><td>Identifies the member account.</td></tr>
+                <tr><td><code>numwant</code></td><td>Optional</td><td>Requested peer count, capped by the configured limit.</td></tr>
+            </tbody>
+        </table>
+        <p>The binary hash and peer ID are extracted from the raw query string. They are converted to hexadecimal strings internally for database lookups.</p>
+    </section>
+
+    <section id="client-check">
+        <h2>Client blocking</h2>
+        <p>The endpoint extracts the first eight bytes of the peer ID as its client identifier.</p>
+        <p>It checks the <code>clients</code> table for a matching <code>agent_name</code>, using both the raw identifier and its hexadecimal representation.</p>
+        <p>If a matching record is found, the announce is rejected with:</p>
+        <pre><code>Client is banned</code></pre>
+    </section>
+
+    <section id="authentication">
+        <h2>Member and passkey validation</h2>
+        <p>The endpoint starts with a guest identity. If a passkey is supplied, it must contain exactly 32 hexadecimal characters.</p>
+        <p>The passkey lookup joins the member to their group and permission information.</p>
+        <p>The endpoint checks:</p>
+        <ul>
+            <li>The passkey belongs to an existing member.</li>
+            <li>The account is enabled.</li>
+            <li>The account status is <code>confirmed</code>.</li>
+            <li>The account has <code>can_download = yes</code>.</li>
+        </ul>
+        <p>The member ID and maximum slot count are then retained for the announce transaction.</p>
+        <p>If no passkey is supplied and <code>CONFIG['MEMBERSONLY']</code> is enabled, the request is rejected.</p>
+        <p>When guest access is permitted, an announce without a passkey continues with member ID zero.</p>
+    </section>
+
+    <section id="transaction">
+        <h2>Announce transaction</h2>
+        <p>The main tracker update runs inside a PDO transaction.</p>
+
+        <h3>1. Torrent lookup</h3>
+        <p>The endpoint looks up the torrent using its hexadecimal v1 or v2 hash columns.</p>
+        <p>It rejects missing torrents and torrents marked as banned.</p>
+        <p>The torrent row is selected with <code>FOR UPDATE</code> to lock it during the transaction.</p>
+
+        <h3>2. Remove stale peers</h3>
+        <p>Old peer records for the current torrent are deleted when their <code>last_action</code> is older than twice the configured announce interval.</p>
+        <p>The interval used for stale-peer cleanup has a minimum of 300 seconds.</p>
+
+        <h3>3. Find the existing peer</h3>
+        <p>The endpoint checks for an existing peer using the torrent ID and peer ID.</p>
+        <p>It retrieves the previous seeder status, uploaded/downloaded counters and last activity timestamp.</p>
+
+        <h3>4. Enforce member slot limits</h3>
+        <p>Slot limits apply to new authenticated leechers.</p>
+        <p>The endpoint counts the member's distinct active torrents where the peer is not a seeder.</p>
+        <p>If the configured <code>maxslots</code> value is greater than zero and the limit has been reached, the announce is rejected.</p>
+
+        <h3>5. Calculate transfer differences</h3>
+        <p>For an existing peer, the endpoint calculates the differences between the current client counters and the previously stored counters.</p>
+        <ul>
+            <li>Upload difference is never allowed to be negative.</li>
+            <li>Real download difference is retained for snatch accounting.</li>
+            <li>Freeleech makes the credited download difference zero.</li>
+            <li>Elapsed time is calculated from the previous peer activity timestamp.</li>
+        </ul>
+        <p>This prevents the member's totals from being credited with the entire cumulative client counter on every announce.</p>
+
+        <h3>6. Update member totals and snatched history</h3>
+        <p>For authenticated members, the endpoint updates account totals when there is relevant activity.</p>
+        <p>Uploaded bytes are credited to <code>users.uploaded</code>. Downloaded bytes are credited to <code>users.downloaded</code>, except that freeleech downloads do not increase the member's credited download total.</p>
+        <p>The <code>snatched</code> record is inserted or updated using the unique member/torrent relationship.</p>
+        <p>It records:</p>
+        <ul>
+            <li>Member ID and torrent ID.</li>
+            <li>Initial start timestamp for a new record.</li>
+            <li>Last activity timestamp.</li>
+            <li>Seed-time accumulation.</li>
+            <li>Uploaded bytes.</li>
+            <li>Real downloaded bytes, including freeleech downloads.</li>
+            <li>Completion state and last event.</li>
+        </ul>
+        <p>The completion flag is set when the event is <code>completed</code> and <code>left</code> is zero.</p>
+        <p>The torrent completion counter is incremented only when the peer finishes and was not already recorded as a seeder.</p>
+
+        <h3>7. Update peer records</h3>
+        <table>
+            <thead><tr><th>Event/state</th><th>Action</th></tr></thead>
+            <tbody>
+                <tr><td><code>stopped</code></td><td>Delete the matching peer row.</td></tr>
+                <tr><td>New peer</td><td>Insert a new row in <code>peers</code>.</td></tr>
+                <tr><td>Existing peer</td><td>Update its address, port, counters, remaining bytes, activity, client and seeder state.</td></tr>
+            </tbody>
+        </table>
+        <p>The peer table represents current activity. The snatched table retains the member's download history separately.</p>
+
+        <h3>8. Recalculate swarm totals</h3>
+        <p>The endpoint counts the current peers for the torrent:</p>
+        <ul>
+            <li><code>seeder = yes</code> contributes to the seeder count.</li>
+            <li><code>seeder = no</code> contributes to the leecher count.</li>
+        </ul>
+        <p>It updates the torrent's last activity, seeders, leechers, completion count and visibility.</p>
+        <p>The transaction is committed after these changes.</p>
+    </section>
+
+    <section id="response">
+        <h2>Compact response</h2>
+        <p>After the transaction commits, the endpoint builds the response.</p>
+        <p>If the event is <code>stopped</code> or the requested peer count is zero, the response contains no peers.</p>
+        <p>Otherwise, it selects the most recently active peers for the torrent, excluding the announcing peer.</p>
+        <p>The response contains these bencoded fields:</p>
+        <table>
+            <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+            <tbody>
+                <tr><td><code>complete</code></td><td>Seeder count.</td></tr>
+                <tr><td><code>incomplete</code></td><td>Leecher count.</td></tr>
+                <tr><td><code>interval</code></td><td>Recommended announce interval.</td></tr>
+                <tr><td><code>min interval</code></td><td>Minimum announce interval.</td></tr>
+                <tr><td><code>peers</code></td><td>Compact IPv4 peer list.</td></tr>
+            </tbody>
+        </table>
+        <p>Output buffering is cleared before the response is sent so PHP notices or other output cannot corrupt the bencoded data.</p>
+    </section>
+
+    <section id="configuration">
+        <h2>Configuration keys used</h2>
+        <table>
+            <thead><tr><th>Setting</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>ANNOUNCEINTERVAL</code></td><td>Announce interval and stale-peer timeout calculation.</td></tr>
+                <tr><td><code>MIN_INTERVAL</code></td><td>Minimum interval returned to clients.</td></tr>
+                <tr><td><code>PEER_LIMIT</code></td><td>Maximum peer count returned.</td></tr>
+                <tr><td><code>MEMBERSONLY</code></td><td>Whether a passkey is required.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="important-notes">
+        <h2>Important implementation notes</h2>
+        <ul>
+            <li>The endpoint is HTTP-based; this file does not implement a UDP tracker listener.</li>
+            <li>Compact mode is mandatory.</li>
+            <li>Only IPv4 peers are returned.</li>
+            <li>Peer rows are current state; snatch rows are historical state.</li>
+            <li>Freeleech suppresses credited download totals but preserves the real download amount in snatch history.</li>
+            <li>Guest accounting code for crediting seeders is present as commented-out code and is not active.</li>
+            <li>The tracker uses its own PDO connection and error handling, not the main application's DB class.</li>
+            <li>Do not change the announce SQL or database fields without checking the corresponding tracker and upload code.</li>
+        </ul>
+    </section>
+</article>

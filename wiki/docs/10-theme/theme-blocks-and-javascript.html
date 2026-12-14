@@ -1,0 +1,278 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Theme Blocks and JavaScript</h1>
+        <p class="lead">Reference for the default theme's sidebar blocks, their visibility rules, data sources, caching and frontend JavaScript.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p>The default theme uses reusable PHP block files to render sidebar content.</p>
+        <p>Block files are located in:</p>
+        <pre><code>storage/theme/default/block/</code></pre>
+        <p>The theme header and page layout include the blocks as part of the normal page rendering process.</p>
+        <p>Most blocks use the shared theme helpers:</p>
+        <ul>
+            <li><code>block_begin()</code> — opens a themed block.</li>
+            <li><code>block_end()</code> — closes a themed block.</li>
+            <li><code>url()</code> — generates application URLs.</li>
+            <li><code>e()</code> — escapes values for HTML output.</li>
+            <li><code>__()</code> — translates displayed text.</li>
+        </ul>
+        <p>Many blocks also use <code>Auth</code>, <code>DB</code> and <code>Cache</code>.</p>
+    </section>
+
+    <section id="visibility">
+        <h2>Visibility and permissions</h2>
+        <p>Blocks do not all display to every visitor.</p>
+        <p>Common visibility checks include:</p>
+        <ul>
+            <li>Whether a visitor is logged in.</li>
+            <li>Whether <code>MEMBERSONLY</code> is enabled.</li>
+            <li>Whether the user can view torrents.</li>
+            <li>Whether the user can view other members.</li>
+            <li>Whether the relevant site feature is enabled.</li>
+        </ul>
+        <p>Some blocks return immediately when a user does not have the required access. This prevents the block from rendering at all.</p>
+    </section>
+
+    <section id="blocks">
+        <h2>Default sidebar blocks</h2>
+
+        <h3>invite_block.php</h3>
+        <p>Displays remaining invites and links to invite-related pages.</p>
+        <p>It is intended for logged-in members and is displayed when <code>INVITEONLY</code> or <code>ENABLEINVITES</code> is enabled.</p>
+
+        <h3>latestimages_block.php</h3>
+        <p>Displays a grid of recent torrent poster images, with a maximum of eight entries.</p>
+        <p>Image selection preference:</p>
+        <ol>
+            <li><code>image1</code></li>
+            <li><code>image2</code></li>
+            <li><code>poster</code></li>
+        </ol>
+        <p>The block respects torrent visibility permissions and skips guests on members-only sites.</p>
+
+        <h3>latestuploads_block.php</h3>
+        <p>Displays the five latest visible torrents.</p>
+        <p>Results are cached for approximately 15 minutes using:</p>
+        <pre><code>sql.latestuploadsblock</code></pre>
+        <p>The block respects the user's torrent viewing permission.</p>
+
+        <h3>login_block.php</h3>
+        <p>Displays different content depending on whether the visitor is logged in.</p>
+        <p>For logged-in members, it displays account information such as:</p>
+        <ul>
+            <li>Avatar.</li>
+            <li>Uploaded and downloaded totals.</li>
+            <li>Class and privacy information.</li>
+            <li>Bonus and ratio.</li>
+            <li>Slots.</li>
+            <li>Profile and staff links.</li>
+        </ul>
+        <p>For guests on a public site, it displays the login form and related links, including remember-me, CAPTCHA, signup and account recovery where applicable.</p>
+        <p>Guests on members-only sites do not receive this sidebar login block.</p>
+
+        <h3>maincats_block.php</h3>
+        <p>Builds category navigation from the <code>categories</code> table.</p>
+        <p>It creates one link for each distinct parent category and includes a Browse All link.</p>
+
+        <h3>mostactivetorrents_block.php</h3>
+        <p>Displays the ten most active torrents.</p>
+        <p>Activity is calculated using seeders plus leechers, with seeders used as the next ordering value.</p>
+        <p>Results are cached for ten minutes using:</p>
+        <pre><code>sql.mostactivetorrents_block</code></pre>
+        <p>The block respects torrent viewing permissions.</p>
+
+        <h3>navigate_block.php</h3>
+        <p>Displays the main navigation links for logged-in members.</p>
+        <p>Links include Home, Upload, Search, Browse, Catalog, Forums, Members, Request, Bonus, Top 10, Rules and FAQs where permitted.</p>
+        <p>The Upload link is restricted when <code>UPLOADERSONLY</code> is enabled and the member is not in the allowed staff/VIP levels.</p>
+        <p>Torrent-related links also respect the member's <code>view_torrents</code> permission.</p>
+
+        <h3>newestmember_block.php</h3>
+        <p>Displays the five newest confirmed members, excluding members whose privacy is set to strong.</p>
+        <p>Results are cached for ten minutes using:</p>
+        <pre><code>sql.newestmember_block</code></pre>
+        <p>The block respects the user's <code>view_users</code> permission.</p>
+
+        <h3>popular_block.php</h3>
+        <p>Displays posters from configured popular category IDs.</p>
+        <p>The category list can be supplied as an array or CSV string.</p>
+        <p>Torrents are ordered by current activity, using seeders plus leechers, and the block displays up to ten entries.</p>
+        <p>Image preference is <code>image1</code>, then <code>image2</code>, then <code>poster</code>.</p>
+
+        <h3>search_block.php</h3>
+        <p>Displays a compact torrent search form.</p>
+        <p>It supports:</p>
+        <ul>
+            <li>Keyword search.</li>
+            <li>Category selection.</li>
+            <li>Active/dead torrent filtering.</li>
+            <li>Local/external torrent filtering when external torrents are enabled.</li>
+        </ul>
+        <p>The form submits using GET to the main torrent browse route. Existing search values are pre-filled when the visitor is already browsing.</p>
+
+        <h3>serverload_block.php</h3>
+        <p>Displays server information, including:</p>
+        <ul>
+            <li>Operating system.</li>
+            <li>Current load.</li>
+            <li>Five-minute and fifteen-minute load values.</li>
+            <li>RAM usage and total memory.</li>
+            <li>Uptime.</li>
+            <li>Current user count.</li>
+        </ul>
+        <p>The block uses different system information sources depending on the operating system.</p>
+        <p>On Linux it reads system information such as <code>/proc/version</code> and <code>/proc/meminfo</code>, and uses the uptime command. On Windows it uses WMIC for memory information.</p>
+        <p>Unavailable values are displayed as <code>--</code>.</p>
+
+        <h3>statistics_block.php</h3>
+        <p>Displays overall tracker statistics.</p>
+        <p>Information includes:</p>
+        <ul>
+            <li>Total torrents and torrents added during the last 24 hours.</li>
+            <li>Seeders, leechers and peers.</li>
+            <li>Total uploaded and downloaded data.</li>
+            <li>Registered members and registrations during the last 24 hours.</li>
+            <li>Members active during the last 15 minutes.</li>
+            <li>Guests, comments and messages.</li>
+        </ul>
+        <p>The statistics are cached for two minutes using:</p>
+        <pre><code>sql.stats_block</code></pre>
+        <p>Guest counts are obtained separately through <code>Auth::guestCount()</code>.</p>
+
+        <h3>style_block.php</h3>
+        <p>Displays the theme and language selector.</p>
+        <p>Available themes are loaded from the <code>stylesheets</code> table. Available languages are loaded from the <code>languages</code> table.</p>
+        <p>The current values come from the logged-in user's record, falling back to <code>CONFIG['DEFAULTTHEME']</code> and <code>CONFIG['DEFAULTLANG']</code>.</p>
+        <p>The form submits to:</p>
+        <pre><code>stylesheet/submit</code></pre>
+        <p>It includes the CSRF field when the helper is available.</p>
+
+        <h3>usersonline_block.php</h3>
+        <p>Displays members active during the previous 15 minutes.</p>
+        <p>It excludes accounts that are not enabled, are not confirmed, or have strong privacy settings.</p>
+        <p>Results are cached for two minutes using:</p>
+        <pre><code>sql.usersonline_block</code></pre>
+        <p>The block respects the user's <code>view_users</code> permission.</p>
+    </section>
+
+    <section id="cache">
+        <h2>Block caching</h2>
+        <p>Several blocks cache database results to reduce repeated queries.</p>
+        <table>
+            <thead><tr><th>Block</th><th>Cache key</th><th>Duration</th></tr></thead>
+            <tbody>
+                <tr><td>Latest uploads</td><td><code>sql.latestuploadsblock</code></td><td>900 seconds</td></tr>
+                <tr><td>Most active torrents</td><td><code>sql.mostactivetorrents_block</code></td><td>600 seconds</td></tr>
+                <tr><td>Newest members</td><td><code>sql.newestmember_block</code></td><td>600 seconds</td></tr>
+                <tr><td>Statistics</td><td><code>sql.stats_block</code></td><td>120 seconds</td></tr>
+                <tr><td>Users online</td><td><code>sql.usersonline_block</code></td><td>120 seconds</td></tr>
+            </tbody>
+        </table>
+        <p>The blocks use the shared <code>Backend\Libs\Cache</code> class. Actual cache storage depends on the configured cache backend.</p>
+    </section>
+
+    <section id="javascript">
+        <h2>Theme JavaScript files</h2>
+        <p>The default theme contains JavaScript files in:</p>
+        <pre><code>storage/theme/default/js/</code></pre>
+
+        <h3>checkall.js</h3>
+        <p>Provides the global <code>checkAll(form)</code> function.</p>
+        <p>It toggles the checked state of every form element in the form identified by the supplied element ID.</p>
+        <pre><code>checkAll('my-form');</code></pre>
+        <p>The function uses a shared global toggle variable. It is intended for simple select-all form controls.</p>
+
+        <h3>tags.js</h3>
+        <p>Handles clicks on elements with the <code>tag-badge</code> class.</p>
+        <p>It finds the checkbox inside the clicked badge, toggles its checked state and updates the badge's <code>active</code> class.</p>
+        <p>The selection limit is five checked tag badges.</p>
+
+        <h3>usersearch.js</h3>
+        <p>Provides AJAX suggestions for the user search input with ID <code>search-box</code>.</p>
+        <p>When the input changes, it sends a POST request to:</p>
+        <pre><code>message/findUser</code></pre>
+        <p>The returned HTML is inserted into <code>#suggesstion-box</code>.</p>
+        <p>The global <code>userCountry(val)</code> function places a selected suggestion into the search input and hides the suggestion box.</p>
+        <p>The implementation uses jQuery.</p>
+
+        <h3>shoutbox.js</h3>
+        <p>Handles the shoutbox form with ID <code>contactForm1</code>.</p>
+        <p>It prevents the normal form submission and sends the form data through AJAX.</p>
+        <p>After submission, it clears and focuses the message input and reloads the shoutbox content from:</p>
+        <pre><code>shoutbox/chat</code></pre>
+        <p>The script also refreshes the shoutbox automatically every five minutes.</p>
+
+        <h3>carousel.js</h3>
+        <p>Controls the poster carousel identified by <code>posterCarousel</code>.</p>
+        <p>It expects:</p>
+        <ul>
+            <li><code>.carousel-track</code></li>
+            <li><code>.carousel-slide</code></li>
+            <li><code>.carousel-btn.prev</code></li>
+            <li><code>.carousel-btn.next</code></li>
+        </ul>
+        <p>The number of visible slides changes with the browser width:</p>
+        <table>
+            <thead><tr><th>Viewport width</th><th>Visible slides</th></tr></thead>
+            <tbody>
+                <tr><td>550px or less</td><td>2</td></tr>
+                <tr><td>551–800px</td><td>3</td></tr>
+                <tr><td>801–1100px</td><td>4</td></tr>
+                <tr><td>Above 1100px</td><td>5</td></tr>
+            </tbody>
+        </table>
+        <p>The carousel moves one slide at a time, wraps at either end and automatically advances every four seconds.</p>
+        <p>It recalculates its position when the browser is resized.</p>
+
+        <h3>overlib.js</h3>
+        <p>The theme includes <code>overlib.js</code> as a legacy tooltip library.</p>
+        <p>It is included as a frontend asset rather than an application PHP library. Refer to the source file for its complete API and usage details.</p>
+    </section>
+
+    <section id="adding-block">
+        <h2>Adding a new theme block</h2>
+        <ol>
+            <li>Create a PHP file in <code>storage/theme/default/block/</code>.</li>
+            <li>Declare strict types and use the normal application bootstrap.</li>
+            <li>Import the required classes using their namespaces.</li>
+            <li>Check authentication and permissions before retrieving private data.</li>
+            <li>Use the shared block helpers to render the block.</li>
+            <li>Escape dynamic output with <code>e()</code>.</li>
+            <li>Use translated text with <code>__()</code>.</li>
+            <li>Use the cache library for expensive repeated queries where appropriate.</li>
+            <li>Include the block in the relevant theme layout.</li>
+        </ol>
+        <p>Do not assume every visitor can see every block. Follow the existing permission checks and members-only behaviour.</p>
+    </section>
+
+    <section id="adding-js">
+        <h2>Adding frontend JavaScript</h2>
+        <p>Theme JavaScript assets belong in:</p>
+        <pre><code>storage/theme/default/js/</code></pre>
+        <p>When adding a script:</p>
+        <ul>
+            <li>Use a clear filename describing its purpose.</li>
+            <li>Keep selectors specific to the relevant component.</li>
+            <li>Check that required elements exist before attaching handlers.</li>
+            <li>Use the existing jQuery dependency only where necessary.</li>
+            <li>Keep PHP-generated URLs consistent with the application URL configuration.</li>
+            <li>Ensure the script is included by the theme before relying on it.</li>
+        </ul>
+    </section>
+
+    <section id="security">
+        <h2>Security and maintenance notes</h2>
+        <ul>
+            <li>Always check permissions before showing private member or torrent data.</li>
+            <li>Escape dynamic HTML output.</li>
+            <li>Use prepared database queries through the DB library.</li>
+            <li>Use CSRF protection for forms that change user settings or submit data.</li>
+            <li>Do not treat hiding a navigation link as a substitute for server-side permission checks.</li>
+            <li>Remember that cached block results may remain visible until their cache expires.</li>
+            <li>When changing a block's query, consider whether its cache key or cache duration should also change.</li>
+        </ul>
+    </section>
+</article>

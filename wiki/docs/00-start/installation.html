@@ -1,0 +1,197 @@
+
+<div class="eyebrow">GETTING STARTED</div>
+
+<h1>Installation and Requirements</h1>
+
+<p class="lead">
+    This article explains the application files, database import
+    and configuration points required to prepare an M-BiTsy
+    installation.
+</p>
+
+<h2>Requirements</h2>
+
+<p>
+    M-BiTsy is a PHP application using PDO to communicate with
+    a MySQL-compatible database.
+</p>
+
+<p>
+    The supplied source uses PHP 8.1 language features, including
+    the <code>never</code> return type. PHP 8.1 or newer is therefore
+    required by the code shown in this source snapshot.
+</p>
+
+<ul>
+    <li>PHP 8.1 or newer.</li>
+    <li>PHP PDO extension.</li>
+    <li>PDO MySQL driver.</li>
+    <li>MySQL-compatible database.</li>
+    <li>Web server configured to execute PHP.</li>
+    <li>Apache mod_rewrite when using the supplied rewrite rules.</li>
+    <li>Writable storage directories for the application data that
+        needs to be created or updated.</li>
+</ul>
+
+<h2>Database Structure</h2>
+
+<p>
+    The source archive includes a database SQL file:
+    <code>Full Database.sql</code>.
+</p>
+
+<p>
+    This file contains the database table definitions and
+    initial data supplied with the project.
+</p>
+
+<p>
+    Import the SQL file into the database that will be used
+    by the installation.
+</p>
+
+<div class="callout">
+    <strong>Database warning:</strong>
+    Review the SQL file and your existing database before importing.
+    The supplied SQL contains table creation statements and initial
+    records. Do not assume importing it into an existing installation
+    is a harmless upgrade procedure.
+</div>
+
+<h2>Database Connection Configuration</h2>
+
+<p>
+    The database connection details are defined in:
+</p>
+
+<pre><code>M-BiTsy/Backend/config/config.php</code></pre>
+
+<p>
+    The supplied file defines the following constants:
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Constant</th>
+            <th>Purpose</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>DB_HOST</code></td>
+            <td>Database server hostname.</td>
+        </tr>
+        <tr>
+            <td><code>DB_USER</code></td>
+            <td>Database username.</td>
+        </tr>
+        <tr>
+            <td><code>DB_PASS</code></td>
+            <td>Database password.</td>
+        </tr>
+        <tr>
+            <td><code>DB_NAME</code></td>
+            <td>Database name.</td>
+        </tr>
+        <tr>
+            <td><code>DB_CHAR</code></td>
+            <td>Database connection character set.</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    Replace the example connection values with the details
+    for your own database.
+</p>
+
+<h2>Public Website URL</h2>
+
+<p>
+    The same configuration file defines <code>URLROOT</code>.
+    This is the public base URL of the installation.
+</p>
+
+<p>
+    It is also used to build the tracker announce URLs:
+</p>
+
+<ul>
+    <li><code>ANNOUNCELIST</code></li>
+    <li><code>PASSKEYURL</code></li>
+</ul>
+
+<p>
+    These are URL values, not filesystem paths.
+</p>
+
+<h2>Site Settings</h2>
+
+<p>
+    Most site behaviour settings are stored separately from the
+    database connection constants.
+</p>
+
+<p>
+    The canonical defaults are held in:
+</p>
+
+<pre><code>M-BiTsy/Backend/config/defaults.php</code></pre>
+
+<p>
+    The application loads settings through
+    <code>Backend\Libs\DB::loadSettings()</code> and defines
+    the resulting array as <code>CONFIG</code>.
+</p>
+
+<p>
+    The settings cache is located at:
+</p>
+
+<pre><code>M-BiTsy/Backend/config/cache.php</code></pre>
+
+<h2>Storage Directories</h2>
+
+<p>
+    The application uses directories beneath
+    <code>M-BiTsy/storage/</code> for its data and resources.
+    The main paths are defined in <code>Backend/paths.php</code>.
+</p>
+
+<p>
+    Ensure the web server has the necessary permissions to
+    write to the storage locations used by the application.
+</p>
+
+<h2>Web Server Configuration</h2>
+
+<p>
+    The supplied <code>.htaccess</code> file uses Apache rewrite
+    rules to route website requests through <code>index.php</code>.
+</p>
+
+<p>
+    Apache must allow the relevant rewrite configuration to run.
+    If the server does not support <code>.htaccess</code>, equivalent
+    rewrite rules must be configured in the web server itself.
+</p>
+
+<h2>Security Before Going Live</h2>
+
+<ul>
+    <li>Use real database credentials and keep them private.</li>
+    <li>Change the supplied default <code>SITE_SECRET</code>.</li>
+    <li>Use HTTPS for the public website.</li>
+    <li>Review file and directory permissions.</li>
+    <li>Keep private backend and storage files inaccessible
+        through direct web requests.</li>
+    <li>Set production error display and logging appropriately.</li>
+</ul>
+
+<div class="callout">
+    <strong>Installation scope:</strong>
+    This article documents the configuration and setup points
+    visible in the supplied source archive. It is not a complete
+    automated installer or an upgrade guide.
+</div>

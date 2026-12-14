@@ -1,0 +1,89 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>BansHelper</h1>
+        <p class="lead">Checks whether an IP address, username, email address or email domain matches an entry in the bans table.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Helpers\BansHelper</code> provides static checks against the <code>bans</code> database table.</p>
+        <p>It supports:</p>
+        <ul>
+            <li>Exact IP address bans.</li>
+            <li>IP CIDR ranges, including IPv4 and IPv6.</li>
+            <li>Explicit IP start and end ranges.</li>
+            <li>Case-insensitive username bans.</li>
+            <li>Exact email address bans.</li>
+            <li>Email domain bans, including subdomains.</li>
+        </ul>
+        <p>The class only checks bans. It does not create, edit or remove ban records.</p>
+    </section>
+
+    <section id="ip">
+        <h2>IP address bans</h2>
+        <h3><code>isIpBanned(string $ip): bool</code></h3>
+        <p>Checks whether an IP address matches a ban entry with <code>type = 'ip'</code>.</p>
+        <p>The checks are performed in this order:</p>
+        <ol>
+            <li>Exact IP address match against <code>bans.first</code>.</li>
+            <li>CIDR network ranges stored in <code>bans.first</code>.</li>
+            <li>Explicit ranges stored in <code>bans.first</code> and <code>bans.last</code>.</li>
+        </ol>
+        <p>The method uses <code>inet_pton()</code> to convert IP addresses into binary values. This allows IPv4 and IPv6 comparisons without relying on string-based address ordering.</p>
+        <p>CIDR matching compares the full network bytes and any remaining prefix bits. IP address families must match.</p>
+        <p>Invalid IP input returns <code>false</code>. Invalid or malformed stored ranges are skipped.</p>
+        <pre><code>if (BansHelper::isIpBanned($ipAddress)) {
+    // Reject or block the request.
+}</code></pre>
+    </section>
+
+    <section id="username">
+        <h2>Username bans</h2>
+        <h3><code>isUsernameBanned(string $username): bool</code></h3>
+        <p>Checks whether a username exists in the ban table with <code>type = 'username'</code>.</p>
+        <p>The supplied username is trimmed and compared case-insensitively using SQL <code>LOWER()</code>.</p>
+        <p>An empty username returns <code>false</code>.</p>
+        <pre><code>if (BansHelper::isUsernameBanned($username)) {
+    // Prevent registration or account action.
+}</code></pre>
+    </section>
+
+    <section id="email">
+        <h2>Email address and domain bans</h2>
+        <h3><code>isEmailBanned(string $email): bool</code></h3>
+        <p>Checks whether an email address or its domain is banned.</p>
+        <p>The method first trims and lowercases the address, then validates it using <code>FILTER_VALIDATE_EMAIL</code>. Invalid email addresses return <code>false</code>.</p>
+        <p>It checks for an exact email address match using <code>type = 'email'</code>. If no exact match is found, it loads entries with <code>type = 'domain'</code> and checks the domain portion of the supplied email.</p>
+        <p>Domain matching includes subdomains. For example, a ban on <code>example.com</code> also matches <code>mail.example.com</code>.</p>
+        <pre><code>BansHelper::isEmailBanned('person@example.com');
+
+// A domain ban on example.com also matches:
+BansHelper::isEmailBanned('person@mail.example.com');</code></pre>
+        <p>Domain matching uses a dot boundary, so a ban on <code>example.com</code> does not match an unrelated domain such as <code>notexample.com</code>.</p>
+    </section>
+
+    <section id="database">
+        <h2>Database structure</h2>
+        <p>The helper expects the <code>bans</code> table to contain these fields:</p>
+        <table>
+            <thead><tr><th>Field</th><th>Use</th></tr></thead>
+            <tbody>
+                <tr><td><code>type</code></td><td>Identifies the ban category: <code>ip</code>, <code>username</code>, <code>email</code> or <code>domain</code>.</td></tr>
+                <tr><td><code>first</code></td><td>Exact value, CIDR network, or starting IP address.</td></tr>
+                <tr><td><code>last</code></td><td>Optional ending IP address for an explicit IP range.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="notes">
+        <h2>Implementation notes</h2>
+        <ul>
+            <li>All methods are static and use <code>DB::run()</code>.</li>
+            <li>The helper does not decide what action to take when a ban matches; the calling registration, login or request workflow makes that decision.</li>
+            <li>Invalid input is treated as not matching a ban. Callers should separately validate user input.</li>
+            <li>IP ranges support both IPv4 and IPv6, but an address cannot match a range from the other address family.</li>
+            <li>Domain matching is case-insensitive and includes subdomains.</li>
+        </ul>
+    </section>
+</article>

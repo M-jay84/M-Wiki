@@ -1,0 +1,111 @@
+
+<div class="eyebrow">GETTING STARTED</div>
+
+<h1>Introduction</h1>
+
+<p class="lead">
+    M-BiTsy is a PHP-based private BitTorrent tracker application.
+    It provides the website, user management, torrent management,
+    tracker announce and scrape endpoints, and supporting administration
+    functionality.
+</p>
+
+<h2>About the Project</h2>
+
+<p>
+    M-BiTsy is organised around a central PHP application with a
+    front controller, a backend containing shared functionality,
+    individual page files, and a storage directory for application
+    data and resources.
+</p>
+
+<p>
+    The tracker functionality is provided through dedicated
+    announce and scrape scripts. These operate separately from
+    the normal website bootstrap.
+</p>
+
+<h2>Main Components</h2>
+
+<ul>
+    <li>
+        <strong>Front Controller:</strong>
+        Receives normal website requests and passes them into
+        the application.
+    </li>
+    <li>
+        <strong>Backend:</strong>
+        Contains application initialisation, configuration,
+        functions, libraries and helpers.
+    </li>
+    <li>
+        <strong>Page System:</strong>
+        Contains the PHP files used to provide individual
+        website pages and actions.
+    </li>
+    <li>
+        <strong>Storage:</strong>
+        Holds application data such as cache files, attachments,
+        avatars, logs, themes and torrent files.
+    </li>
+    <li>
+        <strong>Tracker Endpoints:</strong>
+        The standalone announce and scrape scripts handle
+        BitTorrent client requests.
+    </li>
+</ul>
+
+<h2>How the Application Is Organised</h2>
+
+<p>
+    Normal website requests enter through <code>index.php</code>.
+    The front controller defines the application root and loads
+    <code>Backend/init.php</code>.
+</p>
+
+<p>
+    The bootstrap loads the paths, error handling, class autoloader,
+    configuration, session, language, shared helpers, router and
+    authentication system.
+</p>
+
+<p>
+    Once initialisation is complete, the front controller calls
+    <code>router_dispatch()</code> to dispatch the requested URL.
+</p>
+
+<p>
+    The announce and scrape endpoints are separate entry points.
+    They load the database configuration and cached site settings
+    without loading the full website bootstrap.
+</p>
+
+<h2>Documentation Approach</h2>
+
+<p>
+    This wiki documents the actual implementation in the M-BiTsy
+    source code. It is intended to explain what each component does,
+    how it is used, what it depends on and how developers can safely
+    extend it.
+</p>
+
+<div class="callout">
+    <strong>Important:</strong>
+    The documentation should always be checked against the current
+    source code. If the implementation changes, the relevant wiki
+    article should be updated as well.
+</div>
+
+<h2>Where to Start</h2>
+
+<p>
+    Developers new to the project should read the installation
+    requirements first, followed by the project structure and
+    request lifecycle articles.
+</p>
+
+<p>
+    Developers changing existing functionality should locate the
+    relevant library, helper or page and review its dependencies
+    before making changes.
+</p>

@@ -1,0 +1,105 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>SnatchedHelper</h1>
+        <p class="lead">Retrieves paginated snatch records for torrent history, member activity, completed downloads and Hit and Run management.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Helpers\SnatchedHelper</code> queries the <code>snatched</code> table and joins the related member and torrent records.</p>
+        <p>It supports individual user and torrent history, Hit and Run lists, seeded and uploaded records, and global staff overview modes.</p>
+    </section>
+
+    <section id="seed-limit">
+        <h2>Get the required seed time</h2>
+        <h3><code>seedLimit(): int</code></h3>
+        <p>Returns the configured minimum seed time in seconds from <code>CONFIG['HNR_SEEDTIME']</code>.</p>
+        <p>If the setting is unavailable, the default is <code>172800</code> seconds (48 hours).</p>
+        <pre><code>$requiredSeedTime = SnatchedHelper::seedLimit();</code></pre>
+        <p>This value should remain consistent with the seed-time rules used by the announce and cleanup processes.</p>
+    </section>
+
+    <section id="bonus-cost">
+        <h2>Calculate the Hit and Run bonus cost</h2>
+        <h3><code>hnrBonusCost(int $sizeBytes): int</code></h3>
+        <p>Calculates the bonus points required to clear one Hit and Run record based on torrent size.</p>
+        <ul>
+            <li>Each 500 MiB (512,000,000 bytes) costs 10 points.</li>
+            <li>Partial 500 MiB blocks are rounded up.</li>
+            <li>The minimum cost is 10 points.</li>
+            <li>A zero or negative size also returns 10.</li>
+        </ul>
+        <pre><code>// Example: calculate the cost for a 1 GiB torrent.
+$cost = SnatchedHelper::hnrBonusCost(1024 * 1024 * 1024);
+// Result: 30 points</code></pre>
+        <p>This method only calculates the cost. It does not deduct points or clear a Hit and Run record.</p>
+    </section>
+
+    <section id="join">
+        <h2>Retrieve a snatch list</h2>
+        <h3><code>join(string $mode, int|string $value = 0): array</code></h3>
+        <p>Builds and executes a paginated snatch query using a predefined mode.</p>
+        <p>The <code>$mode</code> parameter is a whitelist key. It is not an SQL expression and must never be used to pass arbitrary SQL from a request.</p>
+
+        <h3>Supported modes</h3>
+        <table>
+            <thead><tr><th>Mode</th><th>Purpose</th><th><code>$value</code></th></tr></thead>
+            <tbody>
+                <tr><td><code>user</code></td><td>All snatches belonging to one member.</td><td>User ID.</td></tr>
+                <tr><td><code>torrent</code></td><td>All snatches for one torrent.</td><td>Torrent ID.</td></tr>
+                <tr><td><code>complete</code></td><td>Completed snatches for one torrent.</td><td>Torrent ID.</td></tr>
+                <tr><td><code>incomplete</code></td><td>Incomplete snatches for one torrent.</td><td>Torrent ID.</td></tr>
+                <tr><td><code>hnr</code></td><td>Global active HnR records where <code>done = no</code>.</td><td>Unused.</td></tr>
+                <tr><td><code>pending</code></td><td>Global HnR records with <code>hitrunwarn = pending</code>.</td><td>Unused.</td></tr>
+                <tr><td><code>seeded</code></td><td>A member's records whose last time meets the configured seed limit.</td><td>User ID.</td></tr>
+                <tr><td><code>uploaded</code></td><td>A member's records with an upload total greater than zero.</td><td>User ID.</td></tr>
+                <tr><td><code>allcomplete</code></td><td>All completed snatches across the site.</td><td>Unused.</td></tr>
+                <tr><td><code>allseeded</code></td><td>All completed snatches whose last time meets the seed limit.</td><td>Unused.</td></tr>
+                <tr><td><code>myhnr</code></td><td>One member's active HnR records.</td><td>User ID.</td></tr>
+                <tr><td><code>mycomplete</code></td><td>One member's completed snatches.</td><td>User ID.</td></tr>
+                <tr><td><code>myseeded</code></td><td>One member's completed records meeting the seed limit.</td><td>User ID.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Parameters</h3>
+        <ul>
+            <li><code>$mode</code> — one of the supported mode strings above.</li>
+            <li><code>$value</code> — user ID or torrent ID, depending on the mode. Defaults to <code>0</code>.</li>
+        </ul>
+
+        <h3>Return value</h3>
+        <p>Returns an associative array:</p>
+        <table>
+            <thead><tr><th>Key</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>stmt</code></td><td>List of matching snatch rows for the current page.</td></tr>
+                <tr><td><code>pager</code></td><td>Pagination HTML.</td></tr>
+                <tr><td><code>count</code></td><td>Total count returned by the count query before pagination.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Pagination and ordering</h3>
+        <p>Each page contains up to 25 records. Results are ordered by <code>s.start_time DESC</code>.</p>
+        <p>Global modes <code>hnr</code>, <code>pending</code>, <code>allcomplete</code> and <code>allseeded</code> use the <code>snatch/admin/{mode}</code> pagination path. Other modes use <code>snatch/view/{value}/{mode}</code>.</p>
+
+        <h3>Returned row information</h3>
+        <p>The query includes member ID, username and class; snatch IDs and torrent IDs; upload and download totals; start, upload and last activity times; completion and HnR flags; torrent name; and a calculated <code>seeding</code> value from the matching peer record.</p>
+        <pre><code>// Retrieve a member's snatch history.
+$data = SnatchedHelper::join('user', $userId);
+
+$snatches = $data['stmt'];
+$pager    = $data['pager'];
+$total    = $data['count'];
+
+// Retrieve active HnR records.
+$hnr = SnatchedHelper::join('hnr');</code></pre>
+    </section>
+
+    <section id="security">
+        <h2>Access control and security</h2>
+        <p>The helper validates the mode against its internal whitelist and uses bound parameters for values. An unsupported mode redirects to the home page.</p>
+        <p><strong>Important:</strong> the helper does not check whether the current viewer is staff or whether a member is viewing their own records. The calling route/controller must enforce permissions before invoking global or user-specific modes.</p>
+        <p>The count query is performed against the snatched table. The result query additionally excludes unconfirmed users and banned torrents, so the returned row count can be lower than the pagination count when excluded records exist.</p>
+    </section>
+</article>

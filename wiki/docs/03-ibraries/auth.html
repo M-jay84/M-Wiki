@@ -1,0 +1,541 @@
+
+<div class="eyebrow">CORE LIBRARIES</div>
+
+<h1>Authentication Library</h1>
+
+<p class="lead">
+    The Auth class identifies the current visitor, loads member
+    details and permissions, manages login sessions and remember-me
+    cookies, tracks guest presence and enforces selected account
+    and site restrictions.
+</p>
+
+<h2>File Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/Auth.php</code></pre>
+
+<h2>Namespace</h2>
+
+<pre><code>Backend\Libs</code></pre>
+
+<h2>Purpose</h2>
+
+<p>
+    Auth provides the central authentication interface used
+    throughout M-BiTsy.
+</p>
+
+<p>
+    It resolves the current visitor in this order:
+</p>
+
+<pre><code>IP ban check
+    ↓
+Existing session
+    ↓
+Remember-me cookie
+    ↓
+Guest
+    ↓
+Site closed check
+    ↓
+Presence tracking
+    ↓
+Members-only check</code></pre>
+
+<p>
+    The user object is cached in a static property so that
+    repeated calls during the same request do not repeatedly
+    load the member record.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>DB</code> – database queries.</li>
+    <li><code>Ip</code> – visitor IP address.</li>
+    <li><code>BansHelper</code> – IP ban checking.</li>
+    <li><code>CleanupHelper</code> – optional automatic cleanup.</li>
+    <li><code>CONFIG</code> – site and authentication settings.</li>
+    <li>PHP sessions and cookies.</li>
+</ul>
+
+<h2>Initialisation</h2>
+
+<p>
+    The application bootstrap calls:
+</p>
+
+<pre><code>Auth::user(true);</code></pre>
+
+<p>
+    This loads the current visitor and requests the optional
+    automatic cleanup operation.
+</p>
+
+<h2>Public Methods</h2>
+
+<h3>Auth::user()</h3>
+
+<p>
+    Returns the current user object. If authentication has
+    not yet been resolved during this request, it performs
+    the authentication loading process.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::user(bool $autoclean = false): object</code></pre>
+
+<h4>Parameters</h4>
+
+<table>
+    <thead>
+        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>$autoclean</code></td>
+            <td>bool</td>
+            <td>Whether to run <code>CleanupHelper::autoClean()</code> after loading the visitor. Defaults to false.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h4>Return Value</h4>
+
+<p>
+    An object representing the current member or guest.
+</p>
+
+<h4>Example – Get Current User</h4>
+
+<pre><code>$user = Auth::user();
+
+echo $user->username;</code></pre>
+
+<h4>Example – Check User Details</h4>
+
+<pre><code>$user = Auth::user();
+
+if ($user->loggedin) {
+    echo 'Welcome ' . e($user->username);
+} else {
+    echo 'Welcome guest';
+}</code></pre>
+
+<p>
+    The member object contains database member fields together
+    with group and permission fields. Guest visitors receive
+    a default permission object.
+</p>
+
+<h3>Auth::id()</h3>
+
+<p>
+    Returns the current user's numeric ID. Guests return zero.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::id(): int</code></pre>
+
+<h4>Parameters</h4>
+
+<p>None.</p>
+
+<h4>Return Value</h4>
+
+<p><code>int</code> – user ID, or 0 for a guest.</p>
+
+<h4>Example</h4>
+
+<pre><code>$userId = Auth::id();
+
+if ($userId > 0) {
+    echo 'Member ID: ' . $userId;
+}</code></pre>
+
+<h3>Auth::check()</h3>
+
+<p>
+    Checks whether the current visitor is logged in.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::check(): bool</code></pre>
+
+<h4>Parameters</h4>
+
+<p>None.</p>
+
+<h4>Return Value</h4>
+
+<p>
+    <code>true</code> when the visitor is logged in;
+    otherwise <code>false</code>.
+</p>
+
+<h4>Example</h4>
+
+<pre><code>if (Auth::check()) {
+    echo 'You are logged in';
+} else {
+    echo 'Please log in';
+}</code></pre>
+
+<h3>Auth::isStaff()</h3>
+
+<p>
+    Checks the current user object's staff status.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::isStaff(): bool</code></pre>
+
+<h4>Parameters</h4>
+
+<p>None.</p>
+
+<h4>Return Value</h4>
+
+<p>
+    <code>true</code> if the user is identified as staff;
+    otherwise <code>false</code>.
+</p>
+
+<p>
+    The source determines this status during user hydration
+    by checking whether the user's group level is one of:
+</p>
+
+<ul>
+    <li>Moderator</li>
+    <li>Super Moderator</li>
+    <li>Administrator</li>
+</ul>
+
+<h4>Example</h4>
+
+<pre><code>if (Auth::isStaff()) {
+    echo 'Staff area';
+}</code></pre>
+
+<div class="callout">
+    <strong>Permission note:</strong>
+    Staff status and individual permissions are not the same
+    thing. Use the relevant permission field when a feature
+    requires a specific permission, such as
+    <code>edit_torrents</code>.
+</div>
+
+<h3>Auth::guestCount()</h3>
+
+<p>
+    Removes stale guest records and returns the number of
+    remaining guest rows.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::guestCount(): int</code></pre>
+
+<h4>Parameters</h4>
+
+<p>None.</p>
+
+<h4>Return Value</h4>
+
+<p><code>int</code> – number of active guest records.</p>
+
+<p>
+    The class uses a guest time-to-live of 300 seconds
+    (five minutes).
+</p>
+
+<h4>Example</h4>
+
+<pre><code>$guests = Auth::guestCount();
+
+echo 'Guests online: ' . $guests;</code></pre>
+
+<h3>Auth::loginUser()</h3>
+
+<p>
+    Establishes a logged-in session using a supplied user row.
+    It fetches the full member record, attaches group and
+    permission information, hydrates the user object and
+    updates last access details.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::loginUser(array $userRow, int $days = 0): void</code></pre>
+
+<h4>Parameters</h4>
+
+<table>
+    <thead>
+        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>$userRow</code></td>
+            <td>array</td>
+            <td>Member database row. Must contain a valid <code>id</code>; preferably also the passkey.</td>
+        </tr>
+        <tr>
+            <td><code>$days</code></td>
+            <td>int</td>
+            <td>Remember-me cookie lifetime in days. Zero means session only.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h4>Return Value</h4>
+
+<p><code>void</code>.</p>
+
+<p>
+    If the supplied ID is invalid or the member cannot be
+    loaded as an enabled, confirmed member, the method does
+    not establish a logged-in user.
+</p>
+
+<h4>Example</h4>
+
+<pre><code>$userRow = DB::run(
+    "SELECT * FROM users WHERE id = ? LIMIT 1",
+    [$userId]
+)->fetch();
+
+if ($userRow) {
+    Auth::loginUser($userRow, 30);
+}</code></pre>
+
+<p>
+    This is an illustration of the method call. Login forms
+    must still perform their own credential verification
+    before calling it.
+</p>
+
+<h3>Auth::createRememberCookie()</h3>
+
+<p>
+    Creates the remember-me cookie for a member.
+    The cookie contains the user ID and an HMAC derived from
+    the member's passkey and the site secret.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::createRememberCookie(
+    int $userId,
+    string $passkey,
+    int $days = 30
+): void</code></pre>
+
+<h4>Parameters</h4>
+
+<ul>
+    <li><code>$userId</code> – member ID.</li>
+    <li><code>$passkey</code> – member passkey.</li>
+    <li><code>$days</code> – cookie lifetime in days. Defaults to 30.</li>
+</ul>
+
+<h4>Return Value</h4>
+
+<p><code>void</code>.</p>
+
+<h4>Cookie Format</h4>
+
+<pre><code>{userId}:{hmac}</code></pre>
+
+<p>
+    The HMAC is calculated using:
+</p>
+
+<pre><code>hash_hmac(
+    'sha256',
+    $userId . '|' . $passkey,
+    CONFIG['SITE_SECRET']
+);</code></pre>
+
+<p>
+    The cookie is configured as HTTP-only, SameSite Lax and
+    Secure when the request is detected as HTTPS.
+</p>
+
+<h4>Example</h4>
+
+<pre><code>Auth::createRememberCookie(
+    (int) $user['id'],
+    (string) $user['passkey'],
+    30
+);</code></pre>
+
+<h3>Auth::destroyCookies()</h3>
+
+<p>
+    Performs a full logout. It expires the remember-me cookie,
+    expires legacy login cookies, clears the session and resets
+    the cached authentication state.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::destroyCookies(): void</code></pre>
+
+<h4>Parameters</h4>
+
+<p>None.</p>
+
+<h4>Return Value</h4>
+
+<p><code>void</code>.</p>
+
+<h4>Example</h4>
+
+<pre><code>Auth::destroyCookies();
+
+redirect('home', __('You have been logged out'), 'success');</code></pre>
+
+<h3>Auth::ipBanned()</h3>
+
+<p>
+    Checks whether the visitor's IP address is banned using
+    <code>BansHelper::isIpBanned()</code>.
+</p>
+
+<p>
+    If the address is banned, the method displays a warning
+    and exits the request.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::ipBanned(): void</code></pre>
+
+<h4>Parameters</h4>
+
+<p>None.</p>
+
+<h4>Return Value</h4>
+
+<p><code>void</code>. The request exits when the IP is banned.</p>
+
+<h3>Auth::isClosed()</h3>
+
+<p>
+    Enforces the site's offline setting.
+</p>
+
+<h4>Method Signature</h4>
+
+<pre><code>Auth::isClosed(int|string $class = 0): void</code></pre>
+
+<h4>Parameters</h4>
+
+<ul>
+    <li><code>$class</code> – optional class value. The current implementation does not use this parameter; the staff check is performed through <code>Auth::isStaff()</code>.</li>
+</ul>
+
+<h4>Return Value</h4>
+
+<p><code>void</code>.</p>
+
+<p>
+    When <code>CONFIG['SITE_ONLINE']</code> is true, the method
+    returns immediately.
+</p>
+
+<p>
+    When the site is offline, non-staff visitors see the
+    offline message and the request exits. Staff see a notice
+    and can continue.
+</p>
+
+<h2>User Object</h2>
+
+<p>
+    A logged-in user object contains the member database fields,
+    group information and permission information.
+</p>
+
+<p>
+    The class merges permission, group and user data in this order:
+</p>
+
+<pre><code>permissions → group → user</code></pre>
+
+<p>
+    Later values overwrite earlier values with the same key.
+</p>
+
+<p>
+    The class removes the <code>password</code> and
+    <code>secret</code> fields before storing the user object
+    in memory.
+</p>
+
+<h3>Common Properties</h3>
+
+<table>
+    <thead>
+        <tr><th>Property</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>id</code></td><td>Member ID. Zero for guests.</td></tr>
+        <tr><td><code>username</code></td><td>Member username.</td></tr>
+        <tr><td><code>class</code></td><td>Member group ID.</td></tr>
+        <tr><td><code>loggedin</code></td><td>Whether the visitor is logged in.</td></tr>
+        <tr><td><code>isStaff</code></td><td>Whether the visitor is staff.</td></tr>
+        <tr><td><code>stylesheet</code></td><td>Selected theme.</td></tr>
+        <tr><td><code>language</code></td><td>Selected language.</td></tr>
+        <tr><td><code>tzoffset</code></td><td>User timezone offset.</td></tr>
+        <tr><td><code>view_torrents</code></td><td>Torrent viewing permission.</td></tr>
+        <tr><td><code>edit_torrents</code></td><td>Torrent editing permission.</td></tr>
+        <tr><td><code>delete_torrents</code></td><td>Torrent deletion permission.</td></tr>
+        <tr><td><code>can_upload</code></td><td>Upload permission.</td></tr>
+        <tr><td><code>can_download</code></td><td>Download permission.</td></tr>
+        <tr><td><code>control_panel</code></td><td>Control panel permission.</td></tr>
+    </tbody>
+</table>
+
+<h2>Guest Object</h2>
+
+<p>
+    Guests receive a default object with ID zero, logged-in
+    status false and default permission values.
+</p>
+
+<p>
+    For example, guests can view torrents and users according
+    to the supplied default object, but cannot edit or delete
+    them and cannot access the control panel.
+</p>
+
+<h2>Important Behaviour</h2>
+
+<ul>
+    <li>The visitor is resolved once per request.</li>
+    <li>Disabled or unconfirmed members are not accepted as logged-in users.</li>
+    <li>Group and permission data are attached during member loading.</li>
+    <li>Guest presence is stored in the <code>guests</code> table.</li>
+    <li>Guest presence expires after five minutes without an update.</li>
+    <li>Remember-me authentication depends on the member passkey and <code>SITE_SECRET</code>.</li>
+    <li>The full logout resets the session and the class's static state.</li>
+</ul>
+
+<h2>Related Files</h2>
+
+<ul>
+    <li><code>Backend/init.php</code></li>
+    <li><code>Backend/Libs/DB.php</code></li>
+    <li><code>Backend/Libs/Ip.php</code></li>
+    <li><code>Backend/Libs/Helpers/BansHelper.php</code></li>
+    <li><code>Backend/Libs/Helpers/CleanupHelper.php</code></li>
+    <li><code>page/authorise/</code> – authentication pages and actions.</li>
+</ul>

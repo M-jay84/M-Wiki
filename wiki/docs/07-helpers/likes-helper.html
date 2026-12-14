@@ -1,0 +1,153 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>LikesHelper</h1>
+        <p class="lead">Retrieves reaction counts and generates the Like and Thanks controls for torrents, forum posts, comments and user profiles.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Helpers\LikesHelper</code> works with the <code>likes</code> table.</p>
+        <p>It supports two reaction types:</p>
+        <ul>
+            <li><code>like</code> — appreciation or a like.</li>
+            <li><code>thanks</code> — a thanks reaction.</li>
+        </ul>
+        <p>Supported target types:</p>
+        <ul>
+            <li><code>torrent</code></li>
+            <li><code>forum</code></li>
+            <li><code>comment</code></li>
+            <li><code>user</code></li>
+        </ul>
+        <p>The table fields used by the helper are:</p>
+        <table>
+            <thead><tr><th>Column</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>user</code></td><td>Member who reacted.</td></tr>
+                <tr><td><code>liked</code></td><td>ID of the target item.</td></tr>
+                <tr><td><code>type</code></td><td>Target type.</td></tr>
+                <tr><td><code>reaction</code></td><td><code>like</code> or <code>thanks</code>.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section id="get">
+        <h2>Get reaction counts and user state</h2>
+        <h3><code>get(int $id, string $type): array</code></h3>
+        <p>Retrieves the total Like and Thanks counts for an item and determines whether the current member has reacted.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$id</code></td><td>ID of the target item.</td></tr>
+                <tr><td><code>$type</code></td><td>Target type: torrent, forum, comment or user.</td></tr>
+            </tbody>
+        </table>
+        <p>Returns an array with four values:</p>
+        <table>
+            <thead><tr><th>Key</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>like</code></td><td>int</td><td>Total Like reactions.</td></tr>
+                <tr><td><code>thanks</code></td><td>int</td><td>Total Thanks reactions.</td></tr>
+                <tr><td><code>liked</code></td><td>bool</td><td>Whether the current member has liked the item.</td></tr>
+                <tr><td><code>thanked</code></td><td>bool</td><td>Whether the current member has thanked the item.</td></tr>
+            </tbody>
+        </table>
+        <p>Invalid IDs or unsupported target types return the default values without querying the database.</p>
+        <p>Guests receive the public counts, but both current-user state values remain false.</p>
+        <pre><code>$reactions = LikesHelper::get(
+    $torrentId,
+    'torrent'
+);
+
+echo $reactions['like'];
+echo $reactions['thanks'];
+
+if ($reactions['liked']) {
+    // Current member has liked this torrent.
+}</code></pre>
+    </section>
+
+    <section id="count">
+        <h2>Display a reaction count</h2>
+        <h3><code>count(int $id, string $type, string $reaction = 'like'): string</code></h3>
+        <p>Returns HTML displaying the requested reaction count.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$id</code></td><td>Target item ID.</td></tr>
+                <tr><td><code>$type</code></td><td>Target type.</td></tr>
+                <tr><td><code>$reaction</code></td><td><code>like</code> or <code>thanks</code>. Defaults to <code>like</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>For <code>thanks</code>, the output displays the translated Thanks label and formatted count.</p>
+        <p>For other values, it displays the Like count. Use only the supported reaction values when calling this method.</p>
+        <pre><code>// Like count.
+echo LikesHelper::count($torrentId, 'torrent');
+
+// Thanks count.
+echo LikesHelper::count(
+    $torrentId,
+    'torrent',
+    'thanks'
+);</code></pre>
+    </section>
+
+    <section id="button">
+        <h2>Generate the reaction button</h2>
+        <h3><code>button(int $id, string $type, string $reaction = 'like'): string</code></h3>
+        <p>Returns the HTML form used to submit a Like or Thanks action.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$id</code></td><td>Target item ID.</td></tr>
+                <tr><td><code>$type</code></td><td>Supported target type.</td></tr>
+                <tr><td><code>$reaction</code></td><td><code>like</code> or <code>thanks</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>Invalid IDs, target types or reaction types return an empty string.</p>
+
+        <h3>Guest behaviour</h3>
+        <ul>
+            <li>Guests receive a login link for Like.</li>
+            <li>Guests receive no Thanks button.</li>
+        </ul>
+
+        <h3>Logged-in member behaviour</h3>
+        <p>The helper checks the current member's reaction state and changes the action and label accordingly.</p>
+        <table>
+            <thead><tr><th>Reaction state</th><th>Action generated</th></tr></thead>
+            <tbody>
+                <tr><td>Not liked</td><td><code>like</code></td></tr>
+                <tr><td>Already liked</td><td><code>unlike</code></td></tr>
+                <tr><td>Not thanked</td><td><code>thanks</code></td></tr>
+                <tr><td>Already thanked</td><td><code>unthanks</code></td></tr>
+            </tbody>
+        </table>
+        <p>The form submits to:</p>
+        <pre><code>like/submit/{id}/{type}/{action}</code></pre>
+        <p>If the application's <code>csrf_field()</code> helper exists, its output is included in the form.</p>
+        <pre><code>// Like button for a torrent.
+echo LikesHelper::button($torrentId, 'torrent');
+
+// Thanks button for a forum post.
+echo LikesHelper::button(
+    $postId,
+    'forum',
+    'thanks'
+);</code></pre>
+    </section>
+
+    <section id="notes">
+        <h2>Implementation notes</h2>
+        <ul>
+            <li>The supported target types and reactions are restricted by internal allow-lists.</li>
+            <li><code>get()</code> performs an aggregate query for public counts and an additional query for the current member's state when logged in.</li>
+            <li><code>count()</code> and <code>button()</code> call <code>get()</code> internally.</li>
+            <li>The helper generates forms and links; it does not process the submitted reaction.</li>
+            <li>The submit route must independently validate authentication, CSRF, target type, reaction and permissions.</li>
+            <li>The route should prevent duplicate reactions and ensure that a member can only change their own reaction records.</li>
+            <li>Use the same target type consistently throughout the application. For example, forum posts use <code>forum</code>, not <code>post</code>.</li>
+        </ul>
+    </section>
+</article>

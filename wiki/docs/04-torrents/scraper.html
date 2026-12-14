@@ -1,0 +1,123 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Scraper</h1>
+        <p class="lead">Scrapes external BitTorrent trackers over HTTP, HTTPS and UDP to retrieve swarm statistics for external torrents.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Torrents\Scraper</code> provides static methods for scraping one torrent by database ID, scraping a hash against a supplied tracker list, or processing a batch of due external torrents.</p>
+        <p>The scraper supports 40-character hexadecimal hashes for v1 and the v2 hash representation stored by this application. For hybrid torrents, it checks both available hashes and keeps the best single tracker response. It does not add the v1 and v2 results together.</p>
+        <p>The class uses <code>Backend\Libs\DB</code> for database access.</p>
+    </section>
+
+    <section id="limits">
+        <h2>Default limits</h2>
+        <table>
+            <thead><tr><th>Constant</th><th>Value</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>MAX_TRACKERS</code></td><td>20</td><td>Default maximum trackers attempted for one torrent.</td></tr>
+                <tr><td><code>DEFAULT_TIMEOUT</code></td><td>4 seconds</td><td>Default network timeout for a tracker request.</td></tr>
+            </tbody>
+        </table>
+        <p>Timeouts are constrained to 1–30 seconds. Tracker limits are constrained to 1–100.</p>
+    </section>
+
+    <section id="scrape-id">
+        <h2>Scrape by database ID</h2>
+        <h3><code>ScrapeId(int $id, array|string|null $annlist = null, string $infohash = '', int $maxTrackers = 20, int $timeout = 4): bool</code></h3>
+        <p>Scrapes an external torrent using its database ID.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$id</code></td><td>Torrent ID from <code>torrents.id</code>.</td></tr>
+                <tr><td><code>$annlist</code></td><td>Optional tracker-list override. When <code>null</code>, the stored <code>announcelist</code> value is used.</td></tr>
+                <tr><td><code>$infohash</code></td><td>Optional override for the stored <code>info_hash</code>.</td></tr>
+                <tr><td><code>$maxTrackers</code></td><td>Maximum trackers to try. Defaults to 20.</td></tr>
+                <tr><td><code>$timeout</code></td><td>Network timeout in seconds. Defaults to 4.</td></tr>
+            </tbody>
+        </table>
+        <p><strong>Returns:</strong> <code>true</code> when statistics are written to the database; otherwise <code>false</code>.</p>
+        <p>The method first claims the torrent by updating <code>last_scrape</code>. Only external torrents whose last scrape is null or at least two days old can be claimed. This prevents concurrent workers from all processing the same row.</p>
+        <p>It then loads <code>info_hash</code>, <code>info_hash2</code> and <code>announcelist</code>, obtains the tracker URLs, and tries the available valid hashes against those trackers. The response with the highest combined seeders and leechers is retained.</p>
+        <p>When a result is found, the torrent's <code>seeders</code>, <code>leechers</code> and <code>times_completed</code> fields are updated.</p>
+        <pre><code>$updated = Scraper::ScrapeId($torrentId);</code></pre>
+        <p>A <code>false</code> result can mean the torrent is not eligible, another worker already claimed it, there are no usable trackers or hashes, no tracker returned a usable result, or an exception occurred.</p>
+    </section>
+
+    <section id="scrape-hash">
+        <h2>Scrape a hash against trackers</h2>
+        <h3><code>Scrape(string $infohash, array|string $trackers, int $maxTrackers = 20, int $timeout = 4): ?array</code></h3>
+        <p>Scrapes one 40-character hexadecimal info-hash against a supplied tracker list. It does not update a torrent database row.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$infohash</code></td><td>40-character hexadecimal info-hash.</td></tr>
+                <tr><td><code>$trackers</code></td><td>Tracker URLs as an array or supported string representation.</td></tr>
+                <tr><td><code>$maxTrackers</code></td><td>Maximum trackers to attempt.</td></tr>
+                <tr><td><code>$timeout</code></td><td>Network timeout in seconds.</td></tr>
+            </tbody>
+        </table>
+        <p><strong>Returns:</strong> The best result array, or <code>null</code> when the hash is invalid or no tracker provides a usable response.</p>
+        <p>A successful result has this structure:</p>
+        <pre><code>[
+    'seeders'  => 10,
+    'leechers' => 4,
+    'completed' => 25,
+]</code></pre>
+        <pre><code>$stats = Scraper::Scrape(
+    $infoHash,
+    $trackerUrls
+);
+
+if ($stats !== null) {
+    $seeders = $stats['seeders'];
+}</code></pre>
+    </section>
+
+    <section id="scrape-all">
+        <h2>Batch scraping</h2>
+        <h3><code>ScrapeAll(int $limit = 50, int $timeout = 4): array</code></h3>
+        <p>Finds external torrents that have never been scraped or whose <code>last_scrape</code> is at least two days old, then attempts to scrape each one.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$limit</code></td><td>Maximum number of torrent IDs selected. Constrained to 1–500.</td></tr>
+                <tr><td><code>$timeout</code></td><td>Tracker request timeout in seconds, constrained to 1–30.</td></tr>
+            </tbody>
+        </table>
+        <p><strong>Returns:</strong> An array containing the number attempted and the number updated.</p>
+        <pre><code>[
+    'attempted' => 20,
+    'updated'   => 15,
+]</code></pre>
+        <pre><code>$result = Scraper::ScrapeAll(50);
+
+echo $result['updated'];</code></pre>
+        <p>Never-scraped torrents are selected first, followed by the oldest scrape dates. Individual failures do not stop the whole batch; the returned counts can therefore represent partial progress.</p>
+    </section>
+
+    <section id="tracker-handling">
+        <h2>Tracker handling</h2>
+        <p>The private tracker dispatcher selects the protocol from the URL:</p>
+        <ul>
+            <li><code>http://</code> and <code>https://</code> use the HTTP scrape handler.</li>
+            <li><code>udp://</code> uses the UDP scrape handler.</li>
+            <li>Unsupported schemes are skipped.</li>
+        </ul>
+        <p>Other private helpers flatten tracker-list formats, build protocol-specific scrape requests and interpret tracker responses. They are implementation details, not public methods.</p>
+    </section>
+
+    <section id="notes">
+        <h2>Implementation notes</h2>
+        <ul>
+            <li>This class is intended for external torrents. Its database selection and claim query require <code>external = 'yes'</code>.</li>
+            <li>The two-day eligibility period is currently defined in the SQL queries.</li>
+            <li>Hybrid hash results are alternatives, not separate swarms to be summed. The highest seeders-plus-leechers response is selected.</li>
+            <li><code>Scrape()</code> is useful when a caller needs tracker statistics without updating the <code>torrents</code> table.</li>
+            <li><code>ScrapeAll()</code> is suitable for a scheduled task or worker, with its batch size controlling how many torrent IDs are considered per run.</li>
+            <li>Failures are generally returned as <code>false</code> or <code>null</code>; this class catches database/network-related throwables in its public database workflows.</li>
+        </ul>
+    </section>
+</article>

@@ -1,0 +1,305 @@
+
+<div class="eyebrow">CORE APPLICATION</div>
+
+<h1>Application Bootstrap</h1>
+
+<p class="lead">
+    The bootstrap loads the shared components required by the
+    normal M-BiTsy website before a page is dispatched.
+</p>
+
+<h2>File Location</h2>
+
+<pre><code>M-BiTsy/Backend/init.php</code></pre>
+
+<h2>Purpose</h2>
+
+<p>
+    The bootstrap is responsible for preparing the application
+    environment. It loads the filesystem paths, error handling,
+    class autoloader, configuration, session, language,
+    helpers, router and authentication.
+</p>
+
+<p>
+    It is called once by the front controller after
+    <code>BASEROOT</code> has been defined.
+</p>
+
+<h2>Bootstrap Load Order</h2>
+
+<p>
+    The source file documents the following load order:
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Step</th>
+            <th>Component</th>
+            <th>Responsibility</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>1</td>
+            <td>Paths</td>
+            <td>Defines disk paths and RUNAPP.</td>
+        </tr>
+        <tr>
+            <td>2</td>
+            <td>Error handlers</td>
+            <td>Registers application error and exception handling.</td>
+        </tr>
+        <tr>
+            <td>3</td>
+            <td>Autoloader</td>
+            <td>Loads Backend\Libs classes when required.</td>
+        </tr>
+        <tr>
+            <td>4</td>
+            <td>Configuration</td>
+            <td>Loads database credentials and site settings.</td>
+        </tr>
+        <tr>
+            <td>5</td>
+            <td>Session</td>
+            <td>Sets timezone and starts the PHP session.</td>
+        </tr>
+        <tr>
+            <td>6</td>
+            <td>Language</td>
+            <td>Loads the selected language.</td>
+        </tr>
+        <tr>
+            <td>7</td>
+            <td>Theme helpers</td>
+            <td>Loads theme and UI helper functions.</td>
+        </tr>
+        <tr>
+            <td>8</td>
+            <td>Shared helpers</td>
+            <td>Loads tracker and BBCode functions.</td>
+        </tr>
+        <tr>
+            <td>9</td>
+            <td>Router</td>
+            <td>Loads URL-to-page routing functions.</td>
+        </tr>
+        <tr>
+            <td>10</td>
+            <td>Authentication</td>
+            <td>Identifies the current visitor.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>1. Load Filesystem Paths</h2>
+
+<pre><code>require_once BASEROOT . '/Backend/paths.php';</code></pre>
+
+<p>
+    This is loaded first because the error-handling functions
+    require the storage path constants, including
+    <code>LOG_PATH</code>.
+</p>
+
+<h2>2. Register Error Handling</h2>
+
+<pre><code>require_once BASEROOT . '/Backend/functions/error_functions.php';
+
+define('APP_TESTING', false);
+define('LOG_PHP_ERRORS', false);
+
+error_register_handlers(APP_TESTING);</code></pre>
+
+<p>
+    The error functions are loaded and the application testing
+    setting is defined.
+</p>
+
+<p>
+    <code>APP_TESTING</code> is passed to
+    <code>error_register_handlers()</code>.
+    The source comment explains that enabling testing displays
+    full error detail on the red error page and that this should
+    be disabled on production.
+</p>
+
+<p>
+    <code>LOG_PHP_ERRORS</code> is also defined in the bootstrap.
+    Its source comment describes logging non-fatal PHP errors
+    to <code>error_php.log</code> when enabled.
+</p>
+
+<h2>3. Register the Class Autoloader</h2>
+
+<p>
+    The bootstrap registers a custom SPL autoloader.
+    It handles classes in the <code>Backend\</code> namespace.
+</p>
+
+<pre><code>spl_autoload_register(static function (string $className): void {
+    if (!str_starts_with($className, 'Backend\\')) {
+        return;
+    }
+
+    $filename = BASEROOT . '/' . str_replace('\\', '/', $className) . '.php';
+
+    if (is_file($filename)) {
+        require_once $filename;
+    }
+});</code></pre>
+
+<p>
+    For example, the class:
+</p>
+
+<pre><code>Backend\Libs\Auth</code></pre>
+
+<p>
+    maps to:
+</p>
+
+<pre><code>Backend/Libs/Auth.php</code></pre>
+
+<p>
+    The autoloader converts namespace separators into directory
+    separators and appends the PHP filename.
+</p>
+
+<h2>4. Load Configuration</h2>
+
+<pre><code>require_once BASEROOT . '/Backend/config/config.php';
+
+$settingsCache = BASEROOT . '/Backend/config/cache.php';
+$config = \Backend\Libs\DB::loadSettings($settingsCache);
+
+define('CONFIG', $config);</code></pre>
+
+<p>
+    The database connection configuration is loaded first.
+    The DB library then loads the site settings using the
+    cache file path.
+</p>
+
+<p>
+    The returned settings array is defined as the global
+    <code>CONFIG</code> constant.
+</p>
+
+<h2>5. Set the Timezone and Start the Session</h2>
+
+<p>
+    The timezone is read from <code>CONFIG['TIMEZONE']</code>.
+    If it is missing or invalid, the application falls back
+    to <code>Europe/London</code>.
+</p>
+
+<p>
+    The session is started only if one is not already active.
+    Its configured name is:
+</p>
+
+<pre><code>MBITSYSESSID</code></pre>
+
+<p>
+    The session options include:
+</p>
+
+<ul>
+    <li><code>cookie_httponly</code> – prevents JavaScript access to the session cookie.</li>
+    <li><code>cookie_samesite</code> – set to Lax.</li>
+    <li><code>cookie_secure</code> – enabled when the request is detected as HTTPS.</li>
+    <li><code>use_strict_mode</code> – rejects uninitialised session IDs.</li>
+</ul>
+
+<h2>6. Load the Language System</h2>
+
+<pre><code>require_once BASEROOT . '/Backend/functions/language_functions.php';
+load_language();</code></pre>
+
+<p>
+    The language system is loaded and
+    <code>load_language()</code> is called.
+</p>
+
+<p>
+    The source documents the language resolution order as:
+</p>
+
+<pre><code>$_SESSION['language']
+    → CONFIG['DEFAULTLANG']
+    → english</code></pre>
+
+<h2>7. Load Theme and UI Helpers</h2>
+
+<pre><code>require_once BASEROOT . '/Backend/functions/helper_functions.php';</code></pre>
+
+<p>
+    The helper file provides the theme and UI-related functions.
+    The source documents theme resolution as:
+</p>
+
+<pre><code>$_SESSION['stylesheet']
+    → CONFIG['DEFAULTTHEME']
+    → default</code></pre>
+
+<h2>8. Load Shared Helpers</h2>
+
+<pre><code>require_once BASEROOT . '/Backend/functions/tracker_functions.php';
+require_once BASEROOT . '/Backend/functions/bbcode_functions.php';</code></pre>
+
+<p>
+    These files provide shared tracker-related and BBCode
+    functionality.
+</p>
+
+<h2>9. Load the Router</h2>
+
+<pre><code>require_once BASEROOT . '/Backend/functions/router_functions.php';</code></pre>
+
+<p>
+    This loads the functions used to process URLs and dispatch
+    requests to page files.
+</p>
+
+<h2>10. Identify the Visitor</h2>
+
+<pre><code>\Backend\Libs\Auth::user(true);</code></pre>
+
+<p>
+    The authentication library is called to identify the current
+    visitor using the session or remember-me cookie.
+</p>
+
+<h2>Important Development Rules</h2>
+
+<ul>
+    <li>Do not casually rearrange the bootstrap load order.</li>
+    <li>Paths must exist before error handling needs them.</li>
+    <li>The autoloader must be registered before classes are used.</li>
+    <li>Configuration must be loaded before helpers that depend on it.</li>
+    <li>Language and theme functions must be available before pages render.</li>
+    <li>Authentication is initialised before route dispatch.</li>
+</ul>
+
+<div class="callout">
+    <strong>Important:</strong>
+    The standalone announce and scrape scripts do not include
+    this bootstrap. Their initialisation is documented separately.
+</div>
+
+<h2>Related Files</h2>
+
+<ul>
+    <li><code>index.php</code></li>
+    <li><code>Backend/paths.php</code></li>
+    <li><code>Backend/functions/error_functions.php</code></li>
+    <li><code>Backend/config/config.php</code></li>
+    <li><code>Backend/config/defaults.php</code></li>
+    <li><code>Backend/functions/language_functions.php</code></li>
+    <li><code>Backend/functions/helper_functions.php</code></li>
+    <li><code>Backend/functions/router_functions.php</code></li>
+    <li><code>Backend/Libs/Auth.php</code></li>
+</ul>

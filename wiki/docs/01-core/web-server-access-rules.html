@@ -1,0 +1,207 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Web Server Access Rules</h1>
+        <p class="lead">Reference for the Apache rewrite rules, protected application directories, direct-access restrictions and deployment requirements.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p>The application uses Apache <code>.htaccess</code> files to protect internal directories and route public requests through the front controller.</p>
+        <p>The main rules are defined in the project-root <code>.htaccess</code> file.</p>
+        <p>Additional access restrictions exist inside the <code>Backend</code> and storage directories.</p>
+    </section>
+
+    <section id="root">
+        <h2>Project-root .htaccess</h2>
+        <p>The root file contains the main rewrite configuration.</p>
+        <pre><code>&lt;IfModule mod_rewrite.c&gt;
+    Options -MultiViews -Indexes
+    RewriteEngine On
+
+    RewriteRule ^Backend(/|$) - [F,L]
+    RewriteRule ^page(/|$) - [F,L]
+
+    RewriteRule ^storage/(attachments|avatars|cache|images|language|logs|nfos|tmdb|torrents)(/|$) - [F,L]
+
+    RewriteRule (^|/)\. - [F,L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.+)$ index.php?url=$1 [QSA,L]
+&lt;/IfModule&gt;</code></pre>
+    </section>
+
+    <section id="options">
+        <h2>Directory options</h2>
+        <h3>Options -MultiViews</h3>
+        <p>Disables Apache content negotiation that could otherwise interfere with the application's clean URL routing.</p>
+
+        <h3>Options -Indexes</h3>
+        <p>Disables automatic directory listings. Visitors should not be able to browse a directory and see its file listing when no index document exists.</p>
+
+        <h3>RewriteEngine On</h3>
+        <p>Enables the rewrite rules for the current directory and its descendants.</p>
+    </section>
+
+    <section id="protected">
+        <h2>Protected directories</h2>
+        <p>The root rules deny direct HTTP access to the following directories:</p>
+        <table>
+            <thead><tr><th>Directory</th><th>Reason</th></tr></thead>
+            <tbody>
+                <tr><td><code>Backend/</code></td><td>Contains application libraries, configuration, functions and bootstrap code.</td></tr>
+                <tr><td><code>page/</code></td><td>Contains PHP page handlers that should be reached through the application router.</td></tr>
+                <tr><td><code>storage/attachments/</code></td><td>Contains uploaded attachment files.</td></tr>
+                <tr><td><code>storage/avatars/</code></td><td>Contains member avatar files.</td></tr>
+                <tr><td><code>storage/cache/</code></td><td>Contains cached data.</td></tr>
+                <tr><td><code>storage/images/</code></td><td>Contains stored torrent images.</td></tr>
+                <tr><td><code>storage/language/</code></td><td>Contains PHP language files.</td></tr>
+                <tr><td><code>storage/logs/</code></td><td>Contains operational and error logs.</td></tr>
+                <tr><td><code>storage/nfos/</code></td><td>Contains stored NFO files.</td></tr>
+                <tr><td><code>storage/tmdb/</code></td><td>Contains TMDB-related stored resources.</td></tr>
+                <tr><td><code>storage/torrents/</code></td><td>Contains uploaded torrent files.</td></tr>
+            </tbody>
+        </table>
+        <p>The rewrite rule returns a forbidden response for direct requests to these paths.</p>
+    </section>
+
+    <section id="theme">
+        <h2>Theme directory exception</h2>
+        <p>The root rule deliberately does not block:</p>
+        <pre><code>storage/theme/</code></pre>
+        <p>This allows browsers to load the theme's CSS, JavaScript and image assets directly.</p>
+        <p>The theme directory should contain only resources intended to be publicly served. Do not place database credentials, private uploads, logs or other sensitive information inside it.</p>
+    </section>
+
+    <section id="hidden">
+        <h2>Hidden files and directories</h2>
+        <p>The root configuration includes:</p>
+        <pre><code>RewriteRule (^|/)\. - [F,L]</code></pre>
+        <p>This blocks requests for paths containing a hidden path segment, including files such as:</p>
+        <ul>
+            <li><code>.env</code></li>
+            <li><code>.git</code></li>
+            <li><code>.htaccess</code></li>
+        </ul>
+        <p>This is an additional safeguard. Sensitive files should still be stored outside the public directory where practical.</p>
+    </section>
+
+    <section id="front-controller">
+        <h2>Front-controller rewrite</h2>
+        <p>Requests that are not existing files or directories are passed to <code>index.php</code>.</p>
+        <pre><code>RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.+)$ index.php?url=$1 [QSA,L]</code></pre>
+        <p>The conditions mean:</p>
+        <ul>
+            <li><code>!-f</code> — the requested path is not an existing file.</li>
+            <li><code>!-d</code> — the requested path is not an existing directory.</li>
+        </ul>
+        <p>The rewrite rule places the requested path in the <code>url</code> query parameter.</p>
+        <p><code>QSA</code> appends any existing query string to the rewritten request.</p>
+        <p><code>L</code> stops processing further rewrite rules for that request.</p>
+        <p>The application router then decides which page handler should run.</p>
+    </section>
+
+    <section id="backend">
+        <h2>Backend access restriction</h2>
+        <p>The <code>Backend</code> directory contains its own <code>.htaccess</code> file:</p>
+        <pre><code>Require all denied</code></pre>
+        <p>This denies direct access to files inside that directory when Apache processes the rule.</p>
+        <p>The same rule exists in:</p>
+        <ul>
+            <li><code>Backend/</code></li>
+            <li><code>Backend/config/</code></li>
+            <li><code>Backend/Libs/</code></li>
+            <li><code>Backend/functions/</code></li>
+        </ul>
+        <p>These restrictions provide an additional layer beyond the root rewrite rule.</p>
+    </section>
+
+    <section id="storage">
+        <h2>Storage access restrictions</h2>
+        <p>Private storage directories also contain their own <code>.htaccess</code> files with:</p>
+        <pre><code>Require all denied</code></pre>
+        <p>The current protected storage directories include:</p>
+        <ul>
+            <li><code>attachments/</code></li>
+            <li><code>avatars/</code></li>
+            <li><code>cache/</code></li>
+            <li><code>images/</code></li>
+            <li><code>language/</code></li>
+            <li><code>logs/</code></li>
+            <li><code>nfos/</code></li>
+            <li><code>tmdb/</code></li>
+            <li><code>torrents/</code></li>
+        </ul>
+        <p>The storage root also contains an <code>index.html</code> file as an additional directory-access precaution.</p>
+    </section>
+
+    <section id="request-flow">
+        <h2>Request flow</h2>
+        <pre><code>Browser request
+      |
+      v
+Root .htaccess
+      |
+      +-- Protected path? ---- Yes ----&gt; Forbidden
+      |
+      +-- Existing file or directory?
+      |             |
+      |             +-- Yes ----&gt; Serve the resource
+      |
+      v
+index.php
+      |
+      v
+Backend/init.php
+      |
+      v
+router_dispatch()
+      |
+      v
+Selected page handler</code></pre>
+        <p>Static resources such as public theme files can be served directly. Application routes are handled through the front controller.</p>
+    </section>
+
+    <section id="deployment">
+        <h2>Deployment requirements</h2>
+        <p>The supplied rules are written for Apache.</p>
+        <p>For them to work as intended:</p>
+        <ul>
+            <li>Apache must have <code>mod_rewrite</code> enabled.</li>
+            <li>The hosting configuration must allow the relevant <code>.htaccess</code> overrides.</li>
+            <li>Access-control directives such as <code>Require all denied</code> must be supported.</li>
+            <li>The document root should point to the project directory containing <code>index.php</code>.</li>
+        </ul>
+        <p>If using Nginx or another web server, the equivalent restrictions and rewrite behaviour must be configured in that server's configuration. Nginx does not process Apache <code>.htaccess</code> files.</p>
+    </section>
+
+    <section id="testing">
+        <h2>Testing the rules</h2>
+        <p>After deployment, check that:</p>
+        <ul>
+            <li>The site homepage loads normally.</li>
+            <li>A clean application URL reaches the router.</li>
+            <li>A public theme stylesheet can be loaded.</li>
+            <li>A direct request to <code>/Backend/config/config.php</code> is forbidden.</li>
+            <li>A direct request to a PHP file under <code>/page/</code> is forbidden.</li>
+            <li>A direct request to a private storage file is forbidden.</li>
+            <li>A request for a hidden file is forbidden.</li>
+            <li>Directory listings are disabled.</li>
+        </ul>
+        <p>Use a test environment when changing rewrite rules. A mistake in the root file can make every application route unavailable.</p>
+    </section>
+
+    <section id="developer-notes">
+        <h2>Developer notes</h2>
+        <ul>
+            <li>Do not remove the Backend access restriction simply to make a PHP include work. PHP includes do not require public HTTP access.</li>
+            <li>Do not expose the page directory to direct requests; use the router.</li>
+            <li>Keep public theme resources separate from private storage.</li>
+            <li>When adding a new private storage directory, add the appropriate root rule and directory-level protection.</li>
+            <li>When deploying on a different web server, reproduce the security rules rather than assuming the Apache files will be honoured.</li>
+        </ul>
+    </section>
+</article>

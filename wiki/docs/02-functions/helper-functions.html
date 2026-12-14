@@ -1,0 +1,401 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Application Helper Functions</h1>
+        <p class="lead">Shared global functions for URLs, redirects, sessions, CSRF protection, request input, CAPTCHA, themes, alerts and pagination.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p>Source: <code>Backend/functions/helper_functions.php</code>.</p>
+        <p>This is one of the main shared function files. Its functions are available throughout the application after the file is included.</p>
+        <p>The functions are grouped into these areas:</p>
+        <ol>
+            <li>URL building and redirects.</li>
+            <li>Flash messages.</li>
+            <li>CSRF protection.</li>
+            <li>HTML output escaping.</li>
+            <li>Request and input helpers.</li>
+            <li>Cloudflare Turnstile CAPTCHA.</li>
+            <li>Public theme layout.</li>
+            <li>Admin layout.</li>
+            <li>Content blocks and alerts.</li>
+            <li>System error pages.</li>
+            <li>Pagination.</li>
+        </ol>
+    </section>
+
+    <section id="url">
+        <h2>URL functions</h2>
+
+        <h3><code>url(string $path = ''): string</code></h3>
+        <p>Builds a full site URL from a relative path using <code>URLROOT</code>.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$path</code></td><td>Relative path, empty string, or absolute URL.</td></tr>
+            </tbody>
+        </table>
+        <p>Behaviour:</p>
+        <ul>
+            <li>An absolute HTTP or HTTPS URL is returned unchanged.</li>
+            <li>An empty path or <code>/</code> returns the site root.</li>
+            <li>A path already beginning with the site root is returned unchanged.</li>
+            <li>Other paths are appended to the site root with one separating slash.</li>
+        </ul>
+        <pre><code>url();
+// https://example.com
+
+url('authorise/login');
+// https://example.com/authorise/login
+
+url('https://other.example/page');
+// https://other.example/page</code></pre>
+        <p><strong>Returns:</strong> full URL string.</p>
+        <p><strong>Note:</strong> this function builds URLs; it does not validate whether an external destination is trusted. Validate redirect destinations separately if they originate from user input.</p>
+    </section>
+
+    <section id="redirect">
+        <h3><code>redirect(string $path = '', ?string $message = null, string $type = 'info'): never</code></h3>
+        <p>Redirects the visitor to a URL and optionally stores a one-time flash message for the next request.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$path</code></td><td>Relative path or absolute URL. Defaults to the homepage.</td></tr>
+                <tr><td><code>$message</code></td><td>Optional message to show after the redirect.</td></tr>
+                <tr><td><code>$type</code></td><td>Flash type, normally <code>success</code>, <code>warning</code>, <code>info</code> or <code>error</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>When headers are available, it sends an HTTP 302 Location header and exits. If output has already started, it falls back to JavaScript navigation and a noscript meta refresh.</p>
+        <pre><code>redirect('torrent/browse');
+
+redirect(
+    'account/settings',
+    'Settings saved successfully',
+    'success'
+);</code></pre>
+        <p><strong>Returns:</strong> never. The request is terminated.</p>
+    </section>
+
+    <section id="flash">
+        <h2>Flash message functions</h2>
+        <p>Flash messages are stored in <code>$_SESSION['_flash']</code> and are intended to be displayed once after a redirect.</p>
+
+        <h3><code>flash_set(string $message, string $type = 'info'): void</code></h3>
+        <p>Stores a message and its display type in the active session.</p>
+        <ul>
+            <li><code>$message</code> — message text.</li>
+            <li><code>$type</code> — display type. Defaults to <code>info</code>.</li>
+        </ul>
+        <p>The type is trimmed and converted to lowercase. If there is no active session, the function returns without storing anything.</p>
+
+        <h3><code>flash_get(): ?array</code></h3>
+        <p>Reads the current flash message and removes it from the session.</p>
+        <p>Returns <code>null</code> if there is no active session or no valid message. Otherwise returns:</p>
+        <pre><code>[
+    'message' => 'Settings saved',
+    'type'    => 'success',
+]</code></pre>
+        <p>The message is consumed when read, so a second call normally returns <code>null</code>.</p>
+
+        <h3><code>flash_has(): bool</code></h3>
+        <p>Checks whether a flash message is waiting in the active session.</p>
+        <p>Returns <code>true</code> when a message is present, otherwise <code>false</code>.</p>
+
+        <pre><code>flash_set('Torrent updated', 'success');
+
+if (flash_has()) {
+    $message = flash_get();
+}</code></pre>
+    </section>
+
+    <section id="csrf">
+        <h2>CSRF protection</h2>
+
+        <h3><code>csrf_token(): string</code></h3>
+        <p>Returns the current session's CSRF token, creating one when necessary.</p>
+        <p>The token is generated using <code>random_bytes(32)</code> and stored in <code>$_SESSION['_csrf_token']</code> as a hexadecimal string.</p>
+        <p>If no active session exists, the function calls <code>error()</code>.</p>
+
+        <h3><code>csrf_field(): string</code></h3>
+        <p>Returns an HTML hidden input containing the current token.</p>
+        <pre><code>&lt;input type="hidden" name="_token" value="..."&gt;</code></pre>
+        <p>Use it inside POST forms:</p>
+        <pre><code>&lt;form method="post" action="..."&gt;
+    &lt;?= csrf_field() ?&gt;
+    ...
+&lt;/form&gt;</code></pre>
+
+        <h3><code>csrf_verify(): bool</code></h3>
+        <p>Checks the submitted POST field <code>_token</code> against the session token using <code>hash_equals()</code>.</p>
+        <p>If <code>CONFIG['CSRF_Token']</code> is empty, verification is skipped and the function returns <code>true</code>.</p>
+        <p>Otherwise it returns <code>true</code> only when both values are strings, the submitted token is not empty and both tokens match.</p>
+        <pre><code>if (!csrf_verify()) {
+    error(__('Invalid security token'), 403);
+}</code></pre>
+        <p><strong>Important:</strong> the helper does not automatically protect every POST route. Each submission handler must call <code>csrf_verify()</code> when CSRF protection is required.</p>
+    </section>
+
+    <section id="escape">
+        <h2>Output escaping</h2>
+
+        <h3><code>e(mixed $value): string</code></h3>
+        <p>Escapes a value for safe insertion into HTML text or an HTML attribute.</p>
+        <p>Uses <code>htmlspecialchars()</code> with:</p>
+        <ul>
+            <li><code>ENT_QUOTES</code> — escapes single and double quotes.</li>
+            <li><code>ENT_SUBSTITUTE</code> — substitutes invalid character sequences.</li>
+            <li><code>UTF-8</code> — character encoding.</li>
+        </ul>
+        <p>Null values, arrays, resources and other non-scalar values that do not implement <code>Stringable</code> return an empty string.</p>
+        <pre><code>echo e($username);
+
+echo '&lt;input value="' . e($value) . '"&gt;';</code></pre>
+        <p><strong>Returns:</strong> escaped string.</p>
+        <p>Use this for ordinary HTML output. It is not a JavaScript, CSS or URL encoder.</p>
+    </section>
+
+    <section id="request">
+        <h2>Request helpers</h2>
+
+        <h3><code>is_get(): bool</code></h3>
+        <p>Returns <code>true</code> when the current request method is GET. If the server method is missing, GET is assumed.</p>
+
+        <h3><code>is_post(): bool</code></h3>
+        <p>Returns <code>true</code> when the current request method is POST.</p>
+
+        <h3><code>get(string $key, mixed $default = null): mixed</code></h3>
+        <p>Reads one value from <code>$_GET</code>. Returns the supplied default when the key is missing.</p>
+
+        <h3><code>req(string $key, mixed $default = null): mixed</code></h3>
+        <p>Reads one value from <code>$_REQUEST</code>. This may combine GET, POST and cookie values according to PHP configuration. Prefer <code>get()</code> or <code>post()</code> for new code.</p>
+
+        <h3><code>post(string $key, mixed $default = null): mixed</code></h3>
+        <p>Reads the raw value from <code>$_POST</code>. No trimming, sanitising or type conversion is performed.</p>
+
+        <h3><code>input_string(string $key, string $default = ''): string</code></h3>
+        <p>Reads a POST field, converts it to a string, strips HTML tags and trims surrounding whitespace.</p>
+        <p>If the field is missing, the supplied default is returned.</p>
+
+        <h3><code>input_int(string $key, int $default = 0): int</code></h3>
+        <p>Validates a POST value as an integer using <code>FILTER_VALIDATE_INT</code>.</p>
+        <p>Returns the validated integer, or the default when missing or invalid.</p>
+
+        <h3><code>input_email(string $key = 'email', string $redirectOnFail = 'home', bool $allowEmpty = false): string</code></h3>
+        <p>Reads and validates an email address from POST.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$key</code></td><td>POST field name. Defaults to <code>email</code>.</td></tr>
+                <tr><td><code>$redirectOnFail</code></td><td>Destination used when validation fails. Defaults to <code>home</code>.</td></tr>
+                <tr><td><code>$allowEmpty</code></td><td>Allows an empty value without redirecting. Defaults to <code>false</code>.</td></tr>
+            </tbody>
+        </table>
+        <p>Uses <code>input_string()</code> and <code>FILTER_VALIDATE_EMAIL</code>. Invalid input redirects with an informational flash message. Returns the validated email string when accepted.</p>
+
+        <h3><code>input_multi_ids(string $key): string</code></h3>
+        <p>Reads a multiple-selection POST field, such as <code>ids[]</code>, or a comma-separated string of IDs.</p>
+        <p>Values are converted to integers, zero and negative IDs are removed, and the remaining IDs are returned as a comma-separated string.</p>
+        <p>Returns an empty string when no valid IDs are submitted.</p>
+        <pre><code>// Example submitted form field: ids[]
+$ids = input_multi_ids('ids');
+
+// Example result: "1,5,12"</code></pre>
+        <p>This helper does not check whether the IDs exist or whether the current user may access them. Validate those conditions before using the IDs in a database operation.</p>
+    </section>
+
+    <section id="captcha">
+        <h2>Cloudflare Turnstile CAPTCHA</h2>
+
+        <h3><code>captcha_html(): string</code></h3>
+        <p>Returns the HTML required to display a Cloudflare Turnstile widget.</p>
+        <p>Returns an empty string when CAPTCHA is disabled or the public site key is missing.</p>
+        <p>When enabled, it includes the Turnstile JavaScript and a widget element containing the configured site key.</p>
+        <pre><code>echo captcha_html();</code></pre>
+
+        <h3><code>captcha_response(mixed $captcha): bool</code></h3>
+        <p>Verifies a submitted Turnstile response using Cloudflare's site verification endpoint.</p>
+        <p>The function:</p>
+        <ol>
+            <li>Returns <code>true</code> immediately if <code>CONFIG['CAPTCHA_ON']</code> is disabled.</li>
+            <li>Rejects a missing response.</li>
+            <li>Checks that <code>CONFIG['CAPTCHA_SECRET']</code> is configured.</li>
+            <li>Checks that cURL is available.</li>
+            <li>Sends the secret, response token and visitor IP to Cloudflare over HTTPS.</li>
+            <li>Checks that the returned JSON object has <code>success = true</code>.</li>
+        </ol>
+        <p>On failure it redirects to <code>authorise/login</code> with an informational flash message. It does not return <code>false</code> for failed verification.</p>
+        <pre><code>captcha_response(
+    post('cf-turnstile-response')
+);</code></pre>
+        <p><strong>Returns:</strong> <code>true</code> on success or when CAPTCHA is disabled; otherwise the request is redirected and terminated.</p>
+        <p>Call verification in the form submission handler, not just when displaying the widget.</p>
+    </section>
+
+    <section id="theme">
+        <h2>Public theme functions</h2>
+        <p>Theme resolution follows this order:</p>
+        <ol>
+            <li><code>$_SESSION['stylesheet']</code></li>
+            <li><code>CONFIG['DEFAULTTHEME']</code></li>
+            <li><code>default</code></li>
+        </ol>
+        <p>Theme files are loaded from <code>THEME_PATH/{theme}/</code>.</p>
+
+        <h3><code>theme_header(?string $title = null): void</code></h3>
+        <p>Sets <code>$GLOBALS['page_title']</code> and includes the active theme's <code>header.php</code>.</p>
+        <p>If no title is supplied, it uses <code>CONFIG['SITENAME']</code>, with the translated Site label as fallback.</p>
+
+        <h3><code>theme_footer(): void</code></h3>
+        <p>Includes the active theme's <code>footer.php</code>, closing the public page layout and loading footer scripts.</p>
+        <pre><code>theme_header('Browse Torrents');
+
+render_flash();
+
+// Page content.
+
+theme_footer();</code></pre>
+    </section>
+
+    <section id="admin-theme">
+        <h2>Admin theme functions</h2>
+        <p>Admin pages use fixed layout files under <code>page/admin/</code>, rather than the public theme resolution system.</p>
+
+        <h3><code>theme_admin_header(string $title = 'Admin CP'): void</code></h3>
+        <p>Sets the page title and includes <code>page/admin/admin_header.php</code>.</p>
+
+        <h3><code>theme_admin_footer(): void</code></h3>
+        <p>Includes <code>page/admin/admin_footer.php</code>.</p>
+
+        <h3><code>theme_admin_panel(): void</code></h3>
+        <p>Includes <code>page/admin/admin_panel.php</code>, which renders the admin navigation panel.</p>
+        <pre><code>theme_admin_header('Site Settings');
+theme_admin_panel();
+
+// Admin page content.
+
+theme_admin_footer();</code></pre>
+    </section>
+
+    <section id="blocks">
+        <h2>Content block functions</h2>
+
+        <h3><code>block_begin(string $caption = '-', int $padding = 3): void</code></h3>
+        <p>Prints the opening HTML for a themed content block.</p>
+        <ul>
+            <li><code>$caption</code> — block heading text.</li>
+            <li><code>$padding</code> — Bootstrap-style padding level, limited to the range 0–5.</li>
+        </ul>
+        <p>The generated wrapper uses <code>tt_block</code>, <code>tt_blockhead</code> and a padding class.</p>
+
+        <h3><code>block_end(): void</code></h3>
+        <p>Prints the closing HTML for a block opened with <code>block_begin()</code>.</p>
+        <pre><code>block_begin('Latest Torrents', 3);
+
+// Block content.
+
+block_end();</code></pre>
+        <p><strong>Important:</strong> the caption is passed through <code>stripcslashes()</code>, not HTML escaping. Only use trusted or already escaped caption text. Do not pass raw user input.</p>
+    </section>
+
+    <section id="alerts">
+        <h2>Alerts and flash display</h2>
+
+        <h3><code>alert(string $message, string $type = 'info'): void</code></h3>
+        <p>Prints an alert box using the supplied message and alert type.</p>
+        <p>The message and CSS type are escaped. Common types are:</p>
+        <table>
+            <thead><tr><th>Type</th><th>Typical colour</th><th>Use</th></tr></thead>
+            <tbody>
+                <tr><td><code>success</code></td><td>Green</td><td>Successful action.</td></tr>
+                <tr><td><code>info</code></td><td>Blue</td><td>Information or soft failure.</td></tr>
+                <tr><td><code>warning</code></td><td>Yellow</td><td>Notice or caution.</td></tr>
+                <tr><td><code>error</code></td><td>Red</td><td>System or serious errors.</td></tr>
+            </tbody>
+        </table>
+
+        <h3><code>render_flash(): void</code></h3>
+        <p>Reads the current flash message using <code>flash_get()</code> and displays it through <code>alert()</code>.</p>
+        <p>The message is cleared when read. If no message is waiting, nothing is printed.</p>
+        <p>Call this once after the public theme header on normal pages.</p>
+    </section>
+
+    <section id="error">
+        <h2>System error page</h2>
+
+        <h3><code>error(string $text, int|string $type = 500): never</code></h3>
+        <p>Displays a themed error or message page and terminates the request.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$text</code></td><td>Message to display.</td></tr>
+                <tr><td><code>$type</code></td><td>HTTP status code or alert type.</td></tr>
+            </tbody>
+        </table>
+        <p>When an integer is supplied, it becomes the HTTP response code and the alert type is set to <code>error</code>.</p>
+        <p>When one of <code>success</code>, <code>info</code>, <code>warning</code> or <code>error</code> is supplied, the HTTP status is 200 and the matching alert type is used.</p>
+        <p>Other string values result in HTTP 500 and an error alert.</p>
+        <p>Special page titles are selected for HTTP 400, 401, 403 and 404. Other status codes use the general Error title.</p>
+        <p>The function attempts to render the normal theme header, alert and homepage link. If themed rendering fails, it falls back to plain HTML.</p>
+        <pre><code>// Not found.
+error(__('Torrent not found'), 404);
+
+// Access denied.
+error(__('You cannot access this page'), 403);
+
+// Informational message page.
+error(__('Your request has been received'), 'success');</code></pre>
+        <p><strong>Returns:</strong> never. The request is terminated.</p>
+    </section>
+
+    <section id="pagination">
+        <h2>Pagination</h2>
+
+        <h3><code>pagination(int $rowsperpage, int $countresult, string $url): array</code></h3>
+        <p>Builds the pagination HTML and the matching SQL <code>LIMIT</code> clause.</p>
+        <table>
+            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
+            <tbody>
+                <tr><td><code>$rowsperpage</code></td><td>Maximum number of records per page. Minimum is one.</td></tr>
+                <tr><td><code>$countresult</code></td><td>Total number of matching records. Negative values become zero.</td></tr>
+                <tr><td><code>$url</code></td><td>Base URL. Must already end with <code>?</code> or <code>&amp;</code> as appropriate.</td></tr>
+            </tbody>
+        </table>
+        <p>The current page is read from <code>$_GET['page']</code>. The value <code>last</code> selects the final page. Invalid or missing values select page one.</p>
+        <p>The page number is clamped to the valid range. A sliding window displays up to seven page numbers around the current page, with first, previous, next and last controls.</p>
+        <p>Returns a two-element array:</p>
+        <table>
+            <thead><tr><th>Index</th><th>Value</th></tr></thead>
+            <tbody>
+                <tr><td><code>0</code></td><td>Pagination HTML string.</td></tr>
+                <tr><td><code>1</code></td><td>SQL LIMIT clause, for example <code>LIMIT 25, 25</code>.</td></tr>
+            </tbody>
+        </table>
+        <pre><code>[$pager, $limit] = pagination(
+    25,
+    $totalRows,
+    url('torrent/browse?')
+);
+
+$rows = DB::run(
+    "SELECT * FROM torrents ORDER BY added DESC {$limit}"
+);
+
+echo $pager;</code></pre>
+        <p><strong>Important:</strong> the returned LIMIT clause is designed for use as a SQL fragment after the query's fixed SQL and ordering. Do not concatenate user-supplied SQL or ordering values into the query.</p>
+    </section>
+
+    <section id="dependencies">
+        <h2>Dependencies</h2>
+        <p>The functions rely on several parts of the application being available:</p>
+        <ul>
+            <li><code>URLROOT</code>, <code>THEME_PATH</code>, <code>BASEROOT</code> and <code>CONFIG</code>.</li>
+            <li>An active PHP session for flash messages and CSRF tokens.</li>
+            <li><code>__()</code> for translated messages.</li>
+            <li><code>e()</code> for HTML escaping.</li>
+            <li>Theme files and admin layout files.</li>
+            <li>PHP cURL when Turnstile verification is enabled.</li>
+        </ul>
+        <p>The file must be included after the constants and session required by the relevant functions have been initialised.</p>
+    </section>
+</article>

@@ -1,0 +1,212 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>CleanupHelper</h1>
+        <p class="lead">Runs scheduled maintenance for peers, torrents, member accounts, bonuses, warnings, Hit & Run records and other time-based site features.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p><code>Backend\Libs\Helpers\CleanupHelper</code> contains the site's scheduled maintenance operations. It is designed to be called by normal application requests or a scheduled task.</p>
+        <p>It handles:</p>
+        <ul>
+            <li>Stale peer removal.</li>
+            <li>Automatic hiding of inactive torrents.</li>
+            <li>Seed bonus awards.</li>
+            <li>VIP expiry.</li>
+            <li>Old pending account removal.</li>
+            <li>Old log removal.</li>
+            <li>Automatic freeleech for large torrents.</li>
+            <li>Monthly automatic invitations.</li>
+            <li>Warning and download-ban ladder synchronisation.</li>
+            <li>Ratio warning issue and recovery.</li>
+            <li>Expired warnings.</li>
+            <li>Hit & Run marking and curing.</li>
+        </ul>
+    </section>
+
+    <section id="auto-clean">
+        <h2>Automatic cleanup entry point</h2>
+        <h3><code>autoClean(): void</code></h3>
+        <p>Checks the cleanup interval and runs the maintenance jobs only when the interval has elapsed.</p>
+        <p>The method uses the <code>tasks.cleanup</code> value and a conditional database update to claim the cleanup run. This helps prevent concurrent requests from running the same full cleanup at the same time.</p>
+        <p>If the interval has not elapsed, the method returns without running the cleanup jobs.</p>
+        <pre><code>CleanupHelper::autoClean();</code></pre>
+        <p>This is the normal entry point for request-driven automatic cleanup.</p>
+
+        <h3><code>run(): void</code></h3>
+        <p>Runs the enabled maintenance jobs without performing the automatic interval check.</p>
+        <p>This is suitable for a cron job or controlled maintenance process.</p>
+        <pre><code>CleanupHelper::run();</code></pre>
+        <p>Calling <code>run()</code> directly means the caller is responsible for deciding when it is appropriate to run the jobs.</p>
+    </section>
+
+    <section id="peer-torrent">
+        <h2>Peer and torrent maintenance</h2>
+        <h3><code>deletePeers(): void</code></h3>
+        <p>Deletes peer records that have not announced recently. This removes stale peer entries that no longer represent active clients.</p>
+
+        <h3><code>makeInvisible(): void</code></h3>
+        <p>Hides local torrents that have no peers and no recent activity.</p>
+        <p>External torrents are deliberately excluded because their displayed statistics are managed by the external scraper.</p>
+    </section>
+
+    <section id="bonus">
+        <h2>Seed bonus</h2>
+        <h3><code>bonus(): void</code></h3>
+        <p>Awards seed bonus to users who are currently seeding torrents.</p>
+        <p>The award amount is based on:</p>
+        <pre><code>BONUSPERTIME × number of torrents the user is seeding</code></pre>
+        <p>The method uses its own task interval, so bonus awards are not simply tied to the full cleanup interval.</p>
+    </section>
+
+    <section id="member-maintenance">
+        <h2>Member maintenance</h2>
+        <h3><code>vipUntil(): void</code></h3>
+        <p>Ends VIP status for members whose <code>vipuntil</code> date has passed.</p>
+
+        <h3><code>pendingUser(): void</code></h3>
+        <p>Deletes pending accounts older than the configured <code>SIGNUPTIMEOUT</code> period.</p>
+        <p>This is intended for accounts that have not completed the registration process.</p>
+    </section>
+
+    <section id="logs">
+        <h2>Log maintenance</h2>
+        <h3><code>deleteLogs(): void</code></h3>
+        <p>Removes old site log records according to the configured <code>LOGCLEAN</code> retention period.</p>
+    </section>
+
+    <section id="freeleech">
+        <h2>Automatic freeleech</h2>
+        <h3><code>freeleech(): void</code></h3>
+        <p>Applies automatic freeleech to qualifying large torrents when <code>FREELEECHGBON</code> is enabled.</p>
+        <p>The size threshold is controlled by <code>CONFIG['FREELEECHGB']</code>, expressed in bytes.</p>
+        <p>This allows the site to automatically apply freeleech to torrents meeting the configured size rule rather than requiring staff to edit each torrent individually.</p>
+    </section>
+
+    <section id="invites">
+        <h2>Automatic invitations</h2>
+        <h3><code>autoInvite(bool $enabled = true): void</code></h3>
+        <p>Runs the monthly automatic invitation system.</p>
+        <p>Pass <code>false</code> to prevent the invitation process from running.</p>
+        <pre><code>CleanupHelper::autoInvite();
+
+// Explicitly disable this run.
+CleanupHelper::autoInvite(false);</code></pre>
+
+        <h3>Internal invitation rules</h3>
+        <p>The private <code>autoInviteRules()</code> method defines the invitation rules used by the system.</p>
+        <p>The private <code>grantInvitesByRule(array $rule)</code> method applies an individual rule.</p>
+        <p>These are internal implementation methods, not part of the public helper API. Edit the rule definitions when changing the automatic invitation policy.</p>
+    </section>
+
+    <section id="warning-ladder">
+        <h2>Warning ladder</h2>
+        <h3><code>applyWarningLadder(int $uid): void</code></h3>
+        <p>Synchronises a member's warning and account restriction state from the total number of active warnings.</p>
+        <p>The current ladder is:</p>
+        <table>
+            <thead><tr><th>Active warnings</th><th>Result</th></tr></thead>
+            <tbody>
+                <tr><td>At least 1</td><td><code>warned = 'yes'</code></td></tr>
+                <tr><td>At least <code>WARN_DLBAN_COUNT</code></td><td><code>downloadbanned = 'yes'</code></td></tr>
+                <tr><td>At least <code>WARN_BAN_COUNT</code></td><td><code>enabled = 'no'</code></td></tr>
+            </tbody>
+        </table>
+        <p>The method uses the total active warning count. It is important that other restriction systems, such as independent H&R or staff restrictions, are not accidentally cleared by unrelated warning changes.</p>
+        <pre><code>CleanupHelper::applyWarningLadder($userId);</code></pre>
+
+        <h3><code>syncAfterHnrChange(int $uid): void</code></h3>
+        <p>Synchronises H&R warning state and the warning ladder after a member's Hit & Run records change.</p>
+        <p>Call this after an H&R trade, bonus/cure action or staff change that affects the member's H&R records.</p>
+        <pre><code>CleanupHelper::syncAfterHnrChange($userId);</code></pre>
+    </section>
+
+    <section id="ratio-warning">
+        <h2>Ratio warnings</h2>
+        <h3><code>ratioWarn(): void</code></h3>
+        <p>Issues or clears automatic poor-ratio warnings according to the ratio warning configuration.</p>
+        <p>A warning can be issued when:</p>
+        <ul>
+            <li>Ratio warnings are enabled.</li>
+            <li>The member meets the configured minimum download requirement.</li>
+            <li>The member's ratio is below the configured minimum.</li>
+            <li>The member does not already have a ratio warning.</li>
+            <li>The member is within the configured class limits.</li>
+        </ul>
+        <p>When the member's ratio recovers above the configured minimum, the automatic ratio warning can be cleared.</p>
+        <p>The method is designed to avoid repeatedly issuing a ratio warning while the member remains below the threshold.</p>
+        <p>Relevant settings include:</p>
+        <ul>
+            <li><code>RATIOWARNENABLE</code></li>
+            <li><code>RATIOWARNMIN</code></li>
+            <li><code>RATIOWARNGIGS</code></li>
+            <li><code>RATIOWARNDAYS</code></li>
+            <li><code>RATIOWARNMAXCLASS</code></li>
+        </ul>
+    </section>
+
+    <section id="expired-warning">
+        <h2>Expired warnings</h2>
+        <h3><code>expiredWarn(): void</code></h3>
+        <p>Deactivates expired warnings and handles H&R warnings that have not improved within the applicable period.</p>
+        <p>Poor Ratio warnings are deliberately not automatically expired by this method. They are cleared when the member's ratio recovers above the configured minimum.</p>
+        <p>This distinction prevents a member from simply waiting for a poor-ratio warning to expire while their ratio remains below the required level.</p>
+    </section>
+
+    <section id="is-warned">
+        <h2>Warning state synchronisation</h2>
+        <h3><code>isWarned(): void</code></h3>
+        <p>Ensures that members with at least one active warning have <code>warned = 'yes'</code>.</p>
+        <p>This is a synchronisation operation. It helps correct member warning flags that may no longer match the active warning records.</p>
+    </section>
+
+    <section id="hit-and-run">
+        <h2>Hit & Run processing</h2>
+        <h3><code>hitAndRun(): void</code></h3>
+        <p>Processes Hit & Run records, including identifying new H&R cases, checking cure conditions and applying configured thresholds.</p>
+        <p>The method works with the site's H&R configuration:</p>
+        <ul>
+            <li><code>HNR_WARN</code> — issue an H&R warning.</li>
+            <li><code>HNR_STOP_DL</code> — apply the configured download restriction.</li>
+            <li><code>HNR_BAN</code> — apply the account restriction threshold.</li>
+        </ul>
+        <p>H&R records are retained as history; the cleanup process should not delete snatch history simply because a member has cured an H&R or received a warning.</p>
+        <p>The cure conditions and thresholds are evaluated by the method using the current H&R configuration and snatch information.</p>
+    </section>
+
+    <section id="internal-methods">
+        <h2>Private methods</h2>
+        <table>
+            <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>autoInviteRules(): array</code></td><td>Returns the automatic invitation rule definitions.</td></tr>
+                <tr><td><code>grantInvitesByRule(array $rule): void</code></td><td>Applies one invitation rule.</td></tr>
+            </tbody>
+        </table>
+        <p>These methods are private and should not be called directly by controllers or other helpers.</p>
+    </section>
+
+    <section id="usage">
+        <h2>Typical usage</h2>
+        <p>For normal request-driven maintenance:</p>
+        <pre><code>CleanupHelper::autoClean();</code></pre>
+        <p>For a scheduled task that deliberately runs all maintenance jobs:</p>
+        <pre><code>CleanupHelper::run();</code></pre>
+        <p>After an H&R-related member change:</p>
+        <pre><code>CleanupHelper::syncAfterHnrChange($userId);</code></pre>
+    </section>
+
+    <section id="notes">
+        <h2>Implementation notes</h2>
+        <ul>
+            <li><code>autoClean()</code> performs an interval check; <code>run()</code> does not.</li>
+            <li>Some jobs have their own task intervals, separate from the full cleanup interval.</li>
+            <li>External torrents are excluded from local inactive-torrent hiding.</li>
+            <li>Ratio warnings are cleared through recovery logic rather than ordinary expiry.</li>
+            <li>Warning ladder synchronisation should be called after operations that change active warning counts.</li>
+            <li>H&R and warning records are important account history. Avoid replacing the helper with broad deletion logic.</li>
+            <li>For production scheduling, avoid running multiple independent copies of the same maintenance process without coordinating their task intervals.</li>
+        </ul>
+    </section>
+</article>

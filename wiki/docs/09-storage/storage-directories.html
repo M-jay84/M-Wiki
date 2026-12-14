@@ -1,0 +1,200 @@
+
+<article class="doc-article">
+    <header class="doc-header">
+        <h1>Storage Directories</h1>
+        <p class="lead">Reference for the application's storage folders, filesystem constants, protected directories and stored resources.</p>
+    </header>
+
+    <section id="overview">
+        <h2>Overview</h2>
+        <p>The application keeps uploaded files, cached data, language files, logs, themes and tracker resources under the main <code>storage/</code> directory.</p>
+        <p>The directory locations are defined centrally in <code>Backend/paths.php</code>. This avoids hardcoding filesystem paths throughout the application.</p>
+    </section>
+
+    <section id="path-constants">
+        <h2>Filesystem path constants</h2>
+        <p>The following constants are defined by <code>Backend/paths.php</code>:</p>
+        <table>
+            <thead>
+                <tr><th>Constant</th><th>Directory</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><code>ATTACHMENT_PATH</code></td><td><code>storage/attachments</code></td><td>Forum attachment files.</td></tr>
+                <tr><td><code>AVATAR_PATH</code></td><td><code>storage/avatars</code></td><td>Member avatar files.</td></tr>
+                <tr><td><code>CACHE_PATH</code></td><td><code>storage/cache</code></td><td>Disk cache entries.</td></tr>
+                <tr><td><code>IMAGE_PATH</code></td><td><code>storage/images</code></td><td>Uploaded torrent images and posters.</td></tr>
+                <tr><td><code>LANG_PATH</code></td><td><code>storage/language</code></td><td>Language files.</td></tr>
+                <tr><td><code>LOG_PATH</code></td><td><code>storage/logs</code></td><td>Application and tracker logs.</td></tr>
+                <tr><td><code>NFOS_PATH</code></td><td><code>storage/nfos</code></td><td>NFO files.</td></tr>
+                <tr><td><code>THEME_PATH</code></td><td><code>storage/theme</code></td><td>Theme templates, stylesheets and assets.</td></tr>
+                <tr><td><code>TORRENT_PATH</code></td><td><code>storage/torrents</code></td><td>Uploaded torrent files.</td></tr>
+                <tr><td><code>TMDB_PATH</code></td><td><code>storage/tmdb</code></td><td>TMDB-related stored resources.</td></tr>
+            </tbody>
+        </table>
+        <p>These constants contain filesystem locations, not public URLs. They should be used for server-side file operations only.</p>
+        <p>For browser-facing URLs, use <code>url()</code> or the configured <code>URLROOT</code>.</p>
+    </section>
+
+    <section id="directory-layout">
+        <h2>Directory layout</h2>
+        <pre><code>storage/
+├── attachments/
+├── avatars/
+├── cache/
+├── images/
+├── language/
+│   └── english.php
+├── logs/
+│   ├── announce_error.log
+│   ├── db_errors.log
+│   ├── error_database.log
+│   ├── error_exceptions.log
+│   ├── error_php.log
+│   └── scrape_error.log
+├── nfos/
+├── theme/
+│   └── default/
+│       ├── block/
+│       ├── images/
+│       ├── js/
+│       ├── default_style.css
+│       ├── header.php
+│       └── footer.php
+├── tmdb/
+└── torrents/</code></pre>
+        <p>The exact contents of writable directories can change as the application is used. The layout above shows the main structure and the default theme's main files.</p>
+    </section>
+
+    <section id="protection">
+        <h2>Direct-access protection</h2>
+        <p>The following directories contain an <code>.htaccess</code> file with:</p>
+        <pre><code>Require all denied</code></pre>
+        <ul>
+            <li><code>attachments/</code></li>
+            <li><code>avatars/</code></li>
+            <li><code>cache/</code></li>
+            <li><code>images/</code></li>
+            <li><code>language/</code></li>
+            <li><code>logs/</code></li>
+            <li><code>nfos/</code></li>
+            <li><code>tmdb/</code></li>
+            <li><code>torrents/</code></li>
+        </ul>
+        <p>This prevents direct HTTP access to those directories when Apache honours the <code>.htaccess</code> rules and overrides are enabled.</p>
+        <p>PHP code can still access these files through filesystem operations.</p>
+        <p><strong>Deployment note:</strong> if the application is hosted on a server that does not use Apache or does not process <code>.htaccess</code>, equivalent web-server rules must be configured separately.</p>
+    </section>
+
+    <section id="attachments">
+        <h2>Attachments</h2>
+        <p>Forum attachments are stored in <code>storage/attachments</code>.</p>
+        <p>The attachment system is managed by <code>Backend\Libs\Helpers\AttachmentsHelper</code>.</p>
+        <p>Supported extensions include:</p>
+        <ul>
+            <li>Images: <code>webp</code>, <code>jpg</code>, <code>jpeg</code>, <code>png</code>, <code>gif</code>.</li>
+            <li>Archives: <code>zip</code>, <code>rar</code>.</li>
+        </ul>
+        <p>Newer stored filenames use this structure:</p>
+        <pre><code>{userId}.{topicId}.{postId}.{attachmentId}.{ext}</code></pre>
+        <p>Older attachment files may use a hash-based filename:</p>
+        <pre><code>{file_hash}.data
+{file_hash}.{ext}</code></pre>
+        <p>The helper supports both naming schemes when locating and deleting files.</p>
+        <p>Image MIME types are checked against the actual file contents when possible. The database stores the attachment metadata separately in the <code>attachments</code> table.</p>
+    </section>
+
+    <section id="avatars">
+        <h2>Avatars</h2>
+        <p>Member avatar files are stored in <code>storage/avatars</code>.</p>
+        <p>The application builds the filesystem path using <code>AVATAR_PATH</code>. Avatar filenames are reduced to their basename before being used to locate a file.</p>
+        <p>When an avatar is available, the application can use <code>data_uri()</code> to produce an image data URI. Templates can fall back to the default avatar stored in the default theme.</p>
+    </section>
+
+    <section id="cache">
+        <h2>Cache</h2>
+        <p><code>storage/cache</code> is the disk storage location used by the cache system and settings cache.</p>
+        <p>The <code>Backend\Libs\Cache</code> class supports disk caching and optional APCu, Redis and Memcached backends.</p>
+        <p>Disk cache entries use serialized data containing an expiry timestamp and the cached payload. Cache filenames are derived from sanitized keys.</p>
+        <p>Expired or corrupt disk entries can be removed when accessed or through the cache cleanup methods.</p>
+        <p>The application settings cache is a separate PHP file under <code>Backend/config</code>; it should not be confused with ordinary disk cache entries in <code>storage/cache</code>.</p>
+    </section>
+
+    <section id="images">
+        <h2>Images</h2>
+        <p><code>storage/images</code> stores torrent-related images, including poster and additional image files.</p>
+        <p>The default theme's latest-images block reads image filenames from the torrent record, preferring:</p>
+        <ol>
+            <li><code>image1</code></li>
+            <li><code>image2</code></li>
+            <li><code>poster</code></li>
+        </ol>
+        <p>The selected filename is resolved against <code>IMAGE_PATH</code>. The default theme can fall back to its default avatar image if an image cannot be loaded.</p>
+    </section>
+
+    <section id="language">
+        <h2>Language files</h2>
+        <p>Language files are stored in <code>storage/language</code>.</p>
+        <p>The current source includes <code>english.php</code>. The language loader uses the configured language and the <code>LANG_PATH</code> constant to locate language data.</p>
+        <p>Language files provide the translated strings used by the application's <code>__()</code> function.</p>
+        <p>Language files are PHP files and must be treated as application code, not as user-uploaded content.</p>
+    </section>
+
+    <section id="logs">
+        <h2>Logs</h2>
+        <p>Log files are stored in <code>storage/logs</code>.</p>
+        <table>
+            <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+            <tbody>
+                <tr><td><code>announce_error.log</code></td><td>Errors and diagnostic messages from the announce endpoint.</td></tr>
+                <tr><td><code>db_errors.log</code></td><td>Database error log file present in the storage directory.</td></tr>
+                <tr><td><code>error_database.log</code></td><td>Database error logging.</td></tr>
+                <tr><td><code>error_exceptions.log</code></td><td>Exception logging.</td></tr>
+                <tr><td><code>error_php.log</code></td><td>PHP error logging.</td></tr>
+                <tr><td><code>scrape_error.log</code></td><td>Errors and diagnostic messages from the scrape endpoint.</td></tr>
+            </tbody>
+        </table>
+        <p>Log files should remain inaccessible through the web server. They may contain operational information and error details that should not be publicly exposed.</p>
+    </section>
+
+    <section id="nfos">
+        <h2>NFO files</h2>
+        <p>NFO files are stored in <code>storage/nfos</code>.</p>
+        <p>The <code>displaynfo()</code> tracker helper looks for an NFO file using the torrent ID:</p>
+        <pre><code>NFOS_PATH . '/' . $id . '.nfo'</code></pre>
+        <p>The helper can convert classic CP437 text where possible before displaying it.</p>
+    </section>
+
+    <section id="themes">
+        <h2>Themes</h2>
+        <p>Theme folders are stored below <code>storage/theme</code>.</p>
+        <p>The current theme is <code>default</code>, located at:</p>
+        <pre><code>storage/theme/default/</code></pre>
+        <p>The selected theme name must match an existing theme directory. Theme templates, CSS, JavaScript and images are covered in the <a href="docs/09-themes/default-theme.html">Default Theme</a> reference.</p>
+    </section>
+
+    <section id="tmdb">
+        <h2>TMDB resources</h2>
+        <p><code>storage/tmdb</code> is the filesystem location reserved for TMDB-related resources.</p>
+        <p>The database also contains a <code>tmdb</code> table for metadata associated with torrents. Filesystem storage and database metadata are separate concerns.</p>
+    </section>
+
+    <section id="torrent-files">
+        <h2>Torrent files</h2>
+        <p>Uploaded torrent files are stored in <code>storage/torrents</code>.</p>
+        <p>The directory is represented by <code>TORRENT_PATH</code>. It is protected against direct HTTP access by its <code>.htaccess</code> rule.</p>
+        <p>Do not assume a torrent file can be downloaded by linking directly to its stored filesystem path. Download handling should go through the application's authorised download flow.</p>
+    </section>
+
+    <section id="developer-guidance">
+        <h2>Developer guidance</h2>
+        <ul>
+            <li>Use the path constants instead of repeating storage directory strings.</li>
+            <li>Use <code>url()</code> or <code>URLROOT</code> for public URLs, never filesystem constants.</li>
+            <li>Validate filenames before using them in filesystem operations.</li>
+            <li>Use <code>basename()</code> where a stored filename is expected to identify a file within one storage directory.</li>
+            <li>Keep private storage directories inaccessible over HTTP.</li>
+            <li>Do not expose log contents, cache files or raw uploaded files through public links.</li>
+            <li>When adding a new storage directory, define its path centrally and configure appropriate web-server access restrictions.</li>
+        </ul>
+    </section>
+</article>
