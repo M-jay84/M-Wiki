@@ -70,6 +70,20 @@ M-BiTsy/page/shoutbox/add.php chat.php delete.php edit.php history.php</code></p
     <li>Enabled by <code>CONFIG['SHOUTBOX']</code>.</li>
 </ul>
 
+<h3>Likes and thanks</h3>
+<p>
+    <code>page/like/submit.php</code> handles <code>like</code>, <code>unlike</code>,
+    <code>thanks</code> and <code>unthanks</code> actions for <code>torrent</code>,
+    <code>forum</code>, <code>comment</code> and <code>user</code> targets. The route is
+    <code>/like/submit/{id}/{type}/{action}</code>. It requires login and only accepts
+    the allow-listed target types and actions; the helper builds the corresponding POST form.
+</p>
+<ul>
+    <li>Likes and thanks are separate reactions, so removing one does not imply removing the other.</li>
+    <li>Return destinations are selected by target type: torrent, forum post, comment or user profile.</li>
+    <li>The backing table is <code>likes</code>; the helper article documents the read/count/button API.</li>
+</ul>
+
 <h2>Dependencies</h2>
 <ul>
     <li><code>FriendsHelper</code>, <code>BookmarksHelper</code></li>
