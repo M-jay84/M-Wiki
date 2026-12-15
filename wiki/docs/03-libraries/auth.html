@@ -121,6 +121,23 @@ echo e($user->username);
     Individual pages must still enforce their own permission flags from the user object.
 </div>
 
+<h3>Permission-aware page guard</h3>
+<pre><code>use Backend\\Libs\\Auth;
+
+$user = Auth::user();
+if (!Auth::check()) {
+    redirect('authorise/login');
+}
+
+// Authentication is not authorisation: check the capability needed by this page.
+if (($user->view_torrents ?? 'no') !== 'yes') {
+    error('You do not have permission to view torrents');
+}
+
+if (($user->edit_users ?? 'no') === 'yes') {
+    // Render user-management controls.
+}</code></pre>
+<p>Check the exact permission flag required for an operation. <code>Auth::isStaff()</code> identifies staff groups but does not replace page-specific capability checks.</p>
 <h2>Related files</h2>
 
 <ul>
