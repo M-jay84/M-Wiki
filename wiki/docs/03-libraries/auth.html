@@ -122,7 +122,7 @@ echo e($user->username);
 </div>
 
 <h3>Permission-aware page guard</h3>
-<pre><code>use Backend\\Libs\\Auth;
+<pre><code>use Backend\Libs\Auth;
 
 $user = Auth::user();
 if (!Auth::check()) {
