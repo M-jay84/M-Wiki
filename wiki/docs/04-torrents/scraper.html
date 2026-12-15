@@ -114,7 +114,7 @@ $batch = Scraper::ScrapeAll(50);
 </div>
 
 <h3>Scrape one hash without updating a database row</h3>
-<pre><code>use Backend\\Libs\\Torrents\\Scraper;
+<pre><code>use Backend\Libs\Torrents\Scraper;
 
 $stats = Scraper::Scrape(
     $infoHashHex,       // 40-character hexadecimal hash
