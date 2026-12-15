@@ -81,6 +81,20 @@
     Guests on open sites get no invented passkey in the announce URL.
 </div>
 
+<h3>Top-N rankings</h3>
+<p>
+    The <code>page/topten/view.php</code> page provides an overview and individual rankings at
+    <code>/topten/view/{limit}/{type}</code>. Accepted limits are 10, 50, 100 and 200; other
+    values fall back to a safe default. Ranking types are <code>active</code>,
+    <code>snatch</code>, <code>country</code>, <code>uploaders</code>, <code>downloaders</code>,
+    <code>fastest</code>, <code>bestsharer</code> and <code>worstshare</code>.
+</p>
+<p>
+    The overview displays each ranking at 10 entries. Individual views allow the supported
+    limit choices. The query type is selected from a fixed allow-list before the ranking query
+    is built.
+</p>
+
 <h2>Dependencies</h2>
 <ul>
     <li><code>Auth</code>, <code>DB</code>, <code>TableHelper</code></li>
