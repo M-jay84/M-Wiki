@@ -1,465 +1,473 @@
 [
-    {
-        "section": "Getting Started",
-        "items": [
-            {
-                "title": "Introduction",
-                "file": "docs/00-start/introduction.html"
-            },
-            {
-                "title": "Installation and Requirements",
-                "file": "docs/00-start/installation.html"
-            },
-            {
-                "title": "Project Structure",
-                "file": "docs/00-start/project-structure.html"
-            },
-            {
-                "title": "Front Controller and Routing",
-                "file": "docs/00-start/front-controller-and-routing.html"
-            }
-        ]
-    },
-    {
-        "section": "Core Application",
-        "items": [
-            {
-                "title": "Request Lifecycle",
-                "file": "docs/01-core/request-lifecycle.html"
-            },
-            {
-                "title": "Front Controller",
-                "file": "docs/01-core/front-controller.html"
-            },
-            {
-                "title": "Application Bootstrap",
-                "file": "docs/01-core/bootstrap.html"
-            },
-            {
-                "title": "Application Paths",
-                "file": "docs/01-core/paths.html"
-            },
-            {
-                "title": "URL Rewriting and Routing",
-                "file": "docs/01-core/web-routing.html"
-            },
-            {
-                "title": "Default Settings Reference",
-                "file": "docs/01-core/settings-defaults.html"
-            },
-            {
-                "title": "Web Server Access Rules",
-                "file": "docs/01-core/web-server-access-rules.html"
-            },
-            {
-                "title": "Architecture Overview",
-                "file": "docs/01-core/architecture-overview.html"
-            }
-        ]
-    },
-    {
-        "section": "Global Functions",
-        "items": [
-            {
-                "title": "BBCode Functions",
-                "file": "docs/02-functions/bbcode-functions.html"
-            },
-            {
-                "title": "Language Functions",
-                "file": "docs/02-functions/language-functions.html"
-            },
-            {
-                "title": "Router Functions",
-                "file": "docs/02-functions/router-functions.html"
-            },
-            {
-                "title": "Error Functions",
-                "file": "docs/02-functions/error-functions.html"
-            },
-            {
-                "title": "Application Helper Functions",
-                "file": "docs/02-functions/helper-functions.html"
-            },
-            {
-                "title": "Tracker Functions",
-                "file": "docs/02-functions/tracker-functions.html"
-            }
-        ]
-    },
-    {
-        "section": "Core Libraries",
-        "items": [
-            {
-                "title": "Database Library",
-                "file": "docs/03-ibraries/db.html"
-            },
-            {
-                "title": "Authentication Library",
-                "file": "docs/03-ibraries/auth.html"
-            },
-            {
-                "title": "Cache Library",
-                "file": "docs/03-ibraries/cache.html"
-            },
-            {
-                "title": "IP Address Library",
-                "file": "docs/03-ibraries/ip.html"
-            },
-            {
-                "title": "Email Library",
-                "file": "docs/03-ibraries/ttmail.html"
-            }
-        ]
-    },
-    {
-        "section": "Torrent Libraries",
-        "items": [
-            {
-                "title": "Bencode Library",
-                "file": "docs/04-torrents/bencode.html"
-            },
-            {
-                "title": "External Tracker Scraper",
-                "file": "docs/04-torrents/scraper.html"
-            },
-            {
-                "title": "Torrent File Library",
-                "file": "docs/04-torrents/torrentfile.html"
-            }
-        ]
-    },
-    {
-        "section": "Tracker",
-        "items": [
-            {
-                "title": "Announce Endpoint",
-                "file": "docs/05-tracker/announce-endpoint.html"
-            },
-            {
-                "title": "Scrape Endpoint",
-                "file": "docs/05-tracker/scrape-endpoint.html"
-            }
-        ]
-    },
-    {
-        "section": "Configuration",
-        "items": [
-            {
-                "title": "Application Bootstrap and Paths",
-                "file": "docs/06-configuration/application-bootstrap.html"
-            },
-            {
-                "title": "Environment Configuration and Site Settings",
-                "file": "docs/06-configuration/site-settings.html"
-            },
-            {
-                "title": "Reference Settings",
-                "file": "docs/06-configuration/settings-reference.html"
-            }
-        ]
-    },
-    {
-        "section": "Helper Classes",
-        "items": [
-            {
-                "title": "Attachments Helper",
-                "file": "docs/07-helpers/attachments-helper.html"
-            },
-            {
-                "title": "Bans Helper",
-                "file": "docs/07-helpers/bans-helper.html"
-            },
-            {
-                "title": "Bookmarks Helper",
-                "file": "docs/07-helpers/bookmarks.html"
-            },
-            {
-                "title": "Cleanup Helper",
-                "file": "docs/07-helpers/cleanup-helper.html"
-            },
-            {
-                "title": "Forums Helper",
-                "file": "docs/07-helpers/forums-helper.html"
-            },
-            {
-                "title": "Friends Helper",
-                "file": "docs/07-helpers/friends.html"
-            },
-            {
-                "title": "Groups Helper",
-                "file": "docs/07-helpers/groups.html"
-            },
-            {
-                "title": "Logs Helper",
-                "file": "docs/07-helpers/logs.html"
-            },
-            {
-                "title": "Likes Helper",
-                "file": "docs/07-helpers/likes-helper.html"
-            },
-            {
-                "title": "Messages Helper",
-                "file": "docs/07-helpers/messages.html"
-            },
-            {
-                "title": "Peers Helper",
-                "file": "docs/07-helpers/peers-helper.html"
-            },
-            {
-                "title": "Ratings Helper",
-                "file": "docs/07-helpers/ratings-helper.html"
-            },
-            {
-                "title": "Snatched Helper",
-                "file": "docs/07-helpers/snatched-helper.html"
-            },
-            {
-                "title": "Table Helper",
-                "file": "docs/07-helpers/table-helper.html"
-            },
-            {
-                "title": "Tags Helper",
-                "file": "docs/07-helpers/tags-helper.html"
-            },
-            {
-                "title": "TMDB Helper",
-                "file": "docs/07-helpers/tmdb-helper.html"
-            }
-        ]
-    },
-    {
-        "section": "Pages",
-        "items": [
-            {
-                "title": "Page Folder Map",
-                "file": "docs/08-pages/page-folder-map.html"
-            },
-            {
-                "title": "Page Builder and Routing Patterns",
-                "file": "docs/08-pages/page-builder.html"
-            },
-            {
-                "title": "Home Page",
-                "file": "docs/08-pages/home.html"
-            },
-            {
-                "title": "Login and Registration",
-                "file": "docs/08-pages/authorise.html"
-            },
-            {
-                "title": "Password Recovery",
-                "file": "docs/08-pages/recover.html"
-            },
-            {
-                "title": "Confirm Registration",
-                "file": "docs/08-pages/confirmreg.html"
-            },
-            {
-                "title": "Admin Control Panel",
-                "file": "docs/08-pages/admin.html"
-            },
-            {
-                "title": "Admin Site Settings",
-                "file": "docs/08-pages/admin-settings.html"
-            },
-            {
-                "title": "Torrent Browse and Download",
-                "file": "docs/08-pages/torrents.html"
-            },
-            {
-                "title": "Torrent Detail",
-                "file": "docs/08-pages/torrent-detail.html"
-            },
-            {
-                "title": "Torrent Upload",
-                "file": "docs/08-pages/upload.html"
-            },
-            {
-                "title": "Snatches and Peers",
-                "file": "docs/08-pages/snatch-and-peers.html"
-            },
-            {
-                "title": "Forum Index, Search and Unread",
-                "file": "docs/08-pages/forum.html"
-            },
-            {
-                "title": "Topics, Posts and Attachments",
-                "file": "docs/08-pages/topic-and-post.html"
-            },
-            {
-                "title": "Forum Categories Admin",
-                "file": "docs/08-pages/forumcat.html"
-            },
-            {
-                "title": "User Profile and Account Changes",
-                "file": "docs/08-pages/profile.html"
-            },
-            {
-                "title": "Private Messages",
-                "file": "docs/08-pages/message.html"
-            },
-            {
-                "title": "Friends, Bookmarks and Shoutbox",
-                "file": "docs/08-pages/social.html"
-            },
-            {
-                "title": "Member List and User Search",
-                "file": "docs/08-pages/users.html"
-            },
-            {
-                "title": "News, Rules, FAQ and Contact",
-                "file": "docs/08-pages/site-content.html"
-            },
-            {
-                "title": "Groups and Permission Sets",
-                "file": "docs/08-pages/groups-and-permissions.html"
-            },
-            {
-                "title": "Bans, Warnings, Invites and Reports",
-                "file": "docs/08-pages/moderation.html"
-            },
-            {
-                "title": "Seedbonus Shop",
-                "file": "docs/08-pages/bonus.html"
-            },
-            {
-                "title": "Torrent Categories Admin",
-                "file": "docs/08-pages/categories.html"
-            },
-            {
-                "title": "Comments",
-                "file": "docs/08-pages/comments.html"
-            },
-            {
-                "title": "Clients and Cheat Detection",
-                "file": "docs/08-pages/clients-and-cheats.html"
-            },
-            {
-                "title": "Mass E-mail",
-                "file": "docs/08-pages/mass-email.html"
-            }
-        ]
-    },
-    {
-        "section": "Storage",
-        "items": [
-            {
-                "title": "Storage Directories",
-                "file": "docs/09-storage/storage-directories.html"
-            }
-        ]
-    },
-    {
-        "section": "Themes",
-        "items": [
-            {
-                "title": "Default Theme",
-                "file": "docs/10-theme/default-theme.html"
-            },
-            {
-                "title": "Default Stylesheet",
-                "file": "docs/10-theme/default-theme-stylesheet.html"
-            },
-            {
-                "title": "Default Blocks & JS",
-                "file": "docs/10-theme/theme-blocks-and-javascript.html"
-            }
-        ]
-    },
-    {
-        "section": "Language",
-        "items": [
-            {
-                "title": "Language and Translation System",
-                "file": "docs/11-language/language-system.html"
-            }
-        ]
-    },
-    {
-        "section": "Database",
-        "items": [
-            {
-                "title": "Core Database Tables",
-                "file": "docs/12-database/core-database-tables.html"
-            },
-            {
-                "title": "Forums, Messaging and Community Tables",
-                "file": "docs/12-database/forums-messaging-and-community.html"
-            },
-            {
-                "title": "Site Content, Requests and Moderation Tables",
-                "file": "docs/12-database/content-requests-and-moderation.html"
-            },
-            {
-                "title": "Supporting and Integration Tables",
-                "file": "docs/12-database/supporting-and-integration-tables.html"
-            }
-        ]
-    },
-    {
-        "section": "Integrations",
-        "items": [
-            {
-                "title": "Email System",
-                "file": "docs/13-mail/email-system.html"
-            }
-        ]
-    },
-    {
-        "section": "Guides",
-        "items": [
-            {
-                "title": "Security Checklist",
-                "file": "docs/14-guides/security-checklist.html"
-            },
-            {
-                "title": "Troubleshooting",
-                "file": "docs/14-guides/troubleshooting.html"
-            },
-            {
-                "title": "Local Development",
-                "file": "docs/14-guides/local-development.html"
-            },
-            {
-                "title": "Extending M-BiTsy",
-                "file": "docs/14-guides/extending-mbitsy.html"
-            },
-            {
-                "title": "Coding Conventions",
-                "file": "docs/14-guides/coding-conventions.html"
-            },
-            {
-                "title": "Permissions and Groups",
-                "file": "docs/14-guides/permissions-and-groups.html"
-            },
-            {
-                "title": "Passkey and Download",
-                "file": "docs/14-guides/passkey-and-download.html"
-            },
-            {
-                "title": "Ratio, HnR and Freeleech",
-                "file": "docs/14-guides/ratio-hnr-freeleech.html"
-            },
-            {
-                "title": "Cleanup and Tasks",
-                "file": "docs/14-guides/cleanup-and-tasks.html"
-            },
-            {
-                "title": "External vs Internal Torrents",
-                "file": "docs/14-guides/external-vs-internal-torrents.html"
-            },
-            {
-                "title": "Admin Map",
-                "file": "docs/14-guides/admin-map.html"
-            },
-            {
-                "title": "Upgrades and Migrations",
-                "file": "docs/14-guides/upgrades-and-migrations.html"
-            },
-            {
-                "title": "Glossary",
-                "file": "docs/14-guides/glossary.html"
-            }
-        ]
-    }
+  {
+    "section": "Getting Started",
+    "items": [
+      {
+        "title": "Introduction",
+        "file": "docs/00-start/introduction.html"
+      },
+      {
+        "title": "Installation and Requirements",
+        "file": "docs/00-start/installation.html"
+      },
+      {
+        "title": "Project Structure",
+        "file": "docs/00-start/project-structure.html"
+      },
+      {
+        "title": "Front Controller and Routing",
+        "file": "docs/00-start/front-controller-and-routing.html"
+      }
+    ]
+  },
+  {
+    "section": "Core Application",
+    "items": [
+      {
+        "title": "Request Lifecycle",
+        "file": "docs/01-core/request-lifecycle.html"
+      },
+      {
+        "title": "Front Controller",
+        "file": "docs/01-core/front-controller.html"
+      },
+      {
+        "title": "Application Bootstrap",
+        "file": "docs/01-core/bootstrap.html"
+      },
+      {
+        "title": "Application Paths",
+        "file": "docs/01-core/paths.html"
+      },
+      {
+        "title": "URL Rewriting and Routing",
+        "file": "docs/01-core/web-routing.html"
+      },
+      {
+        "title": "Default Settings Reference",
+        "file": "docs/01-core/settings-defaults.html"
+      },
+      {
+        "title": "Web Server Access Rules",
+        "file": "docs/01-core/web-server-access-rules.html"
+      },
+      {
+        "title": "Architecture Overview",
+        "file": "docs/01-core/architecture-overview.html"
+      }
+    ]
+  },
+  {
+    "section": "Global Functions",
+    "items": [
+      {
+        "title": "BBCode Functions",
+        "file": "docs/02-functions/bbcode-functions.html"
+      },
+      {
+        "title": "Language Functions",
+        "file": "docs/02-functions/language-functions.html"
+      },
+      {
+        "title": "Router Functions",
+        "file": "docs/02-functions/router-functions.html"
+      },
+      {
+        "title": "Error Functions",
+        "file": "docs/02-functions/error-functions.html"
+      },
+      {
+        "title": "Application Helper Functions",
+        "file": "docs/02-functions/helper-functions.html"
+      },
+      {
+        "title": "Tracker Functions",
+        "file": "docs/02-functions/tracker-functions.html"
+      }
+    ]
+  },
+  {
+    "section": "Core Libraries",
+    "items": [
+      {
+        "title": "Database Library",
+        "file": "docs/03-ibraries/db.html"
+      },
+      {
+        "title": "Authentication Library",
+        "file": "docs/03-ibraries/auth.html"
+      },
+      {
+        "title": "Cache Library",
+        "file": "docs/03-ibraries/cache.html"
+      },
+      {
+        "title": "IP Address Library",
+        "file": "docs/03-ibraries/ip.html"
+      },
+      {
+        "title": "Email Library",
+        "file": "docs/03-ibraries/ttmail.html"
+      }
+    ]
+  },
+  {
+    "section": "Torrent Libraries",
+    "items": [
+      {
+        "title": "Bencode Library",
+        "file": "docs/04-torrents/bencode.html"
+      },
+      {
+        "title": "External Tracker Scraper",
+        "file": "docs/04-torrents/scraper.html"
+      },
+      {
+        "title": "Torrent File Library",
+        "file": "docs/04-torrents/torrentfile.html"
+      }
+    ]
+  },
+  {
+    "section": "Tracker",
+    "items": [
+      {
+        "title": "Announce Endpoint",
+        "file": "docs/05-tracker/announce-endpoint.html"
+      },
+      {
+        "title": "Scrape Endpoint",
+        "file": "docs/05-tracker/scrape-endpoint.html"
+      }
+    ]
+  },
+  {
+    "section": "Configuration",
+    "items": [
+      {
+        "title": "Application Bootstrap and Paths",
+        "file": "docs/06-configuration/application-bootstrap.html"
+      },
+      {
+        "title": "Environment Configuration and Site Settings",
+        "file": "docs/06-configuration/site-settings.html"
+      },
+      {
+        "title": "Reference Settings",
+        "file": "docs/06-configuration/settings-reference.html"
+      }
+    ]
+  },
+  {
+    "section": "Helper Classes",
+    "items": [
+      {
+        "title": "Attachments Helper",
+        "file": "docs/07-helpers/attachments-helper.html"
+      },
+      {
+        "title": "Bans Helper",
+        "file": "docs/07-helpers/bans-helper.html"
+      },
+      {
+        "title": "Bookmarks Helper",
+        "file": "docs/07-helpers/bookmarks.html"
+      },
+      {
+        "title": "Cleanup Helper",
+        "file": "docs/07-helpers/cleanup-helper.html"
+      },
+      {
+        "title": "Forums Helper",
+        "file": "docs/07-helpers/forums-helper.html"
+      },
+      {
+        "title": "Friends Helper",
+        "file": "docs/07-helpers/friends.html"
+      },
+      {
+        "title": "Groups Helper",
+        "file": "docs/07-helpers/groups.html"
+      },
+      {
+        "title": "Logs Helper",
+        "file": "docs/07-helpers/logs.html"
+      },
+      {
+        "title": "Likes Helper",
+        "file": "docs/07-helpers/likes-helper.html"
+      },
+      {
+        "title": "Messages Helper",
+        "file": "docs/07-helpers/messages.html"
+      },
+      {
+        "title": "Peers Helper",
+        "file": "docs/07-helpers/peers-helper.html"
+      },
+      {
+        "title": "Ratings Helper",
+        "file": "docs/07-helpers/ratings-helper.html"
+      },
+      {
+        "title": "Snatched Helper",
+        "file": "docs/07-helpers/snatched-helper.html"
+      },
+      {
+        "title": "Table Helper",
+        "file": "docs/07-helpers/table-helper.html"
+      },
+      {
+        "title": "Tags Helper",
+        "file": "docs/07-helpers/tags-helper.html"
+      },
+      {
+        "title": "TMDB Helper",
+        "file": "docs/07-helpers/tmdb-helper.html"
+      }
+    ]
+  },
+  {
+    "section": "Pages",
+    "items": [
+      {
+        "title": "Page Folder Map",
+        "file": "docs/08-pages/page-folder-map.html"
+      },
+      {
+        "title": "Page Builder and Routing Patterns",
+        "file": "docs/08-pages/page-builder.html"
+      },
+      {
+        "title": "Home Page",
+        "file": "docs/08-pages/home.html"
+      },
+      {
+        "title": "Login and Registration",
+        "file": "docs/08-pages/authorise.html"
+      },
+      {
+        "title": "Password Recovery",
+        "file": "docs/08-pages/recover.html"
+      },
+      {
+        "title": "Confirm Registration",
+        "file": "docs/08-pages/confirmreg.html"
+      },
+      {
+        "title": "Admin Control Panel",
+        "file": "docs/08-pages/admin.html"
+      },
+      {
+        "title": "Admin Site Settings",
+        "file": "docs/08-pages/admin-settings.html"
+      },
+      {
+        "title": "Torrent Browse and Download",
+        "file": "docs/08-pages/torrents.html"
+      },
+      {
+        "title": "Torrent Detail",
+        "file": "docs/08-pages/torrent-detail.html"
+      },
+      {
+        "title": "Torrent Upload",
+        "file": "docs/08-pages/upload.html"
+      },
+      {
+        "title": "Snatches and Peers",
+        "file": "docs/08-pages/snatch-and-peers.html"
+      },
+      {
+        "title": "Torrent Requests",
+        "file": "docs/08-pages/requests.html"
+      },
+      {
+        "title": "RSS Feeds",
+        "file": "docs/08-pages/rss.html"
+      },
+      {
+        "title": "Forum Index, Search and Unread",
+        "file": "docs/08-pages/forum.html"
+      },
+      {
+        "title": "Topics, Posts and Attachments",
+        "file": "docs/08-pages/topic-and-post.html"
+      },
+      {
+        "title": "Forum Categories Admin",
+        "file": "docs/08-pages/forumcat.html"
+      },
+      {
+        "title": "User Profile and Account Changes",
+        "file": "docs/08-pages/profile.html"
+      },
+      {
+        "title": "Private Messages",
+        "file": "docs/08-pages/message.html"
+      },
+      {
+        "title": "Friends, Bookmarks and Shoutbox",
+        "file": "docs/08-pages/social.html"
+      },
+      {
+        "title": "Member List and User Search",
+        "file": "docs/08-pages/users.html"
+      },
+      {
+        "title": "News, Rules, FAQ and Contact",
+        "file": "docs/08-pages/site-content.html"
+      },
+      {
+        "title": "Groups and Permission Sets",
+        "file": "docs/08-pages/groups-and-permissions.html"
+      },
+      {
+        "title": "Bans, Warnings, Invites and Reports",
+        "file": "docs/08-pages/moderation.html"
+      },
+      {
+        "title": "Seedbonus Shop",
+        "file": "docs/08-pages/bonus.html"
+      },
+      {
+        "title": "Torrent Categories Admin",
+        "file": "docs/08-pages/categories.html"
+      },
+      {
+        "title": "Comments",
+        "file": "docs/08-pages/comments.html"
+      },
+      {
+        "title": "Clients and Cheat Detection",
+        "file": "docs/08-pages/clients-and-cheats.html"
+      },
+      {
+        "title": "Mass E-mail",
+        "file": "docs/08-pages/mass-email.html"
+      }
+    ]
+  },
+  {
+    "section": "Storage",
+    "items": [
+      {
+        "title": "Storage Directories",
+        "file": "docs/09-storage/storage-directories.html"
+      }
+    ]
+  },
+  {
+    "section": "Themes",
+    "items": [
+      {
+        "title": "Default Theme",
+        "file": "docs/10-theme/default-theme.html"
+      },
+      {
+        "title": "Default Stylesheet",
+        "file": "docs/10-theme/default-theme-stylesheet.html"
+      },
+      {
+        "title": "Default Blocks & JS",
+        "file": "docs/10-theme/theme-blocks-and-javascript.html"
+      }
+    ]
+  },
+  {
+    "section": "Language",
+    "items": [
+      {
+        "title": "Language and Translation System",
+        "file": "docs/11-language/language-system.html"
+      }
+    ]
+  },
+  {
+    "section": "Database",
+    "items": [
+      {
+        "title": "Core Database Tables",
+        "file": "docs/12-database/core-database-tables.html"
+      },
+      {
+        "title": "Forums, Messaging and Community Tables",
+        "file": "docs/12-database/forums-messaging-and-community.html"
+      },
+      {
+        "title": "Site Content, Requests and Moderation Tables",
+        "file": "docs/12-database/content-requests-and-moderation.html"
+      },
+      {
+        "title": "Supporting and Integration Tables",
+        "file": "docs/12-database/supporting-and-integration-tables.html"
+      }
+    ]
+  },
+  {
+    "section": "Integrations",
+    "items": [
+      {
+        "title": "Email System",
+        "file": "docs/13-mail/email-system.html"
+      }
+    ]
+  },
+  {
+    "section": "Guides",
+    "items": [
+      {
+        "title": "Security Checklist",
+        "file": "docs/14-guides/security-checklist.html"
+      },
+      {
+        "title": "Troubleshooting",
+        "file": "docs/14-guides/troubleshooting.html"
+      },
+      {
+        "title": "Local Development",
+        "file": "docs/14-guides/local-development.html"
+      },
+      {
+        "title": "Extending M-BiTsy",
+        "file": "docs/14-guides/extending-mbitsy.html"
+      },
+      {
+        "title": "Coding Conventions",
+        "file": "docs/14-guides/coding-conventions.html"
+      },
+      {
+        "title": "Permissions and Groups",
+        "file": "docs/14-guides/permissions-and-groups.html"
+      },
+      {
+        "title": "Passkey and Download",
+        "file": "docs/14-guides/passkey-and-download.html"
+      },
+      {
+        "title": "Ratio, HnR and Freeleech",
+        "file": "docs/14-guides/ratio-hnr-freeleech.html"
+      },
+      {
+        "title": "Cleanup and Tasks",
+        "file": "docs/14-guides/cleanup-and-tasks.html"
+      },
+      {
+        "title": "External vs Internal Torrents",
+        "file": "docs/14-guides/external-vs-internal-torrents.html"
+      },
+      {
+        "title": "Admin Map",
+        "file": "docs/14-guides/admin-map.html"
+      },
+      {
+        "title": "Upgrades and Migrations",
+        "file": "docs/14-guides/upgrades-and-migrations.html"
+      },
+      {
+        "title": "Glossary",
+        "file": "docs/14-guides/glossary.html"
+      }
+    ]
+  }
 ]
