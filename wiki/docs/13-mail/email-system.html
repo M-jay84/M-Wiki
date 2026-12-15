@@ -1,47 +1,128 @@
 <div class="eyebrow">INTEGRATIONS</div>
 <h1>Email System</h1>
 <p class="lead">
-    Outbound mail via <code>TTMail</code>: native PHP <code>mail()</code> or PHPMailer SMTP,
-    with templates under <code>page/email/text/</code>.
+    Outbound email is handled by <code>Backend\\Libs\\TTMail</code>. The default transport
+    is PHP <code>mail()</code>; PHPMailer is used for SMTP and the other configured aliases.
+    Message templates are plain-text files under <code>page/email/text/</code>.
 </p>
+
 <h2>Purpose</h2>
 <p>
-    Deliver registration, recovery, contact, PM notification, and system emails using site settings.
+    Provide a shared mail service for registration, account recovery, email changes, invites,
+    private-message notifications and staff contact messages. Callers supply the recipient,
+    subject and message or select a named template.
 </p>
+
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/TTMail.php
 M-BiTsy/Backend/Libs/PHPMailer/
-M-BiTsy/page/email/text/   (templates; page docs later)</code></pre>
+M-BiTsy/page/email/text/
+M-BiTsy/page/email/submit.php
+M-BiTsy/page/email/view.php</code></pre>
+
 <h2>GitHub source</h2>
 <ul>
-<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/TTMail.php" target="_blank" rel="noopener">TTMail.php</a></li>
-<li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/Backend/Libs/PHPMailer" target="_blank" rel="noopener">PHPMailer/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/TTMail.php" target="_blank" rel="noopener">TTMail.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/Backend/Libs/PHPMailer" target="_blank" rel="noopener">Bundled PHPMailer library</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/email/text" target="_blank" rel="noopener">Email templates</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/email/submit.php" target="_blank" rel="noopener">Contact form handler</a> · <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/email/view.php" target="_blank" rel="noopener">Contact form view</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php" target="_blank" rel="noopener">Default mail settings</a></li>
 </ul>
+
 <h2>How it works</h2>
-<ul>
-<li><code>mail_type</code>: <code>php</code> (default) or <code>smtp</code>/<code>phpmailer</code>/<code>pear</code> → PHPMailer SMTP.</li>
-<li>SMTP host/port/auth/ssl from settings; port 465 uses SMTPS when SSL enabled.</li>
-<li><code>send()</code> validates addresses, strips header injection characters, detects HTML bodies.</li>
-<li><code>template()</code> / <code>sendTemplate()</code> load <code>%token%</code> templates; optional HTML style wrapper.</li>
-<li><code>MessagesHelper::newinsert</code> may email when user <code>notifs</code> contains <code>[pm]</code>.</li>
-</ul>
-<div class="callout">
-    <strong>Acceptance ≠ delivery:</strong> a true return means the transport accepted the message.
-    Configure SPF/DKIM and a real <code>SITEEMAIL</code> for production.
-</div>
+
+<h3>Transport selection</h3>
+<p>
+    <code>TTMail</code> reads the mail settings from <code>CONFIG</code>. The default
+    <code>mail_type = php</code> uses PHP's native mail transport. The values
+    <code>smtp</code>, <code>phpmailer</code> and <code>pear</code> select the bundled
+    PHPMailer SMTP implementation. SMTP host, port, encryption, authentication and credentials
+    come from the <code>mail_smtp_*</code> settings.
+</p>
+<p>
+    When SMTP encryption is enabled, port 465 uses implicit SMTPS; other configured ports use
+    STARTTLS. The sender address comes from <code>SITEEMAIL</code>, with the site name used
+    where configured. A successful return means the selected transport accepted the message;
+    it does not prove that the recipient's mail server delivered it to an inbox.
+</p>
+
+<h3>Template rendering</h3>
+<p>
+    <code>TTMail::template(string $name, array $vars = [])</code> searches for the exact
+    template name, then <code>.txt</code>, then <code>.php</code> under
+    <code>page/email/text/</code>. The name is reduced with <code>basename()</code> to prevent
+    path traversal. The built-in <code>%sitename%</code> and <code>%siteurl%</code> tokens are
+    merged with caller values; caller values take precedence. Missing or empty templates render
+    as an empty string.
+</p>
+<p>
+    <code>TTMail::style(string $plain)</code> HTML-escapes plain text and wraps it in the
+    standard HTML email layout. <code>sendTemplate()</code> renders a template, optionally
+    applies that wrapper, then calls <code>send()</code>.
+</p>
+
+<h3>Templates currently in the repository</h3>
+<table>
+    <thead><tr><th>Template</th><th>Purpose indicated by filename</th></tr></thead>
+    <tbody>
+        <tr><td><code>changeemail.txt</code></td><td>Email address change</td></tr>
+        <tr><td><code>inactive.txt</code></td><td>Inactive account message</td></tr>
+        <tr><td><code>invite.txt</code></td><td>Invitation</td></tr>
+        <tr><td><code>pm_notify.txt</code></td><td>Private-message notification</td></tr>
+        <tr><td><code>recover.txt</code></td><td>Password recovery</td></tr>
+        <tr><td><code>signup_confirm.txt</code></td><td>Registration confirmation</td></tr>
+        <tr><td><code>signup_wait.txt</code></td><td>Pending registration / approval</td></tr>
+    </tbody>
+</table>
+
 <h2>Dependencies</h2>
 <ul>
-<li><code>CONFIG</code> mail keys, <code>SITEEMAIL</code>, <code>SITENAME</code></li>
-<li>Local MTA or reachable SMTP server</li>
+    <li><code>CONFIG</code> values: <code>mail_type</code>, <code>mail_smtp_host</code>, <code>mail_smtp_port</code>, <code>mail_smtp_ssl</code>, <code>mail_smtp_auth</code>, <code>mail_smtp_user</code> and <code>mail_smtp_pass</code>.</li>
+    <li><code>SITEEMAIL</code>, <code>SITENAME</code> and <code>URLROOT</code> supply sender and template defaults.</li>
+    <li>Native PHP mail requires a working local mail transport; SMTP requires a reachable SMTP server and correct credentials.</li>
+    <li>Website use relies on the normal bootstrap defining <code>BASEROOT</code>, <code>CONFIG</code> and translation helpers.</li>
 </ul>
+
 <h2>Database interaction</h2>
-<p>None in TTMail; callers supply addresses. User email/notifs read by message helpers.</p>
+<p>
+    <code>TTMail</code> itself does not query the database. Callers retrieve recipient addresses
+    and notification preferences. For example, the message helper may send a notification when
+    a user's <code>notifs</code> preference includes <code>[pm]</code>. The contact form's
+    handler is a separate page-level caller.
+</p>
+
 <h2>Examples of use</h2>
-<pre><code>$mail = new \Backend\Libs\TTMail();
-$mail-&gt;sendTemplate($email, $subject, 'welcome', ['username' =&gt; $name]);</code></pre>
+<pre><code>$mail = new \\Backend\\Libs\\TTMail();
+
+$sent = $mail->send(
+    $email,
+    'A message from M-BiTsy',
+    $message
+);
+
+if (!$sent) {
+    $error = $mail->getError();
+}
+
+// Render a named template and send it.
+// The optional final argument controls the HTML wrapper.
+$sent = $mail->sendTemplate(
+    $email,
+    'Welcome to M-BiTsy',
+    'signup_confirm',
+    ['username' => $username],
+    true
+);</code></pre>
+<p>
+    <code>sendTemplate()</code> returns <code>bool</code>. If it returns
+    <code>false</code>, inspect <code>getError()</code>. It also returns false when the
+    requested template is missing or empty.
+</p>
+
 <h2>Related files</h2>
 <ul>
-<li><code>docs/03-libraries/ttmail.html</code></li>
-<li><code>docs/06-configuration/settings-reference.html</code></li>
-<li><code>docs/07-helpers/messages.html</code></li>
+    <li><code>docs/03-ibraries/ttmail.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+    <li><code>docs/07-helpers/messages.html</code></li>
+    <li><code>docs/08-pages/site-content.html</code> — contact page flow</li>
 </ul>
