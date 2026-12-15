@@ -62,6 +62,22 @@
     <li><code>delete.php</code> removes DB row and related files when authorized; staff may force-delete.</li>
 </ul>
 
+<h3>Ratings</h3>
+<p>
+    <code>page/rating/add.php</code> accepts a POST to
+    <code>/rating/add/{torrentId}</code>. The member must be logged in, the request must pass
+    CSRF verification, and the rating must be an integer from 1 to 5. A member cannot rate the
+    same torrent twice. The handler inserts the individual rating and updates the torrent's
+    aggregate rating values.
+</p>
+<h3>Tags</h3>
+<p>
+    <code>TagsHelper</code> displays the tags attached to the torrent and renders the tag picker
+    in the edit form. The staff tag catalogue is managed under <code>page/tag/</code>; members
+    can browse matching torrents through <code>/tag/index/{name}</code>. The helper limits
+    saved torrent tags to five unique positive IDs.
+</p>
+
 <h2>Dependencies</h2>
 <ul>
     <li>Helpers: Bookmarks, Likes, Ratings, Tags, Tmdb</li>
