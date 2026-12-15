@@ -1,0 +1,92 @@
+<div class="eyebrow">MODS</div>
+<h1>Mod System Overview</h1>
+<p class="lead">
+    The Mods area is the planned extension boundary for adding features without editing the
+    M-BiTsy core. This guide defines where mod classes, functions and routed pages belong.
+</p>
+
+<h2>Status: architecture specification</h2>
+<p>
+    The directory and code examples in this section describe the agreed structure for future
+    mods. They are not a claim that a mod loader, mod registry, enable/disable screen or
+    <code>Backend/Libs/Mods/</code> directory already exists in the current application.
+    The current main branch has a class autoloader and a file-based page router, but no Mods
+    directory or mod loader yet.
+</p>
+
+<h2>The rule: keep each responsibility in its own place</h2>
+<table>
+    <thead><tr><th>What you are adding</th><th>Where it belongs</th><th>What it should contain</th></tr></thead>
+    <tbody>
+        <tr><td>Classes</td><td><code>Backend/Libs/Mods/ModName/</code></td><td>Business logic, services and reusable objects.</td></tr>
+        <tr><td>Standalone functions</td><td><code>Backend/Libs/Mods/ModName/Functions.php</code></td><td>Namespaced procedural helpers that genuinely need to be functions.</td></tr>
+        <tr><td>Browser pages / route handlers</td><td><code>page/mod-slug/</code></td><td>Request handling, permission checks, input validation and calling the mod API.</td></tr>
+        <tr><td>Theme-facing templates and assets</td><td>The active theme or a future documented mod asset mechanism</td><td>Presentation only. Do not put PHP business logic in theme files.</td></tr>
+        <tr><td>Persistent uploads and generated data</td><td>An appropriate protected <code>storage/</code> location</td><td>Runtime data, never executable PHP source.</td></tr>
+    </tbody>
+</table>
+
+<h2>Namespace convention</h2>
+<p>
+    Mod classes use the shared namespace prefix
+    <code>Backend\\Libs\\Mods</code>, followed by the mod name. For example, the Donation
+    mod uses <code>Backend\\Libs\\Mods\\Donation</code>. Keep the namespace, directory
+    names and class filenames aligned, including letter case.
+</p>
+<pre><code>namespace Backend\\Libs\\Mods\\Donation;
+
+final class Donation
+{
+    public static function enabled(): bool
+    {
+        return true;
+    }
+}</code></pre>
+
+<h2>Example mod layout</h2>
+<pre><code>M-BiTsy/
+├── Backend/
+│   └── Libs/
+│       └── Mods/
+│           ├── Donation/
+│           │   ├── Donation.php
+│           │   ├── Functions.php
+│           │   └── Helpers/
+│           │       └── RewardCalculator.php
+│           └── Arcade/
+│               ├── Arcade.php
+│               └── Functions.php
+└── page/
+    ├── donation/
+    │   ├── view.php
+    │   └── submit.php
+    └── arcade/
+        └── view.php</code></pre>
+
+<h2>How a request should flow</h2>
+<ol>
+    <li>The front controller starts the normal application bootstrap.</li>
+    <li>The router resolves a URL such as <code>/donation/view</code> to <code>page/donation/view.php</code>.</li>
+    <li>The page checks the visitor's access and validates any request data.</li>
+    <li>The page calls a class or function from the Donation mod.</li>
+    <li>The mod performs its business operation using supported core services.</li>
+    <li>The page returns or renders the response using the site's normal presentation conventions.</li>
+</ol>
+
+<h2>Important boundaries</h2>
+<ul>
+    <li>Do not edit core classes to add mod-specific behaviour when the feature can live in a mod.</li>
+    <li>Do not put business rules, database workflows or payment logic in <code>page/</code> files.</li>
+    <li>Do not put routed page files inside <code>Backend/Libs/Mods/</code>.</li>
+    <li>Do not assume that adding a PHP file automatically enables a mod. Class autoloading and function-file loading are separate mechanisms.</li>
+    <li>Do not let a mod overwrite core files or another mod's files.</li>
+</ul>
+
+<h2>Related guides</h2>
+<ul>
+    <li><code>docs/15-mods/directory-structure.html</code> — exact folder and filename rules.</li>
+    <li><code>docs/15-mods/classes.html</code> — class namespaces and autoloading.</li>
+    <li><code>docs/15-mods/functions.html</code> — namespaced functions and explicit loading.</li>
+    <li><code>docs/15-mods/pages-and-routing.html</code> — routed page handlers.</li>
+    <li><code>docs/15-mods/security-and-maintenance.html</code> — security and update compatibility.</li>
+</ul>
