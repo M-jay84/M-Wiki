@@ -110,6 +110,29 @@ if ($data === false) {
     Site settings use a separate PHP cache file via <code>DB::loadSettings()</code>, not this class.
 </div>
 
+<h3>Practical read-through cache</h3>
+<pre><code>use Backend\\Libs\\Cache;
+use Backend\\Libs\\DB;
+
+$cache = new Cache();
+$key = 'torrent.latest.visible';
+$rows = $cache->get($key);
+
+if ($rows === false) {
+    $rows = DB::run(
+        "SELECT id, name, seeders, leechers
+         FROM torrents
+         WHERE visible = 'yes' AND banned = 'no'
+         ORDER BY added DESC
+         LIMIT 10"
+    )->fetchAll();
+
+    $cache->set($key, $rows, 900); // 15 minutes
+}
+
+// Invalidate after an upload or moderation change.
+$cache->delete($key);</code></pre>
+<p>Test misses with <code>=== false</code>: an empty array is a valid cached result. TTL is supplied to <code>set()</code>; the legacy second argument to <code>get()</code> is ignored.</p>
 <h2>Related files</h2>
 
 <ul>
