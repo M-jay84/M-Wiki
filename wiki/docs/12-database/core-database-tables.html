@@ -9,7 +9,7 @@
 <p>MySQL/MariaDB schema used by M-BiTsy (no ORM).</p>
 <h2>GitHub source</h2>
 <ul>
-<li><a href="https://github.com/M-jay84/M-BiTsy" target="_blank" rel="noopener">M-BiTsy repository</a> (schema/SQL assets if shipped with releases)</li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/Full%20Database.sql" target="_blank" rel="noopener">Full Database.sql</a> — committed MySQL/MariaDB schema and initial data</li>
 <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php" target="_blank" rel="noopener">DB.php</a></li>
 </ul>
 <h2>How it works</h2>
@@ -24,6 +24,7 @@
 <tr><td><code>peers</code></td><td>Live swarm rows maintained by announce + cleanup.</td></tr>
 <tr><td><code>snatched</code></td><td>Per-user per-torrent progress, seed time, HnR flags.</td></tr>
 <tr><td><code>categories</code></td><td>Torrent categories / icons.</td></tr>
+<tr><td><code>bonus</code></td><td>Seedbonus shop catalogue: item title, point cost, value and item type.</td></tr>
 <tr><td><code>guests</code></td><td>Guest presence for online counts.</td></tr>
 <tr><td><code>tasks</code></td><td>Cleanup/bonus tick timestamps.</td></tr>
 <tr><td><code>clients</code></td><td>Banned client agent identifiers.</td></tr>
