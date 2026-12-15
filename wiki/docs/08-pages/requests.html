@@ -1,0 +1,114 @@
+<div class="eyebrow">PAGES</div>
+<h1>Torrent Requests</h1>
+<p class="lead">
+    Member request board for suggesting torrents, voting for requests, editing entries,
+    marking requests as filled and notifying the original requester.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Let members request content that is not yet available on the tracker. Other members can
+    support a request, and a member or staff user can mark it as filled when a valid download
+    URL is available.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/request/
+  view.php
+  confirmreq.php
+  addvote.php
+  edit.php
+  delete.php
+  reqfilled.php
+  reqreset.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/request" target="_blank" rel="noopener">Request page handlers</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/request/view.php" target="_blank" rel="noopener">Request list and forms</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/request/confirmreq.php" target="_blank" rel="noopener">Create request handler</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/request/addvote.php" target="_blank" rel="noopener">Vote handler</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/request/reqfilled.php" target="_blank" rel="noopener">Mark filled handler</a></li>
+</ul>
+
+<h2>How it works</h2>
+<h3>Availability and access</h3>
+<ul>
+    <li>The feature is disabled when <code>CONFIG['REQUESTSON']</code> is empty.</li>
+    <li>Viewing and creating requests requires a logged-in user with <code>view_torrents</code>.</li>
+    <li>The list can be filtered to one requester's user ID and is paginated at 30 rows.</li>
+    <li>The list joins categories and users and displays request details, votes and filled status.</li>
+</ul>
+
+<h3>Routes and actions</h3>
+<table>
+    <thead><tr><th>Route</th><th>Method / purpose</th><th>Access rule</th></tr></thead>
+    <tbody>
+        <tr><td><code>/request/view/{userId?}</code></td><td>Display request list, details and forms</td><td>Login, feature enabled, <code>view_torrents</code></td></tr>
+        <tr><td><code>/request/confirmreq</code></td><td>POST a new request</td><td>Login, CSRF, feature enabled, <code>view_torrents</code></td></tr>
+        <tr><td><code>/request/addvote/{requestId}</code></td><td>Add the current user's vote</td><td>Login, feature enabled, <code>view_torrents</code>; duplicate votes are rejected</td></tr>
+        <tr><td><code>/request/edit</code></td><td>POST an edit to an existing request</td><td>Owner or staff</td></tr>
+        <tr><td><code>/request/delete</code></td><td>POST selected request IDs for deletion</td><td>Staff may delete any; members may delete their own</td></tr>
+        <tr><td><code>/request/reqfilled/{requestId}</code></td><td>Set the filled URL and notify the requester</td><td>Requires a valid URL and an unfilled request</td></tr>
+        <tr><td><code>/request/reqreset/{requestId}</code></td><td>Clear filled status</td><td>Staff, original requester or recorded filler</td></tr>
+    </tbody>
+</table>
+
+<h3>Creating and voting</h3>
+<p>
+    The create handler validates the title and category, requires a CSRF-protected POST, and
+    limits non-staff members to one new request in a rolling 24-hour period. The creator is
+    automatically added to <code>addedrequests</code> as the first voter, so the initial
+    <code>hits</code> count starts at one. Voting checks that the request exists and that the
+    current user has not already voted.
+</p>
+
+<h3>Filling a request</h3>
+<p>
+    The filled handler validates the supplied URL with <code>FILTER_VALIDATE_URL</code>,
+    checks that the request exists and is not already filled, records the filled URL and
+    filler, and sends a private message to the requester through <code>MessagesHelper</code>.
+    The reset handler clears <code>filled</code>, <code>filledby</code> and <code>done</code>.
+</p>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code> for login, staff and ownership checks.</li>
+    <li><code>DB</code> for request, category, voter and user records.</li>
+    <li><code>MessagesHelper</code> for the filled-request notification.</li>
+    <li><code>LogsHelper</code> for recording request creation.</li>
+    <li><code>CONFIG['REQUESTSON']</code> controls whether the feature is available.</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>requests</code> stores the request owner, title, description, category, creation time, vote count and filled information.</li>
+    <li><code>addedrequests</code> records the request/user vote pair. Rows are removed when the parent request is deleted.</li>
+    <li><code>categories</code> supplies the category selector and displayed category name.</li>
+    <li><code>users</code> supplies requester and voter names and profile statistics.</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>// Open the request board.
+url('request/view');
+
+// View requests created by one member.
+url('request/view/' . $userId);
+
+// Vote for a request.
+url('request/addvote/' . $requestId);
+
+// After a valid source URL is available, mark it filled.
+url('request/reqfilled/' . $requestId);</code></pre>
+<p>
+    The create, edit, delete and fill actions are form submissions; use the forms in
+    <code>request/view.php</code> as the reference for their required POST fields and CSRF token.
+</p>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/torrents.html</code></li>
+    <li><code>docs/08-pages/moderation.html</code> — reports can reference request content</li>
+    <li><code>docs/07-helpers/messages.html</code></li>
+    <li><code>docs/12-database/content-requests-and-moderation.html</code></li>
+</ul>
