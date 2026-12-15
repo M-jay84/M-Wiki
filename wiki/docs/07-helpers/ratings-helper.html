@@ -24,5 +24,16 @@
 <h2>Examples of use</h2>
 <pre><code>echo RatingsHelper::overall($tid);
 echo RatingsHelper::rate($tid);</code></pre>
+<h3>Display rating output</h3>
+<pre><code>// Standard aggregate display and current-user rating control.
+echo RatingsHelper::overall($torrentId);
+echo RatingsHelper::rate($torrentId);
+
+// Retrieve values for a custom display.
+$rating = RatingsHelper::get($torrentId);
+$average = $rating['average'] ?? 0;
+$count = $rating['count'] ?? 0;
+$userRating = $rating['user_rating'] ?? 0;</code></pre>
+<p>Handle a missing rating as an empty state; the helper's standard aggregate display already provides the site's normal presentation.</p>
 <h2>Related files</h2>
 <ul><li><code>docs/07-helpers/table-helper.html</code></li></ul>
