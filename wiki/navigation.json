@@ -112,6 +112,35 @@
     ]
   },
   {
+    "section": "Mods",
+    "items": [
+      {
+        "title": "Mod System Overview",
+        "file": "docs/15-mods/mod-system-overview.html"
+      },
+      {
+        "title": "Mod Directory Structure",
+        "file": "docs/15-mods/directory-structure.html"
+      },
+      {
+        "title": "Mod Classes and Autoloading",
+        "file": "docs/15-mods/classes.html"
+      },
+      {
+        "title": "Mod Functions",
+        "file": "docs/15-mods/functions.html"
+      },
+      {
+        "title": "Mod Pages and Routing",
+        "file": "docs/15-mods/pages-and-routing.html"
+      },
+      {
+        "title": "Mod Security and Update Compatibility",
+        "file": "docs/15-mods/security-and-maintenance.html"
+      }
+    ]
+  },
+  {
     "section": "Torrent Libraries",
     "items": [
       {
