@@ -12,7 +12,7 @@
 <pre><code>Backend/Libs/Mods/Donation/Functions.php</code></pre>
 <p>
     Declare them in the mod namespace, for example
-    <code>Backend\\Libs\\Mods\\Donation</code>. This avoids adding mod-specific names to
+    <code>Backend\Libs\Mods\Donation</code>. This avoids adding mod-specific names to
     the global namespace or to the core <code>Backend/functions/</code> directory.
 </p>
 
@@ -21,7 +21,7 @@
 
 declare(strict_types=1);
 
-namespace Backend\\Libs\\Mods\\Donation;
+namespace Backend\Libs\Mods\Donation;
 
 defined('RUNAPP') or exit('No direct access');
 
@@ -41,10 +41,10 @@ function donation_format_amount(int $amount): string
     or import it with <code>use function</code>.
 </p>
 <pre><code>// Fully qualified call
-$enabled = \\Backend\\Libs\\Mods\\Donation\\donation_is_enabled();
+$enabled = \Backend\Libs\Mods\Donation\donation_is_enabled();
 
 // Or import the function near the top of the file:
-use function Backend\\Libs\\Mods\\Donation\\donation_is_enabled;
+use function Backend\Libs\Mods\Donation\donation_is_enabled;
 
 $enabled = donation_is_enabled();</code></pre>
 
