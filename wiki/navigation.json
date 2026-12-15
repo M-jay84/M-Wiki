@@ -91,23 +91,23 @@
     "items": [
       {
         "title": "Database Library",
-        "file": "docs/03-ibraries/db.html"
+        "file": "docs/03-libraries/db.html"
       },
       {
         "title": "Authentication Library",
-        "file": "docs/03-ibraries/auth.html"
+        "file": "docs/03-libraries/auth.html"
       },
       {
         "title": "Cache Library",
-        "file": "docs/03-ibraries/cache.html"
+        "file": "docs/03-libraries/cache.html"
       },
       {
         "title": "IP Address Library",
-        "file": "docs/03-ibraries/ip.html"
+        "file": "docs/03-libraries/ip.html"
       },
       {
         "title": "Email Library",
-        "file": "docs/03-ibraries/ttmail.html"
+        "file": "docs/03-libraries/ttmail.html"
       }
     ]
   },
@@ -401,6 +401,10 @@
       {
         "title": "Supporting and Integration Tables",
         "file": "docs/12-database/supporting-and-integration-tables.html"
+      },
+      {
+        "title": "Database Relationships and Data Flows",
+        "file": "docs/12-database/database-relationships.html"
       }
     ]
   },
