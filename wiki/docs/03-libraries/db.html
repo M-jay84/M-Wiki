@@ -128,6 +128,32 @@ define('CONFIG', $config);
     throw into page code.
 </div>
 
+<h3>Practical query and insert</h3>
+<pre><code>use Backend\\Libs\\DB;
+
+// Bind values rather than concatenating them into SQL.
+$user = DB::run(
+    'SELECT id, username FROM users WHERE id = ? LIMIT 1',
+    [$userId]
+)->fetch();
+
+// Insert, then obtain the generated id.
+DB::run(
+    'INSERT INTO log (added, txt) VALUES (UTC_TIMESTAMP(), ?)',
+    ['A sample activity entry']
+);
+$logId = (int) DB::lastInsertId();</code></pre>
+<h3>Transaction example</h3>
+<pre><code>DB::beginTransaction();
+try {
+    DB::run('UPDATE users SET seedbonus = seedbonus + ? WHERE id = ?', [$points, $userId]);
+    DB::run('INSERT INTO log (added, txt) VALUES (UTC_TIMESTAMP(), ?)', ['Seedbonus adjustment']);
+    DB::commit();
+} catch (\\Throwable $e) {
+    DB::rollBack();
+    throw $e;
+}</code></pre>
+<p>Use a transaction when one logical action changes multiple rows. Keep SQL identifiers fixed in code and bind values through placeholders.</p>
 <h2>Related files</h2>
 
 <ul>
