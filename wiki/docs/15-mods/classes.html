@@ -7,10 +7,10 @@
 
 <h2>Class location and namespace</h2>
 <p>
-    The current bootstrap registers an autoloader for the <code>Backend\\</code> namespace.
+    The current bootstrap registers an autoloader for the <code>Backend\</code> namespace.
     It converts the namespace separators to directory separators and appends
     <code>.php</code> to the resulting path beneath the application root. Therefore a class
-    named <code>Backend\\Libs\\Mods\\Donation\\Donation</code> maps to:
+    named <code>Backend\Libs\Mods\Donation\Donation</code> maps to:
 </p>
 <pre><code>Backend/Libs/Mods/Donation/Donation.php</code></pre>
 <p>
@@ -24,7 +24,7 @@
 
 declare(strict_types=1);
 
-namespace Backend\\Libs\\Mods\\Donation;
+namespace Backend\Libs\Mods\Donation;
 
 defined('RUNAPP') or exit('No direct access');
 
@@ -47,10 +47,10 @@ final class Donation
     by its fully qualified name. PHP loads the class file when it is first needed.
 </p>
 <pre><code>// Fully qualified call
-$enabled = \\Backend\\Libs\\Mods\\Donation\\Donation::isEnabled();
+$enabled = \Backend\Libs\Mods\Donation\Donation::isEnabled();
 
 // Or import the class at the top of a PHP file:
-use Backend\\Libs\\Mods\\Donation\\Donation;
+use Backend\Libs\Mods\Donation\Donation;
 
 $enabled = Donation::isEnabled();</code></pre>
 
@@ -61,10 +61,10 @@ $enabled = Donation::isEnabled();</code></pre>
 </p>
 <pre><code>Backend/Libs/Mods/Donation/Helpers/RewardCalculator.php
 
-namespace Backend\\Libs\\Mods\\Donation\\Helpers;</code></pre>
+namespace Backend\Libs\Mods\Donation\Helpers;</code></pre>
 <p>
     Its class name would be
-    <code>Backend\\Libs\\Mods\\Donation\\Helpers\\RewardCalculator</code> and the
+    <code>Backend\Libs\Mods\Donation\Helpers\RewardCalculator</code> and the
     existing autoloader resolves it to the matching path.
 </p>
 
@@ -72,7 +72,7 @@ namespace Backend\\Libs\\Mods\\Donation\\Helpers;</code></pre>
 <ul>
     <li>Use <code>declare(strict_types=1);</code> and the <code>RUNAPP</code> guard, consistent with the application libraries.</li>
     <li>Keep database queries and business rules in the class or a focused repository/service class, not in page handlers.</li>
-    <li>Use the existing core services where appropriate, such as <code>Backend\\Libs\\DB</code>, rather than creating duplicate core infrastructure.</li>
+    <li>Use the existing core services where appropriate, such as <code>Backend\Libs\DB</code>, rather than creating duplicate core infrastructure.</li>
     <li>Keep public methods small and give them explicit parameter and return types.</li>
     <li>Do not create a class file with a namespace that does not match its directory.</li>
 </ul>
