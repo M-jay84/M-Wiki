@@ -1,0 +1,95 @@
+<div class="eyebrow">DATABASE</div>
+<h1>Database Relationships and Data Flows</h1>
+<p class="lead">A practical map of the 42 tables in the committed schema, the key columns used to join them, and the main data flows through M-BiTsy.</p>
+<h2>Purpose</h2>
+<p>Use this page when tracing a feature across tables, writing a query, or planning a schema change. It describes the current <code>Full Database.sql</code> schema.</p>
+<h2>Location</h2>
+<p>Schema: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/Full%20Database.sql" target="_blank" rel="noopener">Full Database.sql</a>. Database access: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php" target="_blank" rel="noopener">Backend/Libs/DB.php</a>.</p>
+<h2>How it works</h2>
+<div class="callout"><strong>Schema note:</strong> the committed SQL does not declare foreign-key constraints. The links below are logical application relationships through matching IDs. Deleting a parent row does not automatically guarantee related rows are removed by the database.</div>
+<h3>Accounts, groups and permissions</h3>
+<table><thead><tr><th>From</th><th>Join to</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>users.class</code></td><td><code>groups.group_id</code></td><td>Member's group/rank.</td></tr>
+<tr><td><code>groups.permission_id</code></td><td><code>permissions.permission_id</code></td><td>Capability set applied to the group.</td></tr>
+<tr><td><code>users.country</code></td><td><code>countries.id</code></td><td>Country and flag lookup.</td></tr>
+<tr><td><code>warnings.userid</code>, <code>warnings.warnedby</code></td><td><code>users.id</code></td><td>Member receiving a warning and issuer.</td></tr>
+</tbody></table>
+<h3>Torrents and tracker activity</h3>
+<table><thead><tr><th>From</th><th>Join to</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>torrents.owner</code></td><td><code>users.id</code></td><td>Uploader/owner.</td></tr>
+<tr><td><code>torrents.category</code></td><td><code>categories.id</code></td><td>Browse category.</td></tr>
+<tr><td><code>torrents.torrentlang</code></td><td><code>torrentlang.id</code></td><td>Language metadata.</td></tr>
+<tr><td><code>peers.torrent</code></td><td><code>torrents.id</code></td><td>Live peer belongs to a torrent.</td></tr>
+<tr><td><code>peers.userid</code></td><td><code>users.id</code></td><td>Peer belongs to a member.</td></tr>
+<tr><td><code>snatched.tid</code></td><td><code>torrents.id</code></td><td>Download/seed history for a torrent.</td></tr>
+<tr><td><code>snatched.uid</code></td><td><code>users.id</code></td><td>Download/seed history for a member.</td></tr>
+<tr><td><code>ratings.torrent</code>, <code>ratings.user</code></td><td><code>torrents.id</code>, <code>users.id</code></td><td>Member's rating of a torrent.</td></tr>
+<tr><td><code>torrenttag.torrent_id</code></td><td><code>torrents.id</code></td><td>Join table: torrent side.</td></tr>
+<tr><td><code>torrenttag.tag_id</code></td><td><code>tags.id</code></td><td>Join table: tag side.</td></tr>
+<tr><td><code>tmdb.torrentid</code></td><td><code>torrents.id</code></td><td>Cached media metadata for a torrent.</td></tr>
+</tbody></table>
+<h3>Requests, comments and moderation</h3>
+<table><thead><tr><th>From</th><th>Join to</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>requests.userid</code>, <code>requests.filledby</code></td><td><code>users.id</code></td><td>Request creator and filler.</td></tr>
+<tr><td><code>addedrequests.requestid</code></td><td><code>requests.id</code></td><td>Supported request.</td></tr>
+<tr><td><code>addedrequests.userid</code></td><td><code>users.id</code></td><td>Member supporting the request.</td></tr>
+<tr><td><code>comments.user</code></td><td><code>users.id</code></td><td>Comment author.</td></tr>
+<tr><td><code>comments.torrent</code>, <code>comments.news</code>, <code>comments.req</code></td><td><code>torrents.id</code>, <code>news.id</code>, <code>requests.id</code></td><td>Typed comment target; only the relevant target column is populated.</td></tr>
+<tr><td><code>reports.addedby</code>, <code>reports.dealtby</code></td><td><code>users.id</code></td><td>Reporter and staff handler. <code>votedfor</code> fields hold target data.</td></tr>
+</tbody></table>
+<h3>Forums and community</h3>
+<table><thead><tr><th>From</th><th>Join to</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>forum_forums.category</code></td><td><code>forumcats.id</code></td><td>Forum category.</td></tr>
+<tr><td><code>forum_topics.forumid</code></td><td><code>forum_forums.id</code></td><td>Topic's forum.</td></tr>
+<tr><td><code>forum_topics.userid</code></td><td><code>users.id</code></td><td>Topic creator.</td></tr>
+<tr><td><code>forum_posts.topicid</code></td><td><code>forum_topics.id</code></td><td>Post's topic.</td></tr>
+<tr><td><code>forum_posts.userid</code></td><td><code>users.id</code></td><td>Post author.</td></tr>
+<tr><td><code>forum_readposts.userid</code>/<code>topicid</code></td><td><code>users.id</code>/<code>forum_topics.id</code></td><td>Per-member read marker.</td></tr>
+<tr><td><code>attachments.content_id</code></td><td><code>forum_posts.id</code></td><td>Post attachment target; <code>topicid</code> also identifies its topic.</td></tr>
+<tr><td><code>messages.sender</code>/<code>receiver</code></td><td><code>users.id</code></td><td>Private-message participants.</td></tr>
+<tr><td><code>friends.userid</code>/<code>friendid</code></td><td><code>users.id</code></td><td>Member-to-member relationship.</td></tr>
+<tr><td><code>likes.user</code></td><td><code>users.id</code></td><td>Member creating a reaction; target is typed by <code>type</code>.</td></tr>
+<tr><td><code>bookmarks.userid</code></td><td><code>users.id</code></td><td>Member who saved a bookmark; target is typed by <code>type</code>.</td></tr>
+<tr><td><code>shoutbox.userid</code></td><td><code>users.id</code></td><td>Member associated with a shoutbox entry.</td></tr>
+</tbody></table>
+<h3>Supporting and configuration tables</h3>
+<ul>
+<li><code>settings</code>: typed configuration (<code>name</code>, <code>value</code>, <code>type</code>) loaded into runtime <code>CONFIG</code>.</li>
+<li><code>tasks</code>: task names and last-run timestamps; <code>log</code>: activity text and dates.</li>
+<li><code>languages</code>, <code>stylesheets</code>, <code>countries</code>, <code>torrentlang</code>, <code>categories</code> and <code>tags</code>: lookup/catalogue tables.</li>
+<li><code>bonus</code>: seedbonus shop catalogue; <code>clients</code>: client-agent matching/block rules; <code>bans</code>: ban identifiers/ranges.</li>
+<li><code>news</code>, <code>faq</code>, <code>rules</code> and <code>staffmessages</code>: site content and staff communication.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul><li><code>DB::run()</code> for prepared queries; Auth and helpers for feature-specific access rules.</li></ul>
+<h2>Database interaction</h2>
+<p>Confirm the target type before joining polymorphic areas such as <code>comments</code>, <code>likes</code>, <code>bookmarks</code> and <code>reports</code>. Numeric IDs can overlap across content types.</p>
+<h2>Examples of use</h2>
+<pre><code>// Torrent list with uploader and category.
+$rows = DB::run(
+    'SELECT t.id, t.name, u.username, c.name AS category_name
+     FROM torrents AS t
+     LEFT JOIN users AS u ON u.id = t.owner
+     LEFT JOIN categories AS c ON c.id = t.category
+     WHERE t.visible = ? AND t.banned = ?
+     ORDER BY t.added DESC LIMIT 20',
+    ['yes', 'no']
+)->fetchAll();
+
+// A member's snatch history.
+$history = DB::run(
+    'SELECT s.*, t.name
+     FROM snatched AS s
+     INNER JOIN torrents AS t ON t.id = s.tid
+     WHERE s.uid = ?
+     ORDER BY s.last_time DESC',
+    [$userId]
+)->fetchAll();</code></pre>
+<h2>Related files</h2>
+<ul>
+<li><code>docs/12-database/core-database-tables.html</code></li>
+<li><code>docs/12-database/forums-messaging-and-community.html</code></li>
+<li><code>docs/07-helpers/peers-helper.html</code></li>
+<li><code>docs/07-helpers/snatched-helper.html</code></li>
+<li><code>docs/03-libraries/db.html</code></li>
+</ul>
