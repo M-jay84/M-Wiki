@@ -54,7 +54,7 @@ declare(strict_types=1);
 
 defined('RUNAPP') or exit('No direct access');
 
-use Backend\\Libs\\Mods\\Donation\\Donation;
+use Backend\Libs\Mods\Donation\Donation;
 
 // The front controller has already bootstrapped the application.
 // Apply the real login and permission checks required by this feature here.
@@ -77,7 +77,7 @@ declare(strict_types=1);
 
 defined('RUNAPP') or exit('No direct access');
 
-use Backend\\Libs\\Mods\\Donation\\Donation;
+use Backend\Libs\Mods\Donation\Donation;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     error(__('Invalid request'), 405);
