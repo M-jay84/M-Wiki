@@ -152,6 +152,28 @@ $magnet = $t-&gt;getMagnetLink();
     Changing only announce/comment via root fields keeps the original info when dumping.
 </div>
 
+<h3>Inspect a torrent before saving it</h3>
+<pre><code>use Backend\\Libs\\Torrents\\TorrentFile;
+
+$torrent = TorrentFile::loadFromString($uploadedBytes);
+$details = $torrent->parse();
+
+printf(
+    'Name: %s; files: %d; bytes: %d; protocol: %s',
+    $torrent->getName(),
+    $torrent->getFileCount(),
+    $torrent->getSize(),
+    $torrent->getProtocol()
+);
+
+// Root announce metadata can change without rewriting the info dictionary.
+$originalHash = $torrent->getInfoHash();
+$torrent->setAnnounce(ANNOUNCELIST);
+$stillSameHash = $torrent->getInfoHash();</code></pre>
+<h3>Changing info changes the hash</h3>
+<pre><code>$torrent->setName('New torrent name');
+$newHash = $torrent->getInfoHash();</code></pre>
+<p>Changing the name, private flag or another info field invalidates the preserved original info bytes. Recalculate and persist hash values whenever the info dictionary changes.</p>
 <h2>Related files</h2>
 
 <ul>
