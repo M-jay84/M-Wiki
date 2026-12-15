@@ -1,426 +1,119 @@
-
 <div class="eyebrow">CORE LIBRARIES</div>
 
 <h1>Cache Library</h1>
 
 <p class="lead">
-    The Cache class provides a common interface for storing
-    and retrieving temporary application data using disk files,
-    APCu, Redis or Memcached.
+    Pluggable site cache with Redis, Memcached, APCu or disk backends, selected from
+    <code>CONFIG['CACHE_TYPE']</code>.
 </p>
-
-<h2>Location</h2>
-<pre><code>M-BiTsy/Backend/Libs/Cache.php</code></pre>
-
-<h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Cache.php">
-        Backend/Libs/Cache.php
-    </a>
-</p>
-
-<h2>Namespace</h2>
-
-<pre><code>Backend\Libs</code></pre>
 
 <h2>Purpose</h2>
 
 <p>
-    Caching avoids repeatedly performing expensive operations,
-    such as running the same database query on every request.
+    Store and retrieve short-lived application data with per-key TTL. Prefer the configured
+    backend; fall back to disk files under <code>CACHE_PATH</code> when the preferred backend
+    is unavailable.
 </p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/Cache.php</code></pre>
 
 <p>
-    The application can store the result and retrieve it again
-    until its expiry time.
+    Namespace: <code>Backend\Libs</code>. Instantiated with <code>new Cache()</code> (not a singleton).
 </p>
 
-<h2>Supported Backends</h2>
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Cache.php" target="_blank" rel="noopener">Backend/Libs/Cache.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Construction</h3>
+
+<ul>
+    <li>Key prefix from sanitised <code>CONFIG['SITENAME']</code>.</li>
+    <li>Backend: <code>apcu</code> / <code>redis</code> / <code>memcached</code> (alias <code>memcache</code>) / <code>disk</code>.</li>
+    <li>Redis host/port from <code>REDIS_HOST</code> / <code>REDIS_PORT</code> (defaults 127.0.0.1:6379).</li>
+    <li>Memcached from <code>MEMCACHE_HOST</code> / <code>MEMCACHE_PORT</code> (defaults in settings).</li>
+    <li>Disk: about 1 in 100 requests runs <code>clean()</code> to drop expired/corrupt <code>*.cache</code> files.</li>
+</ul>
+
+<h3>Public API</h3>
 
 <table>
     <thead>
-        <tr><th>Backend</th><th>Requirement</th><th>Fallback</th></tr>
+        <tr><th>Method</th><th>Behaviour</th></tr>
     </thead>
     <tbody>
         <tr>
-            <td>Disk</td>
-            <td>Writable <code>CACHE_PATH</code> directory.</td>
-            <td>Default backend.</td>
+            <td><code>set(string $key, mixed $value, int $expire = 0): bool</code></td>
+            <td>Store for <code>$expire</code> seconds. Empty key or <code>$expire &lt;= 0</code> → false.</td>
         </tr>
         <tr>
-            <td>APCu</td>
-            <td>APCu extension enabled.</td>
-            <td>Disk.</td>
+            <td><code>get(string $key, int $expire = 0): mixed</code></td>
+            <td>Cached value, or <code>false</code> on miss/expiry/error. Second argument is ignored (legacy).</td>
         </tr>
         <tr>
-            <td>Redis</td>
-            <td>Redis PHP extension and reachable Redis server.</td>
-            <td>Disk.</td>
+            <td><code>delete(string $key): bool</code></td>
+            <td>Remove disk file and/or backend key.</td>
         </tr>
         <tr>
-            <td>Memcached</td>
-            <td>Memcached PHP extension and configured server.</td>
-            <td>Disk.</td>
+            <td><code>getType(): string</code></td>
+            <td>Active backend name.</td>
+        </tr>
+        <tr>
+            <td><code>clean(): int</code></td>
+            <td>Disk only: remove expired/invalid files; returns count removed.</td>
+        </tr>
+        <tr>
+            <td><code>clear(): int</code></td>
+            <td>Disk only: delete all <code>*.cache</code> files in the cache directory.</td>
         </tr>
     </tbody>
 </table>
 
-<h2>Configuration</h2>
-
 <p>
-    The cache backend is selected using
-    <code>CONFIG['CACHE_TYPE']</code>.
+    Disk entries store serialised payloads with <code>expires_at</code>. Redis values are
+    serialised; Memcached stores PHP values natively. Empty arrays are valid hits —
+    only <code>false</code> means miss.
 </p>
-
-<table>
-    <thead>
-        <tr><th>Setting</th><th>Purpose</th></tr>
-    </thead>
-    <tbody>
-        <tr><td><code>CACHE_TYPE</code></td><td>Requested cache backend.</td></tr>
-        <tr><td><code>REDIS_HOST</code></td><td>Redis server hostname.</td></tr>
-        <tr><td><code>REDIS_PORT</code></td><td>Redis server port.</td></tr>
-        <tr><td><code>MEMCACHE_HOST</code></td><td>Memcached server hostname.</td></tr>
-        <tr><td><code>MEMCACHE_PORT</code></td><td>Memcached server port.</td></tr>
-        <tr><td><code>SITENAME</code></td><td>Used as a cache key prefix.</td></tr>
-    </tbody>
-</table>
-
-<p>
-    The disk backend uses the <code>CACHE_PATH</code> filesystem
-    constant.
-</p>
-
-<h2>Creating a Cache Instance</h2>
-
-<h3>Constructor</h3>
-
-<pre><code>new Cache(): Cache</code></pre>
-
-<p>
-    Reads the cache configuration, creates the cache directory
-    if required and attempts to initialise the selected backend.
-</p>
-
-<p>
-    If the requested backend is unavailable, the class falls
-    back to disk.
-</p>
-
-<h4>Example</h4>
-
-<pre><code>use Backend\Libs\Cache;
-
-$cache = new Cache();</code></pre>
-
-<h2>Public Methods</h2>
-
-<h3>Cache::set()</h3>
-
-<p>
-    Stores a value under a cache key for the specified number
-    of seconds.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>set(string $key, mixed $value, int $expire = 0): bool</code></pre>
-
-<h4>Parameters</h4>
-
-<table>
-    <thead>
-        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
-    </thead>
-    <tbody>
-        <tr><td><code>$key</code></td><td>string</td><td>Unique cache key.</td></tr>
-        <tr><td><code>$value</code></td><td>mixed</td><td>Value to cache.</td></tr>
-        <tr><td><code>$expire</code></td><td>int</td><td>Expiry time in seconds. Must be greater than zero.</td></tr>
-    </tbody>
-</table>
-
-<h4>Return Value</h4>
-
-<p>
-    Returns <code>true</code> when the backend accepts the
-    stored value, otherwise <code>false</code>.
-</p>
-
-<h4>Example – Cache Database Results</h4>
-
-<pre><code>$cache = new Cache();
-
-$cache->set('latestuploads', $rows, 900);</code></pre>
-
-<p>
-    The value is stored for 900 seconds (15 minutes).
-</p>
-
-<h3>Cache::get()</h3>
-
-<p>
-    Retrieves a cached value using its key.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>get(string $key, int $expire = 0): mixed</code></pre>
-
-<h4>Parameters</h4>
-
-<ul>
-    <li><code>$key</code> – cache key to retrieve.</li>
-    <li><code>$expire</code> – legacy parameter retained for older call sites. It is ignored by the current implementation.</li>
-</ul>
-
-<h4>Return Value</h4>
-
-<p>
-    Returns the cached value or <code>false</code> when the
-    key is missing, expired or invalid.
-</p>
-
-<p>
-    An empty array is a valid cache hit. Do not use
-    <code>empty()</code> to test for a cache miss.
-</p>
-
-<h4>Example – Cache-Aside Pattern</h4>
-
-<pre><code>$cache = new Cache();
-
-$rows = $cache->get('latestuploads');
-
-if ($rows === false) {
-    $rows = DB::run(
-        'SELECT * FROM torrents ORDER BY id DESC LIMIT 10'
-    )->fetchAll();
-
-    $cache->set('latestuploads', $rows, 900);
-}</code></pre>
-
-<p>
-    This is the recommended pattern:
-</p>
-
-<ol>
-    <li>Try to retrieve the value from cache.</li>
-    <li>If the result is <code>false</code>, load fresh data.</li>
-    <li>Store the fresh result with an expiry.</li>
-    <li>Use the result for the current request.</li>
-</ol>
-
-<h3>Cache::delete()</h3>
-
-<p>
-    Deletes a cache entry from the disk cache file and,
-    where applicable, the active cache backend.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>delete(string $key): bool</code></pre>
-
-<h4>Parameters</h4>
-
-<ul>
-    <li><code>$key</code> – cache key to delete.</li>
-</ul>
-
-<h4>Return Value</h4>
-
-<p>
-    Returns <code>true</code> when a disk file or active
-    backend entry was deleted; otherwise <code>false</code>.
-</p>
-
-<h4>Example</h4>
-
-<pre><code>$cache->delete('latestuploads');</code></pre>
-
-<h3>Cache::getType()</h3>
-
-<p>
-    Returns the backend that was successfully selected
-    for the current cache instance.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>getType(): string</code></pre>
-
-<h4>Return Value</h4>
-
-<p>
-    One of:
-</p>
-
-<ul>
-    <li><code>disk</code></li>
-    <li><code>apcu</code></li>
-    <li><code>redis</code></li>
-    <li><code>memcached</code></li>
-</ul>
-
-<h4>Example</h4>
-
-<pre><code>echo $cache->getType();</code></pre>
-
-<h3>Cache::clean()</h3>
-
-<p>
-    Removes expired, corrupt or invalid disk cache files.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>clean(): int</code></pre>
-
-<h4>Parameters</h4>
-
-<p>None.</p>
-
-<h4>Return Value</h4>
-
-<p>
-    Number of files removed.
-</p>
-
-<p>
-    When the active backend is not disk, the method returns
-    zero.
-</p>
-
-<h4>Example</h4>
-
-<pre><code>$removed = $cache->clean();
-
-echo 'Removed cache files: ' . $removed;</code></pre>
-
-<h3>Cache::clear()</h3>
-
-<p>
-    Deletes all <code>*.cache</code> files in the configured
-    disk cache directory.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>clear(): int</code></pre>
-
-<h4>Parameters</h4>
-
-<p>None.</p>
-
-<h4>Return Value</h4>
-
-<p>
-    Number of disk cache files deleted.
-</p>
-
-<p>
-    The method returns zero when the active backend is not disk.
-</p>
-
-<h4>Example</h4>
-
-<pre><code>$removed = $cache->clear();</code></pre>
-
-<div class="callout">
-    <strong>Important:</strong>
-    The source explicitly warns that clear() should only be
-    used when CACHE_PATH is dedicated to this cache. It removes
-    every matching .cache file in that directory, not just
-    entries belonging to one feature.
-</div>
-
-<h2>Cache Key Prefix</h2>
-
-<p>
-    The class prefixes keys using a sanitised version of
-    <code>CONFIG['SITENAME']</code>.
-</p>
-
-<p>
-    For example, a site called M-BiTsy receives a prefix
-    similar to:
-</p>
-
-<pre><code>M_BiTsy_</code></pre>
-
-<p>
-    This helps prevent different sites sharing a backend
-    from accidentally using the same cache keys.
-</p>
-
-<h2>Expiry Behaviour</h2>
-
-<p>
-    Expiry is supplied when calling <code>set()</code>.
-    It is not supplied when retrieving a value.
-</p>
-
-<p>
-    For disk caching, the class stores an expiry timestamp
-    with the cached payload. Redis and Memcached use their
-    own expiry support.
-</p>
-
-<h2>Disk Cache Files</h2>
-
-<p>
-    Disk cache entries use files with the
-    <code>.cache</code> extension.
-</p>
-
-<p>
-    The cache class serialises the cache data and stores
-    an expiry timestamp with the payload.
-</p>
-
-<p>
-    During cleanup, unreadable, empty, corrupt and expired
-    entries are removed.
-</p>
-
-<h2>Automatic Cleanup</h2>
-
-<p>
-    When disk caching is active, the constructor has an
-    approximately one-in-one-hundred chance of running
-    <code>clean()</code> on that request.
-</p>
-
-<p>
-    This provides occasional cleanup without requiring
-    every request to scan the cache directory.
-</p>
-
-<h2>Important Development Rules</h2>
-
-<ul>
-    <li>Always check for a cache miss using <code>=== false</code>.</li>
-    <li>Set an expiry greater than zero.</li>
-    <li>Use unique and meaningful cache keys.</li>
-    <li>Delete affected keys when their underlying data changes.</li>
-    <li>Do not use <code>clear()</code> on a shared storage directory.</li>
-    <li>Check <code>getType()</code> when diagnosing backend selection.</li>
-</ul>
-
-<h2>Related Files</h2>
-
-<ul>
-    <li><code>Backend/paths.php</code></li>
-    <li><code>Backend/config/defaults.php</code></li>
-    <li><code>Backend/Libs/DB.php</code></li>
-    <li><code>storage/cache/</code></li>
-</ul>
 
 <h2>Dependencies</h2>
+
 <ul>
-    <li><code>CACHE_PATH</code>, <code>CONFIG['CACHE_TYPE']</code>, Redis/Memcached host/port, <code>SITENAME</code> prefix</li>
+    <li><code>RUNAPP</code>, <code>CACHE_PATH</code>, <code>CONFIG</code></li>
     <li>Optional PHP extensions: APCu, Redis, Memcached</li>
 </ul>
 
 <h2>Database interaction</h2>
-<p>None. Application code decides what queries to cache.</p>
+
+<p>None. Callers load data from the database on cache miss.</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>use Backend\Libs\Cache;
+
+$cache = new Cache();
+$data = $cache->get('latestuploads');
+
+if ($data === false) {
+    $data = DB::run('SELECT …')->fetchAll();
+    $cache->set('latestuploads', $data, 900);
+}
+</code></pre>
+
+<div class="callout">
+    <strong>Note:</strong>
+    Site settings use a separate PHP cache file via <code>DB::loadSettings()</code>, not this class.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/settings-defaults.html</code> (<code>CACHE_TYPE</code>)</li>
+    <li><code>docs/01-core/paths.html</code> (<code>CACHE_PATH</code>)</li>
+    <li><code>docs/09-storage/storage-directories.html</code></li>
+</ul>

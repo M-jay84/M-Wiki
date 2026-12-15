@@ -1,110 +1,41 @@
 <div class="eyebrow">LANGUAGE</div>
-
 <h1>Language and Translation System</h1>
-
 <p class="lead">
-    Language packs, translation lookup, sprintf-style placeholders and
-    how to add another language.
+    File-based language packs under <code>LANG_PATH</code> and the global <code>__()</code>
+    translator with optional <code>vsprintf</code> arguments.
 </p>
-
 <h2>Purpose</h2>
 <p>
-    UI strings go through <code>__()</code>. Packs live under
-    <code>LANG_PATH</code> as PHP files that define the <code>LANG</code> array.
+    Localise UI strings without embedding copy in PHP controllers. Default pack is English.
 </p>
-
 <h2>Location</h2>
-<pre><code>M-BiTsy/Backend/functions/language_functions.php
-M-BiTsy/storage/language/english.php</code></pre>
-
+<pre><code>M-BiTsy/storage/language/english.php
+M-BiTsy/Backend/functions/language_functions.php</code></pre>
 <h2>GitHub source</h2>
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/language_functions.php">language_functions.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/storage/language">storage/language/</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/storage/language/english.php" target="_blank" rel="noopener">english.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/language_functions.php" target="_blank" rel="noopener">language_functions.php</a></li>
 </ul>
-
 <h2>How it works</h2>
-
-<h3>Selection order</h3>
-<ol>
-    <li><code>$_SESSION['language']</code></li>
-    <li><code>CONFIG['DEFAULTLANG']</code></li>
-    <li><code>english</code></li>
-</ol>
+<ul>
+<li>Bootstrap loads a language pack from <code>LANG_PATH/{name}.php</code> based on user/session language or <code>CONFIG['DEFAULTLANG']</code>.</li>
+<li>Packs return/define a string map consumed by <code>__(string $key, mixed ...$args)</code>.</li>
+<li>Missing keys typically fall back to the key itself so missing translations remain visible.</li>
+<li>Scalar args are applied with <code>vsprintf</code>-style formatting where supported.</li>
+<li>Language directory is protected by <code>.htaccess</code> from direct web execution.</li>
+</ul>
 <p>
-    Code is sanitised to letters only, lowercased, then loaded as
-    <code>LANG_PATH/{code}.php</code>. Missing pack → try <code>english.php</code>.
-    Still missing → no <code>LANG</code>; <code>__()</code> returns the key.
+    To add a language: copy <code>english.php</code>, rename, translate values, keep keys identical.
 </p>
-<p>Resolved code is stored in <code>$GLOBALS['MBITSY_LANG']</code>.</p>
-
-<h3>Bootstrap</h3>
-<p>
-    After session + <code>CONFIG</code> in <code>init.php</code>:
-</p>
-<pre><code>require_once BASEROOT . '/Backend/functions/language_functions.php';
-load_language();</code></pre>
-
-<h3>API</h3>
-<pre><code>load_language(): void
-__(string $key, mixed ...$args): string
-current_language(): string</code></pre>
-
-<p><strong>__():</strong> look up <code>LANG[$key]</code>; missing or non-string → key.
-Extra args → <code>vsprintf</code> (scalars/`null` only; failure returns unformatted text).</p>
-
-<pre><code>echo __('Welcome');
-echo __('User details for %s', $username);
-echo __('Username too long %d', 20);</code></pre>
-
-<p><strong>current_language():</strong> resolved code, or <code>english</code> if none loaded.</p>
-
 <h2>Dependencies</h2>
-<ul>
-    <li><code>LANG_PATH</code>, session, <code>CONFIG['DEFAULTLANG']</code></li>
-    <li>Language file must define <code>LANG</code> as an array</li>
-</ul>
-
+<ul><li><code>LANG_PATH</code>, <code>DEFAULTLANG</code>, session/user language</li></ul>
 <h2>Database interaction</h2>
-<p>
-    None in the loader. Theme style block may list rows from
-    <code>languages</code> for the preference UI.
-</p>
-
-<h2>Language file structure</h2>
-<pre><code>&lt;?php
-declare(strict_types=1);
-defined('RUNAPP') or exit('No direct access');
-
-define('LANG', [
-    'en' =&gt; 'en',          // HTML lang attribute
-    'Welcome' =&gt; 'Welcome to M-BiTsy',
-    'Browse' =&gt; 'Browse',
-]);</code></pre>
-<p>
-    English is the reference pack (~791 keys, alphabetical).
-    Many values equal their keys on purpose.
-</p>
-
+<p><code>users.language</code> stores preferred pack name.</p>
 <h2>Examples of use</h2>
-<pre><code>// In templates (escape for HTML):
-echo e(__('Username'));
-
-// New language: storage/language/french.php with same keys, translated values.
-// Keep %s / %d placeholders identical in type and count.
-// Set DEFAULTLANG =&gt; 'french' or session language.</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>Key must match exactly (case and spacing)</li>
-    <li>Never put user-uploaded PHP in <code>storage/language/</code></li>
-    <li>Combine with <code>e()</code> when outputting into HTML</li>
-    <li>Do not translate internal config/permission keys</li>
-</ul>
-
+<pre><code>echo e(__('No permission'));
+echo e(__('Peers details for Torrent %s', $name));</code></pre>
 <h2>Related files</h2>
 <ul>
-    <li>Wiki: Language Functions (API-focused), Application Bootstrap</li>
-    <li>Theme <code>style_block</code> (language selector)</li>
-    <li><code>CONFIG['DEFAULTLANG']</code></li>
+<li><code>docs/02-functions/language-functions.html</code></li>
+<li><code>docs/09-storage/storage-directories.html</code></li>
 </ul>

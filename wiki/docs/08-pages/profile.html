@@ -1,0 +1,102 @@
+<div class="eyebrow">PAGES</div>
+<h1>User Profile and Account Changes</h1>
+<p class="lead">
+    Member profile view, self-edit, staff admin edit, account deletion hooks,
+    and credential/avatar change handlers under <code>profile/</code> and <code>profilechange/</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Show a user’s public (or restricted) identity, stats, and shortcuts; allow owners and staff
+    to update settings without exposing secrets in the SELECT list.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/profile/
+  view.php edit.php adminedit.php delete.php
+M-BiTsy/page/profilechange/
+  changeavatar.php changeemail.php changepassword.php confirmemail.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/profile" target="_blank" rel="noopener">page/profile/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/profile/view.php" target="_blank" rel="noopener">view.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/profilechange" target="_blank" rel="noopener">page/profilechange/</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/profile/view/{id}</code></td><td><code>view.php</code></td><td>Profile page (large UI + modals)</td></tr>
+        <tr><td><code>/profile/edit</code></td><td><code>edit.php</code></td><td>POST self / elevated profile save</td></tr>
+        <tr><td><code>/profile/adminedit</code></td><td><code>adminedit.php</code></td><td>POST staff admin fields</td></tr>
+        <tr><td><code>/profile/delete/…</code></td><td><code>delete.php</code></td><td>Account delete path</td></tr>
+        <tr><td><code>/profilechange/changeavatar</code></td><td>avatar handler</td><td>Upload/replace avatar</td></tr>
+        <tr><td><code>/profilechange/changeemail</code></td><td>e-mail change</td><td>Start e-mail change</td></tr>
+        <tr><td><code>/profilechange/confirmemail/…</code></td><td>confirm</td><td>Confirm new e-mail</td></tr>
+        <tr><td><code>/profilechange/changepassword</code></td><td>password</td><td>Change password</td></tr>
+    </tbody>
+</table>
+
+<h3>Access (view)</h3>
+<ul>
+    <li>Must be logged in.</li>
+    <li><code>view_users === 'yes'</code> required unless viewing self.</li>
+    <li>Disabled/pending accounts: only users with <code>edit_users</code>.</li>
+    <li><code>privacy === 'strong'</code>: only self or staff.</li>
+</ul>
+
+<h3>Data load</h3>
+<ul>
+    <li>Explicit column list (no password/secret columns in the main SELECT; passkey may appear for owner/staff contexts in the page — treat carefully).</li>
+    <li>Counts: torrents owned, comments, forum posts, HnR snatches.</li>
+    <li>Ratio, avatar URI, country flag, invitee list, average daily up/down.</li>
+</ul>
+
+<h3>Toolbar</h3>
+<ul>
+    <li>Staff with <code>edit_users</code>: peers seeding list, user snatch history.</li>
+    <li>Friends list link; bookmarks/warnings/report for self or staff.</li>
+    <li>Edit modal when self or class above uploader threshold; Admin modal at uploader class+.</li>
+</ul>
+
+<h3>Displayed sections (summary)</h3>
+<ul>
+    <li>Account: class, title, join/login/visit, theme, language, VIP.</li>
+    <li>Personal: age, gender, client, country, donated, warnings, signature, invites.</li>
+    <li>Further blocks in the same file cover transfer stats, passkey, staff-only fields, and action modals posting to edit/adminedit/profilechange.</li>
+</ul>
+
+<div class="callout">
+    Profile is login-gated even if the site is not fully members-only.
+    Strong privacy hides the profile from peers; staff still need appropriate permission flags for destructive actions.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, <code>FriendsHelper</code> (where used)</li>
+    <li><code>AVATAR_PATH</code>, theme helpers, BBCode for title/signature</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>users</code> primary</li>
+    <li><code>torrents</code>, <code>comments</code>, <code>forum_posts</code>, <code>snatched</code> for counts</li>
+    <li><code>countries</code></li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('profile/view/' . $userId)
+url('message/create/' . $userId)
+url('friend/view/' . $userId)</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/message.html</code></li>
+    <li><code>docs/08-pages/social.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code></li>
+    <li><code>docs/14-guides/permissions-and-groups.html</code></li>
+</ul>

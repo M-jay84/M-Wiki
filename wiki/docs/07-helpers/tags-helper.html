@@ -1,118 +1,29 @@
 <div class="eyebrow">HELPER CLASSES</div>
-
 <h1>Tags Helper</h1>
-
-<p class="lead">
-    Loads torrent tags, renders the upload/edit picker and detail
-    badges, and replaces a torrent’s tag associations (max 5).
-</p>
-
+<p class="lead">Torrent tags: list, picker UI, detail badges, save (max 5).</p>
 <h2>Purpose</h2>
-<p>
-    <code>TagsHelper</code> manages the many-to-many link between
-    <code>tags</code> and torrents via <code>torrenttag</code>.
-    It does not create, rename or delete tag definitions — that
-    belongs to tag administration pages.
-</p>
-
+<p>Many-to-many tag assignment for torrents.</p>
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/Helpers/TagsHelper.php</code></pre>
-
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TagsHelper.php">
-        Backend/Libs/Helpers/TagsHelper.php
-    </a>
-</p>
-
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TagsHelper.php" target="_blank" rel="noopener">TagsHelper.php</a></li></ul>
 <h2>How it works</h2>
-<ul>
-    <li><code>get_all_tags()</code> lists definitions by <code>type</code> (default <code>torrent</code>).</li>
-    <li><code>get_torrent_tags()</code> joins <code>torrenttag</code> → <code>tags</code> for one torrent.</li>
-    <li><code>render_tag_picker()</code> / <code>render_torrent_tags()</code> print HTML.</li>
-    <li><code>save_torrent_tags()</code> deletes existing links then inserts up to five positive unique ids.</li>
-</ul>
-
-<h2>Dependencies</h2>
-<ul>
-    <li><code>Backend\Libs\DB</code></li>
-    <li><code>url()</code>, <code>e()</code>, <code>__()</code></li>
-</ul>
-
-<h2>Database interaction</h2>
 <table>
-    <thead><tr><th>Table</th><th>Fields</th><th>Role</th></tr></thead>
-    <tbody>
-        <tr>
-            <td><code>tags</code></td>
-            <td><code>id</code>, <code>name</code>, <code>colour</code>, <code>type</code></td>
-            <td>Tag definitions</td>
-        </tr>
-        <tr>
-            <td><code>torrenttag</code></td>
-            <td><code>torrent_id</code>, <code>tag_id</code></td>
-            <td>Associations</td>
-        </tr>
-    </tbody>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>get_all_tags(string $type = 'torrent')</code></td><td>All tags of type.</td></tr>
+<tr><td><code>get_torrent_tags(int $torrentId)</code></td><td>Attached tags.</td></tr>
+<tr><td><code>render_tag_picker(array $selectedIds = [])</code></td><td>Checkbox badges (max 5 note).</td></tr>
+<tr><td><code>render_torrent_tags(int $torrentId)</code></td><td>Read-only linked badges.</td></tr>
+<tr><td><code>save_torrent_tags(int $torrentId, array $tagIds)</code></td><td>DELETE + INSERT up to 5 unique positive ids.</td></tr>
+</tbody>
 </table>
-
-<h2>Public API</h2>
-
-<h3>get_all_tags</h3>
-<pre><code>public static function get_all_tags(string $type = 'torrent'): array</code></pre>
-<p>All tags for <code>$type</code>, ordered by name. Empty array if none.</p>
-
-<h3>get_torrent_tags</h3>
-<pre><code>public static function get_torrent_tags(int $torrentId): array</code></pre>
-<p>
-    Rows with <code>id</code>, <code>name</code>, <code>colour</code>.
-    Invalid id → <code>[]</code>.
-</p>
-
-<h3>render_tag_picker</h3>
-<pre><code>public static function render_tag_picker(array $selectedIds = []): void</code></pre>
-<p>
-    Prints checkbox badges (<code>name="tags[]"</code>). Colour via
-    CSS <code>--tag-color</code>. Shows “No tags available” when empty.
-    Prints HTML; returns void.
-</p>
-
-<h3>render_torrent_tags</h3>
-<pre><code>public static function render_torrent_tags(int $torrentId): void</code></pre>
-<p>
-    Read-only badges linking to
-    <code>tag/index/{name}</code>. Nothing printed when no tags.
-</p>
-
-<h3>save_torrent_tags</h3>
-<pre><code>public static function save_torrent_tags(int $torrentId, array $tagIds): void</code></pre>
-<ol>
-    <li>Cast to int, drop ≤ 0, unique</li>
-    <li>Keep at most 5</li>
-    <li><code>DELETE FROM torrenttag WHERE torrent_id = ?</code></li>
-    <li>Insert remaining pairs</li>
-</ol>
-<p>Empty array clears all tags. Does not verify that each tag id exists or is type <code>torrent</code> — callers should whitelist against <code>get_all_tags()</code>.</p>
-
+<h2>Dependencies</h2>
+<ul><li><code>DB</code>, <code>url()</code>, <code>e()</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>tags</code>, <code>torrenttag</code>.</p>
 <h2>Examples of use</h2>
-<pre><code>use Backend\Libs\Helpers\TagsHelper;
-
-$selected = array_column(TagsHelper::get_torrent_tags($torrentId), 'id');
-TagsHelper::render_tag_picker($selected);
-
-TagsHelper::render_torrent_tags($torrentId);
-
-TagsHelper::save_torrent_tags($torrentId, $_POST['tags'] ?? []);</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li><code>$torrentId &lt; 1</code> on save → no-op.</li>
-    <li>Upload/edit route must still enforce edit permission and valid tag ids.</li>
-</ul>
-
+<pre><code>TagsHelper::render_tag_picker($selected);
+TagsHelper::save_torrent_tags($tid, $_POST['tags'] ?? []);</code></pre>
 <h2>Related files</h2>
-<ul>
-    <li>Torrent upload / edit pages</li>
-    <li>Tag admin and <code>tag/index/…</code> browse</li>
-    <li><code>Backend/Libs/DB.php</code></li>
-</ul>
+<ul><li>Upload/edit torrent pages (later)</li></ul>

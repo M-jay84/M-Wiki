@@ -1,27 +1,50 @@
 <div class="eyebrow">GUIDES</div>
 <h1>Production Security Checklist</h1>
-<p class="lead">Hardening steps before opening an M-BiTsy install to the public.</p>
+<p class="lead">
+    Hardening steps before opening an M-BiTsy install to the public. Operator checklist — not a penetration-test report.
+</p>
 
 <h2>Purpose</h2>
-<p>Operators checklist. Not a penetration-test report.</p>
+<p>Catch the configuration mistakes that most often expose trackers or accounts.</p>
 
-<h2>Checklist</h2>
+<h2>Location</h2>
+<p>Applies to deployment host, <code>config.php</code>, web server rules, and storage permissions.</p>
+
+<h2>GitHub source</h2>
 <ul>
-  <li><strong>HTTPS</strong> for <code>URLROOT</code> and all site traffic.</li>
-  <li><strong>Database:</strong> unique user, strong password, no example values left in <code>Backend/config/config.php</code>.</li>
-  <li><strong>SITE_SECRET:</strong> replace the default; keep private and stable (remember-me HMACs depend on it).</li>
-  <li><strong>Staff account:</strong> change password from the imported SQL default immediately.</li>
-  <li><strong>Error display:</strong> <code>APP_TESTING = false</code>, <code>LOG_PHP_ERRORS</code> only if you need logs; never show stack traces publicly.</li>
-  <li><strong>Announce/scrape:</strong> leave <code>DEBUG</code> false.</li>
-  <li><strong>Web access:</strong> confirm <code>Backend/</code>, <code>page/</code>, and private <code>storage/*</code> return 403; theme assets still load.</li>
-  <li><strong>File permissions:</strong> web user can write storage + settings cache; cannot write PHP under <code>Backend/</code> or <code>page/</code> from the internet.</li>
-  <li><strong>Mail:</strong> real SMTP if used; no secrets in public git.</li>
-  <li><strong>Members-only / invites:</strong> set policy before advertising the site.</li>
-  <li><strong>Client bans / IP bans:</strong> review after go-live.</li>
-  <li><strong>Backups:</strong> database + <code>storage/torrents</code> (and other uploads you care about).</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php" target="_blank" rel="noopener">config.php</a> (template on install)</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">.htaccess</a></li>
 </ul>
 
-<h2>Related</h2>
+<h2>How it works</h2>
 <ul>
-  <li>Installation · Auth · Email system · Storage directories</li>
+    <li><strong>HTTPS</strong> for <code>URLROOT</code> and all site traffic.</li>
+    <li><strong>Database:</strong> unique user, strong password, no example values left in <code>Backend/config/config.php</code>.</li>
+    <li><strong>SITE_SECRET:</strong> replace the default; keep private and stable (remember-me HMACs depend on it).</li>
+    <li><strong>Staff account:</strong> change password from the imported SQL default immediately.</li>
+    <li><strong>Error display:</strong> <code>APP_TESTING = false</code>; enable <code>LOG_PHP_ERRORS</code> only if you need logs; never show stack traces publicly.</li>
+    <li><strong>Announce/scrape:</strong> leave <code>DEBUG</code> false.</li>
+    <li><strong>Web access:</strong> confirm <code>Backend/</code>, <code>page/</code>, and private <code>storage/*</code> return 403; theme assets still load.</li>
+    <li><strong>File permissions:</strong> web user can write storage + settings cache; cannot write PHP under <code>Backend/</code> or <code>page/</code> from the internet.</li>
+    <li><strong>Mail:</strong> real SMTP if used; no secrets in public git.</li>
+    <li><strong>Members-only / invites:</strong> set policy before advertising the site.</li>
+    <li><strong>Client bans / IP bans:</strong> review after go-live.</li>
+    <li><strong>Backups:</strong> database + <code>storage/torrents</code> and other uploads you care about.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul><li>Correct web server vhost and TLS certificates</li></ul>
+
+<h2>Database interaction</h2>
+<p>Restrict DB user privileges to the application schema; no SUPER unless required by ops tooling.</p>
+
+<h2>Examples of use</h2>
+<p>Walk this list after first deploy and after every production config change.</p>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/00-start/installation.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code></li>
+    <li><code>docs/13-mail/email-system.html</code></li>
+    <li><code>docs/09-storage/storage-directories.html</code></li>
 </ul>

@@ -3,148 +3,129 @@
 <h1>Authentication Library</h1>
 
 <p class="lead">
-    Resolves the current visitor (member or guest), handles login /
-    logout and remember-me, and applies IP ban, offline and members-only gates.
+    Resolve the current visitor (member, remember-me, or guest), enforce IP bans and site
+    closed / members-only rules, track guest presence, and handle login/logout cookies.
 </p>
 
 <h2>Purpose</h2>
+
 <p>
-    <code>Backend\Libs\Auth</code> is the request-scoped identity layer.
-    First call to <code>user()</code> loads once; later calls reuse the
-    static object.
+    Called once from bootstrap via <code>Auth::user(true)</code>. Exposes a request-scoped
+    user object with group/permission fields merged for members.
 </p>
 
 <h2>Location</h2>
+
 <pre><code>M-BiTsy/Backend/Libs/Auth.php</code></pre>
 
+<p>
+    Namespace: <code>Backend\Libs</code>.
+</p>
+
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php">
-        Backend/Libs/Auth.php
-    </a>
-</p>
 
-<h2>How it works</h2>
-<p>Load order on first <code>user()</code>:</p>
-<ol>
-    <li><code>ipBanned()</code> — stop if IP is banned</li>
-    <li>Session member (<code>$_SESSION['id']</code> + <code>loggedin</code>) → <code>fetchMember()</code></li>
-    <li>Else remember-me cookie → HMAC check → hydrate</li>
-    <li>Else guest object</li>
-    <li><code>isClosed()</code> (offline gate)</li>
-    <li><code>trackPresence()</code> (guests table)</li>
-    <li><code>enforceMembersOnly()</code> (optional redirect)</li>
-    <li>Optional <code>CleanupHelper::autoClean()</code> when <code>$autoclean</code> is true</li>
-</ol>
-<p>
-    Members must be <code>enabled = 'yes'</code> and
-    <code>status = 'confirmed'</code>. Group row and
-    <code>permissions</code> are merged onto the user (permissions → group → user).
-    Password and secret are stripped from the in-memory object.
-</p>
-<p>
-    Staff flag: group <code>level</code> in
-    <code>Moderator</code>, <code>Super Moderator</code>, <code>Administrator</code>.
-</p>
-
-<h2>Dependencies</h2>
 <ul>
-    <li><code>Backend\Libs\DB</code>, <code>Backend\Libs\Ip</code></li>
-    <li><code>Backend\Libs\Helpers\BansHelper</code>, <code>CleanupHelper</code></li>
-    <li><code>CONFIG['SITE_SECRET']</code>, <code>SITE_ONLINE</code>, <code>OFFLINEMSG</code>, <code>MEMBERSONLY</code>, <code>MEMBERSONLY_REDIRECT</code></li>
-    <li>Session</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php" target="_blank" rel="noopener">Backend/Libs/Auth.php</a></li>
 </ul>
 
-<h2>Database interaction</h2>
+<h2>How it works</h2>
+
+<h3>Public API</h3>
+
 <table>
-    <thead><tr><th>Table</th><th>Role</th></tr></thead>
+    <thead>
+        <tr><th>Method</th><th>Returns / effect</th></tr>
+    </thead>
     <tbody>
-        <tr><td><code>users</code></td><td>Member load; passkey ensure on login; last access</td></tr>
-        <tr><td><code>groups</code></td><td>Level, colour, staff flags, permission_id</td></tr>
-        <tr><td><code>permissions</code></td><td>Capability flags on the user object</td></tr>
-        <tr><td><code>guests</code></td><td>Guest presence by IP; stale prune</td></tr>
+        <tr><td><code>user(bool $autoclean = false): object</code></td><td>Current user; loads once per request. When <code>$autoclean</code> is true, runs <code>CleanupHelper::autoClean()</code> after load.</td></tr>
+        <tr><td><code>id(): int</code></td><td>User id, or 0 for guests.</td></tr>
+        <tr><td><code>check(): bool</code></td><td>True when <code>loggedin</code> is set.</td></tr>
+        <tr><td><code>isStaff(): bool</code></td><td>True when group level is Moderator, Super Moderator or Administrator.</td></tr>
+        <tr><td><code>guestCount(): int</code></td><td>Prunes guests older than 300s, returns count.</td></tr>
+        <tr><td><code>loginUser(array $userRow, int $days = 0): void</code></td><td>Session login; optional remember cookie; ensures passkey exists.</td></tr>
+        <tr><td><code>createRememberCookie(int $userId, string $passkey, int $days = 30): void</code></td><td>Sets HttpOnly Lax cookie <code>remember</code> = <code>id:hmac</code>.</td></tr>
+        <tr><td><code>destroyCookies(): void</code></td><td>Clear remember + legacy cookies, destroy session, reset static state.</td></tr>
+        <tr><td><code>ipBanned(): void</code></td><td>Exit with warning page if IP is banned.</td></tr>
+        <tr><td><code>isClosed(int|string $class = 0): void</code></td><td>If site offline: non-staff exit with message; staff see soft notice.</td></tr>
     </tbody>
 </table>
 
-<h2>Public API</h2>
+<h3>Load order (private <code>load</code>)</h3>
 
-<h3>user</h3>
-<pre><code>public static function user(bool $autoclean = false): object</code></pre>
-<p>Member or guest object. Guest has <code>id = 0</code>, default view permissions, no edit/upload/staff.</p>
+<ol>
+    <li><code>ipBanned()</code></li>
+    <li>Session member (<code>$_SESSION['id']</code> + <code>loggedin</code>) →
+        <code>fetchMember</code> (enabled + confirmed) or clear to guest</li>
+    <li>Else remember-me cookie: <code>{id}:{hmac}</code> where
+        HMAC = <code>hash_hmac('sha256', id|passkey, SITE_SECRET)</code></li>
+    <li>Else guest object</li>
+    <li><code>isClosed</code>, <code>trackPresence</code>, <code>enforceMembersOnly</code></li>
+    <li>Optional autoclean</li>
+</ol>
 
-<h3>id / check / isStaff</h3>
-<pre><code>public static function id(): int          // 0 for guests
-public static function check(): bool      // loggedin flag
-public static function isStaff(): bool</code></pre>
+<p>
+    <code>attachGroupAndPermissions</code> merges permissions row, group row, then user row
+    (later keys win). Hydration strips <code>password</code> and <code>secret</code> from the
+    in-memory object and syncs session stylesheet/language/tzoffset.
+</p>
 
-<h3>guestCount</h3>
-<pre><code>public static function guestCount(): int</code></pre>
-<p>Prunes stale guest rows then returns <code>COUNT(*)</code> from <code>guests</code>.</p>
+<p>
+    Members-only redirect (when configured) allows a fixed list of public paths such as
+    login, signup, contact and recover routes, compared against <code>$_GET['url']</code>.
+</p>
 
-<h3>loginUser</h3>
-<pre><code>public static function loginUser(array $userRow, int $days = 0): void</code></pre>
+<p>
+    Guest presence: members delete their IP from <code>guests</code>; guests upsert
+    <code>(ip, time)</code> with 5-minute TTL pruning.
+</p>
+
+<h2>Dependencies</h2>
+
 <ul>
-    <li>Requires valid id; ensures passkey exists</li>
-    <li>Re-fetches enabled/confirmed member</li>
-    <li>Removes IP from <code>guests</code>, hydrates session</li>
-    <li><code>$days &gt; 0</code> → remember cookie</li>
+    <li><code>Backend\Libs\DB</code>, <code>Backend\Libs\Ip</code></li>
+    <li><code>Backend\Libs\Helpers\BansHelper</code>, <code>CleanupHelper</code></li>
+    <li><code>CONFIG</code> (<code>SITE_SECRET</code>, <code>SITE_ONLINE</code>, members-only flags, defaults)</li>
+    <li>Theme helpers for ban/closed pages when available</li>
 </ul>
 
-<h3>createRememberCookie</h3>
-<pre><code>public static function createRememberCookie(
-    int $userId,
-    string $passkey,
-    int $days = 30
-): void</code></pre>
-<p>
-    Cookie <code>remember</code> = <code>{id}:{hmac}</code> where
-    <code>hmac = hash_hmac('sha256', id|passkey, SITE_SECRET)</code>.
-    HttpOnly, SameSite=Lax, Secure when HTTPS.
-</p>
+<h2>Database interaction</h2>
 
-<h3>destroyCookies</h3>
-<pre><code>public static function destroyCookies(): void</code></pre>
-<p>Clears remember + legacy cookies, empties/destroys session, resets static state.</p>
-
-<h3>ipBanned / isClosed</h3>
-<pre><code>public static function ipBanned(): void
-public static function isClosed(int|string $class = 0): void</code></pre>
-<p>
-    Ban → themed page and exit.
-    Offline → guests exit with message; staff continue (soft notice).
-    <code>$class</code> is unused; staff uses <code>isStaff()</code>.
-</p>
+<ul>
+    <li><code>users</code> — load member; update <code>passkey</code>, <code>last_access</code>, <code>ip</code>, <code>page</code></li>
+    <li><code>groups</code>, <code>permissions</code> — class and permission merge</li>
+    <li><code>guests</code> — presence tracking and counts</li>
+</ul>
 
 <h2>Examples of use</h2>
+
 <pre><code>use Backend\Libs\Auth;
 
-$user = Auth::user();           // or Auth::user(true) to tick cleanup
+// Bootstrap
+Auth::user(true);
+
 if (!Auth::check()) {
     redirect('authorise/login');
 }
+
 if (Auth::isStaff()) {
-    // staff UI
+    // staff-only UI
 }
 
-// After password verification in takelogin:
-Auth::loginUser($row, $rememberDays);
-redirect('home', __('Welcome back'), 'success');
+$user = Auth::user();
+echo e($user->username);
+</code></pre>
 
-// Logout:
-Auth::destroyCookies();
-redirect('authorise/login');</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>Stale session id → treated as guest</li>
-    <li>Invalid remember HMAC → cookie cleared, guest</li>
-    <li>Members-only allow-list includes login, signup, recover, contact paths</li>
-    <li>Permission checks still needed on each sensitive action</li>
-</ul>
+<div class="callout">
+    <strong>Security:</strong>
+    Change <code>SITE_SECRET</code> in production. Remember-me depends on passkey + secret HMAC.
+    Individual pages must still enforce their own permission flags from the user object.
+</div>
 
 <h2>Related files</h2>
+
 <ul>
-    <li><code>page/authorise/*</code></li>
-    <li><code>Backend/Libs/Ip.php</code>, <code>Helpers/BansHelper.php</code></li>
-    <li><code>Backend/init.php</code></li>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/03-ibraries/ip.html</code></li>
+    <li><code>docs/07-helpers/bans-helper.html</code></li>
+    <li><code>docs/07-helpers/cleanup-helper.html</code></li>
 </ul>

@@ -1,88 +1,37 @@
 <div class="eyebrow">THEMES</div>
-
-<h1>Theme Blocks and JavaScript</h1>
-
+<h1>Default Blocks &amp; JavaScript</h1>
 <p class="lead">
-    Default sidebar blocks (visibility, data, cache keys) and theme
-    frontend scripts.
+    Optional theme partials under <code>block/</code> and client scripts under <code>js/</code>
+    for the default theme.
 </p>
-
 <h2>Purpose</h2>
 <p>
-    Reusable PHP blocks under <code>storage/theme/default/block/</code>
-    fill sidebars. JS under <code>js/</code> handles tags, shoutbox,
-    carousel and form helpers.
+    Isolate reusable UI fragments (home blocks, widgets) and progressive-enhancement scripts
+    from page controllers.
 </p>
-
 <h2>Location</h2>
 <pre><code>M-BiTsy/storage/theme/default/block/
 M-BiTsy/storage/theme/default/js/</code></pre>
-
 <h2>GitHub source</h2>
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/storage/theme/default/block">block/</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/storage/theme/default/js">js/</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/storage/theme/default/block" target="_blank" rel="noopener">block/</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/storage/theme/default/js" target="_blank" rel="noopener">js/</a></li>
 </ul>
-
 <h2>How it works</h2>
-<p>Blocks typically use <code>block_begin</code> / <code>block_end</code>, <code>Auth</code>, <code>DB</code>, <code>Cache</code>, <code>e()</code>, <code>__()</code>, <code>url()</code>.</p>
-<p>Visibility often checks login, <code>MEMBERSONLY</code>, <code>view_torrents</code> / <code>view_users</code>, and feature flags (<code>FORUMS</code>, <code>ENABLEINVITES</code>, …).</p>
-
-<h3>Block catalogue (summary)</h3>
-<table>
-    <thead><tr><th>Block</th><th>Role</th><th>Cache (if any)</th></tr></thead>
-    <tbody>
-        <tr><td><code>invite_block</code></td><td>Remaining invites</td><td>—</td></tr>
-        <tr><td><code>latestimages_block</code></td><td>Recent posters (≤8)</td><td>—</td></tr>
-        <tr><td><code>latestuploads_block</code></td><td>Latest 5 torrents</td><td><code>sql.latestuploadsblock</code> 900s</td></tr>
-        <tr><td><code>login_block</code></td><td>Account panel or guest login</td><td>—</td></tr>
-        <tr><td><code>maincats_block</code></td><td>Category nav</td><td>—</td></tr>
-        <tr><td><code>mostactivetorrents_block</code></td><td>Top activity</td><td><code>sql.mostactivetorrents_block</code> 600s</td></tr>
-        <tr><td><code>navigate_block</code></td><td>Main member links</td><td>—</td></tr>
-        <tr><td><code>newestmember_block</code></td><td>Newest members</td><td><code>sql.newestmember_block</code> 600s</td></tr>
-        <tr><td><code>popular_block</code></td><td>PopularCats posters</td><td>—</td></tr>
-        <tr><td><code>search_block</code></td><td>Compact browse search</td><td>—</td></tr>
-        <tr><td><code>serverload_block</code></td><td>OS / load / RAM / uptime</td><td>—</td></tr>
-        <tr><td><code>statistics_block</code></td><td>Site stats</td><td><code>sql.stats_block</code> 120s</td></tr>
-        <tr><td><code>style_block</code></td><td>Theme + language form</td><td>—</td></tr>
-        <tr><td><code>usersonline_block</code></td><td>Active last 15 min</td><td><code>sql.usersonline_block</code> 120s</td></tr>
-    </tbody>
-</table>
-
-<h3>JavaScript</h3>
-<table>
-    <thead><tr><th>File</th><th>Role</th></tr></thead>
-    <tbody>
-        <tr><td><code>checkall.js</code></td><td><code>checkAll(formId)</code> toggle</td></tr>
-        <tr><td><code>tags.js</code></td><td>Tag badge checkboxes, max 5</td></tr>
-        <tr><td><code>usersearch.js</code></td><td>AJAX <code>message/findUser</code> suggestions (jQuery)</td></tr>
-        <tr><td><code>shoutbox.js</code></td><td>AJAX post + 5-minute refresh</td></tr>
-        <tr><td><code>carousel.js</code></td><td>Poster carousel; responsive visible slides</td></tr>
-        <tr><td><code>overlib.js</code></td><td>Legacy tooltips</td></tr>
-    </tbody>
-</table>
-
-<h2>Dependencies</h2>
 <ul>
-    <li><code>Backend\Libs\Cache</code>, <code>Auth</code>, <code>DB</code></li>
-    <li>Feature CONFIG flags and permission fields on the user object</li>
+<li><strong>Blocks</strong> — PHP partials included when feature flags allow (news, shoutbox, latest forum posts, etc.). Prefer requiring them from pages/helpers after data is prepared.</li>
+<li><strong>JavaScript</strong> — Theme-specific behaviour (modals, tag picker, BBCode UI). Keep critical flows working without JS where possible.</li>
+<li>Some UI is emitted directly from helpers (e.g. <code>ForumsHelper::latestforumposts</code>) rather than block files; check both when customising.</li>
 </ul>
-
+<h2>Dependencies</h2>
+<ul><li>Active theme path; feature flags in <code>CONFIG</code></li></ul>
+<h2>Database interaction</h2>
+<p>Block content is usually loaded by the including page/helper.</p>
 <h2>Examples of use</h2>
-<pre><code>// In layout / header sidebar region:
-require THEME_PATH . '/default/block/latestuploads_block.php';</code></pre>
-
-<h2>Adding a block</h2>
-<ol>
-    <li>New PHP file under <code>block/</code></li>
-    <li>Permission checks before private queries</li>
-    <li><code>block_begin</code> / <code>block_end</code>, <code>e()</code>, <code>__()</code></li>
-    <li>Optional <code>Cache</code> for expensive queries</li>
-    <li>Include from header/layout</li>
-</ol>
-
+<pre><code>// Conceptual include from a home page
+require THEME_PATH . '/' . $theme . '/block/some_block.php';</code></pre>
 <h2>Related files</h2>
 <ul>
-    <li>Wiki: Default Theme, Stylesheet, Cache Library</li>
-    <li><code>TagsHelper</code>, shoutbox pages</li>
+<li><code>docs/10-theme/default-theme.html</code></li>
+<li><code>docs/07-helpers/forums-helper.html</code></li>
 </ul>

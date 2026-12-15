@@ -1,27 +1,57 @@
 <div class="eyebrow">GUIDES</div>
 <h1>Passkey and Download Flow</h1>
-<p class="lead">How members authenticate to the tracker and obtain .torrent files.</p>
+<p class="lead">
+    How members authenticate to the tracker and obtain <code>.torrent</code> files with a personalised announce URL.
+</p>
 
-<h2>Passkey</h2>
+<h2>Purpose</h2>
+<p>Connect account identity, announce auth, cookie security, and authorised downloads.</p>
+
+<h2>Location</h2>
 <ul>
-  <li>32-hex string on <code>users.passkey</code>.</li>
-  <li>Created on login if missing (<code>Auth::loginUser</code>).</li>
-  <li>Announce URL template: <code>PASSKEYURL</code> = <code>URLROOT/announce.php?passkey=%s</code>.</li>
-  <li>Remember-me cookie HMAC includes passkey + <code>SITE_SECRET</code> — rotating either breaks cookies.</li>
+    <li><code>users.passkey</code></li>
+    <li><code>announce.php?passkey=…</code></li>
+    <li>Download handlers under <code>page/</code> + files in <code>TORRENT_PATH</code></li>
 </ul>
 
-<h2>Announce</h2>
+<h2>GitHub source</h2>
 <ul>
-  <li>Members-only: passkey required.</li>
-  <li>Open mode: guest announce allowed with uid 0 when policy allows.</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php" target="_blank" rel="noopener">announce.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php" target="_blank" rel="noopener">Auth.php</a></li>
 </ul>
 
-<h2>Download</h2>
+<h2>How it works</h2>
+<h3>Passkey</h3>
 <ul>
-  <li>Authorised download path serves file from <code>TORRENT_PATH</code> (not a public static URL).</li>
-  <li>Torrent announce list is rewritten for the member (TorrentFile / site download logic).</li>
-  <li>Permission: <code>can_download</code>, not download-banned, site rules (thanks/force, wait, etc.).</li>
+    <li>32-hex string on <code>users.passkey</code>.</li>
+    <li>Created on login if missing (<code>Auth::loginUser</code>).</li>
+    <li>Announce URL template: <code>PASSKEYURL</code> = <code>URLROOT/announce.php?passkey=%s</code>.</li>
+    <li>Remember-me cookie HMAC includes passkey + <code>SITE_SECRET</code> — rotating either invalidates cookies.</li>
+</ul>
+<h3>Announce</h3>
+<ul>
+    <li>Members-only: passkey required.</li>
+    <li>Open mode: guest announce may be allowed with uid 0 when policy allows.</li>
+</ul>
+<h3>Download</h3>
+<ul>
+    <li>Authorised path serves from <code>TORRENT_PATH</code> (not a public static directory listing).</li>
+    <li>Announce list is rewritten for the member (TorrentFile / site download logic).</li>
+    <li>Requires download permission, not download-banned, and any site rules (thanks, wait, ratio).</li>
 </ul>
 
-<h2>Related</h2>
-<ul><li>Announce · Auth · TorrentFile · Installation (<code>URLROOT</code>)</li></ul>
+<h2>Dependencies</h2>
+<ul><li><code>URLROOT</code>, <code>SITE_SECRET</code>, <code>MEMBERSONLY</code></li></ul>
+
+<h2>Database interaction</h2>
+<p><code>users.passkey</code>, torrent metadata; peer/snatch updates on announce.</p>
+
+<h2>Examples of use</h2>
+<pre><code>$announce = sprintf(PASSKEYURL, $user-&gt;passkey);</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code></li>
+    <li><code>docs/04-torrents/torrentfile.html</code></li>
+</ul>

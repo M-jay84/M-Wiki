@@ -1,12 +1,51 @@
 <div class="eyebrow">GUIDES</div>
 <h1>Coding Conventions</h1>
+<p class="lead">
+    Project norms for PHP in M-BiTsy so new code matches existing security and structure.
+</p>
+
+<h2>Purpose</h2>
+<p>Reduce review friction and avoid common bugs (direct access, XSS, CSRF, path traversal).</p>
+
+<h2>Location</h2>
+<p>Applies to <code>Backend/</code>, <code>page/</code>, theme PHP, and tracker entry scripts.</p>
+
+<h2>GitHub source</h2>
 <ul>
-  <li><code>declare(strict_types=1);</code> on PHP files.</li>
-  <li>Backend files: <code>defined('RUNAPP') or exit('No direct access');</code></li>
-  <li>Namespace classes under <code>Backend\</code>; autoload path mirrors namespace.</li>
-  <li>Escape output: <code>e()</code>; translate: <code>__()</code>.</li>
-  <li>Prefer helpers/libs over copying SQL into many pages.</li>
-  <li>CSRF on state-changing POST when helpers require it.</li>
-  <li>Validate <code>router_param()</code> and uploads; use <code>basename()</code> for storage names.</li>
-  <li>Don’t commit production secrets.</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy" target="_blank" rel="noopener">M-BiTsy repository</a></li>
+</ul>
+
+<h2>How it works</h2>
+<ul>
+    <li><code>declare(strict_types=1);</code> on PHP files.</li>
+    <li>Backend and library files: <code>defined('RUNAPP') or exit('No direct access');</code></li>
+    <li>Namespace classes under <code>Backend\</code>; autoload path mirrors the namespace.</li>
+    <li>Escape output with <code>e()</code>; translate with <code>__()</code> (then escape if HTML context).</li>
+    <li>Prefer helpers/libs over copying SQL into many pages.</li>
+    <li>CSRF on state-changing POST when the flow uses forms (<code>csrf_field()</code> / <code>csrf_verify()</code>).</li>
+    <li>Validate <code>router_param()</code> values and uploads; use <code>basename()</code> for storage file names.</li>
+    <li>Prepared statements only — never interpolate client data into SQL.</li>
+    <li>Do not commit production secrets (<code>config.php</code>, API keys, real <code>SITE_SECRET</code>).</li>
+    <li>Tracker scripts stay minimal: no full website bootstrap on the hot path.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul><li>Bootstrap (<code>RUNAPP</code>), helper functions, <code>DB</code></li></ul>
+
+<h2>Database interaction</h2>
+<p>Use <code>DB::run()</code> on the website; announce/scrape use their local PDO helpers.</p>
+
+<h2>Examples of use</h2>
+<pre><code>&lt;?php
+declare(strict_types=1);
+defined('RUNAPP') or exit('No direct access');
+
+$id = (int) router_param(0);
+echo e(__('Saved'));</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/14-guides/extending-mbitsy.html</code></li>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/02-functions/helper-functions.html</code></li>
 </ul>

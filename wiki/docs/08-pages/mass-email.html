@@ -1,0 +1,68 @@
+<div class="eyebrow">PAGES</div>
+<h1>Mass E-mail</h1>
+<p class="lead">
+    Staff form to e-mail selected user groups under <code>page/email/</code>,
+    with optional template text under <code>page/email/text/</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Broadcast announcements to one or more class groups using the site mail stack.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/email/
+  view.php
+  submit.php
+  text/          # template snippets if present</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/email" target="_blank" rel="noopener">page/email/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/email/view.php" target="_blank" rel="noopener">view.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/email/submit.php" target="_blank" rel="noopener">submit.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/email/view</code></td><td>Compose form</td></tr>
+        <tr><td><code>/email/submit</code></td><td>POST send to selected groups</td></tr>
+    </tbody>
+</table>
+
+<ul>
+    <li><code>Auth::isStaff()</code>; admin chrome.</li>
+    <li>Loads groups for checkboxes; subject + BBCode body.</li>
+    <li><code>submit.php</code> resolves recipients by selected group ids and sends via the project mailer.</li>
+</ul>
+
+<div class="callout">
+    Prefer small test groups before site-wide sends. Delivery depends on mail CONFIG
+    documented under the e-mail section of the wiki.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, CSRF, BBCode</li>
+    <li>Mailer / SMTP configuration</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>groups</code> (and permissions join for listing)</li>
+    <li><code>users</code> filtered by class for recipients</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('email/view')</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/13-email/mailer.html</code></li>
+    <li><code>docs/08-pages/groups-and-permissions.html</code></li>
+    <li><code>docs/08-pages/admin.html</code></li>
+</ul>

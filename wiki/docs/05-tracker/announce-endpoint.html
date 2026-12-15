@@ -1,122 +1,185 @@
-<div class="eyebrow">TRACKER</div>
+<div class="eyebrow">TRACKER ENDPOINTS</div>
 
 <h1>Announce Endpoint</h1>
 
 <p class="lead">
-    Standalone BitTorrent announce script: peer registration, ratio /
-    snatch accounting, swarm counts, and compact IPv4 peer lists.
+    Standalone BitTorrent announce handler. Clients must use compact peer lists
+    (<code>compact=1</code>). Does not load the main website bootstrap, session, or themes.
 </p>
 
 <h2>Purpose</h2>
+
 <p>
-    Clients report activity and receive other peers. This script does
-    <strong>not</strong> use the main app bootstrap (no session, router,
-    language, or theme). It loads DB config and cached site settings only.
+    Authenticate peers (optional passkey), validate the torrent, maintain the peer swarm,
+    credit upload/download and snatched records, and return a compact bencoded peer list
+    with interval and complete/incomplete counts.
 </p>
-<p>Requires <code>compact=1</code>. Returns IPv4 peers only.</p>
 
 <h2>Location</h2>
+
 <pre><code>M-BiTsy/announce.php</code></pre>
 
-<h2>GitHub source</h2>
 <p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php">
-        announce.php
-    </a>
+    Document-root sibling of <code>index.php</code> and <code>scrape.php</code>.
+    Typical URL: <code>{site}/announce.php</code> (or subdirectory install path).
 </p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php" target="_blank" rel="noopener">announce.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php" target="_blank" rel="noopener">Backend/config/config.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/cache.php" target="_blank" rel="noopener">Backend/config/cache.php</a> (settings snapshot)</li>
+</ul>
 
 <h2>How it works</h2>
+
+<h3>Bootstrap (not <code>init.php</code>)</h3>
+
 <ol>
-    <li>Bootstrap limits, <code>config.php</code>, <code>cache.php</code> → <code>CONFIG</code></li>
-    <li>Log handlers → <code>storage/logs/announce_error.log</code></li>
-    <li>Validate query (binary-safe <code>info_hash</code> / <code>peer_id</code>)</li>
-    <li>Ban check via <code>clients</code> table</li>
-    <li>Passkey / members-only gate</li>
-    <li>Transaction: torrent lock → stale peers → slots → deltas → users/snatched → peers → swarm counts</li>
-    <li>Bencoded compact response</li>
+    <li>Strict errors logged, not displayed; 5s execution limit; 64M memory.</li>
+    <li><code>RUNAPP</code>, require <code>Backend/config/config.php</code>, define
+        <code>CONFIG</code> from <code>Backend/config/cache.php</code>.</li>
+    <li><code>LOG_PATH</code> = <code>storage/logs</code>; optional <code>DEBUG</code>.</li>
+    <li>Headers: <code>Content-Type: text/plain; charset=utf-8</code>, <code>Connection: close</code>.</li>
+    <li>Custom error / exception / shutdown handlers → <code>announce_error.log</code>.</li>
+    <li>Own PDO connection (persistent), not <code>Backend\Libs\DB</code>.</li>
 </ol>
 
-<h2>Dependencies</h2>
+<h3>Helpers</h3>
+
+<table>
+    <thead>
+        <tr><th>Function</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>announce_fail(string $message): never</code></td>
+            <td>Rollback open transaction; log; emit
+                <code>d14:failure reasonN:…e</code>; exit.</td>
+        </tr>
+        <tr>
+            <td><code>get_query_param(string $name): ?string</code></td>
+            <td>Parse binary-safe values from <code>QUERY_STRING</code>
+                (<code>$_GET</code> corrupts binary <code>info_hash</code> / <code>peer_id</code>).</td>
+        </tr>
+        <tr>
+            <td><code>announce_response(array $peers, int $seeders, int $leechers): string</code></td>
+            <td>Compact IPv4 peer blob + interval / min interval from CONFIG.</td>
+        </tr>
+        <tr>
+            <td><code>announce_pdo(PDO $pdo, string $sql, ?array $args): PDOStatement</code></td>
+            <td>Query or prepare/execute; on failure log SQL and fail with “Database Error”.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Input rules</h3>
+
 <ul>
-    <li><code>Backend/config/config.php</code> (DB_* constants)</li>
-    <li><code>Backend/config/cache.php</code> → <code>CONFIG</code></li>
-    <li>Keys: <code>ANNOUNCEINTERVAL</code>, <code>MIN_INTERVAL</code>, <code>PEER_LIMIT</code>, <code>MEMBERSONLY</code></li>
-    <li>PDO / MySQL</li>
+    <li><code>compact=1</code> required.</li>
+    <li><code>info_hash</code> and <code>peer_id</code>: exactly 20 raw bytes → stored as 40-char hex.</li>
+    <li><code>port</code>: 1–65535.</li>
+    <li><code>uploaded</code>, <code>downloaded</code>, <code>left</code>: non-negative digit strings.</li>
+    <li><code>event</code>: empty, <code>started</code>, <code>completed</code>, or <code>stopped</code>.</li>
+    <li>Client IP must be valid IPv4 (<code>REMOTE_ADDR</code>).</li>
+    <li><code>numwant</code> clamped to <code>CONFIG['PEER_LIMIT']</code> (default 50).</li>
+    <li>Seeder flag: <code>left === 0</code> → <code>yes</code>, else <code>no</code>.</li>
+    <li>Client agent key: first 8 bytes of binary peer_id.</li>
 </ul>
 
-<h2>Database interaction</h2>
-<table>
-    <thead><tr><th>Table</th><th>Role</th></tr></thead>
-    <tbody>
-        <tr><td><code>clients</code></td><td>Banned agent (first 8 bytes of peer_id)</td></tr>
-        <tr><td><code>users</code> + <code>groups</code> + <code>permissions</code></td><td>Passkey, enabled/confirmed, can_download, maxslots; upload/download credit</td></tr>
-        <tr><td><code>torrents</code></td><td>Lookup by <code>info_hash</code> / <code>info_hash2</code>; ban/freeleech; seeders/leechers/times_completed</td></tr>
-        <tr><td><code>peers</code></td><td>Insert/update/delete; stale purge (2 × interval)</td></tr>
-        <tr><td><code>snatched</code></td><td>Upsert transfer, seed time, completion, last_event</td></tr>
-    </tbody>
-</table>
+<h3>Client ban</h3>
 
-<h2>Request parameters</h2>
-<table>
-    <thead><tr><th>Param</th><th>Rule</th></tr></thead>
-    <tbody>
-        <tr><td><code>compact</code></td><td>Must be <code>1</code></td></tr>
-        <tr><td><code>info_hash</code></td><td>Exactly 20 binary bytes (from QUERY_STRING)</td></tr>
-        <tr><td><code>peer_id</code></td><td>Exactly 20 binary bytes</td></tr>
-        <tr><td><code>port</code></td><td>1–65535</td></tr>
-        <tr><td><code>uploaded</code> / <code>downloaded</code> / <code>left</code></td><td>Non-negative integers</td></tr>
-        <tr><td><code>event</code></td><td><code>''</code>, <code>started</code>, <code>completed</code>, <code>stopped</code></td></tr>
-        <tr><td><code>passkey</code></td><td>32 hex; required if <code>MEMBERSONLY</code></td></tr>
-        <tr><td><code>numwant</code></td><td>Optional; capped by <code>PEER_LIMIT</code> (default 50)</td></tr>
-    </tbody>
-</table>
-<p>Client IP is <code>REMOTE_ADDR</code> and must be valid IPv4.</p>
-
-<h2>Internal helpers</h2>
-<pre><code>announce_fail(string $message): never     // bencoded failure; rollback if needed
-get_query_param(string $name): ?string    // binary-safe QUERY_STRING parse
-announce_response(array $peers, int $seeders = 0, int $leechers = 0): string
-announce_pdo(PDO $pdo, string $sql, ?array $args = null): PDOStatement</code></pre>
 <p>
-    Response uses <code>ANNOUNCEINTERVAL</code> (default 600) and
-    <code>MIN_INTERVAL</code> (default 30). Compact peers: 4-byte IPv4 + 2-byte port.
+    Lookup <code>clients</code> by <code>agent_name</code> matching the 8-byte agent or its hex form.
+    Match → failure “Client is banned”.
 </p>
 
-<h2>Passkey rules</h2>
+<h3>Passkey / user</h3>
+
 <ul>
-    <li>Format: <code>/^[a-f0-9]{32}$/i</code></li>
-    <li>Account must be enabled, confirmed, <code>can_download = yes</code></li>
-    <li>No passkey + members-only → fail</li>
-    <li>Guests allowed only when members-only is off (uid 0)</li>
+    <li>If <code>passkey</code> present: must match <code>/^[a-f0-9]{32}$/i</code>; load user + group
+        <code>maxslots</code> + permission <code>can_download</code>.</li>
+    <li>Require enabled, confirmed, and download permission.</li>
+    <li>If no passkey and <code>CONFIG['MEMBERSONLY']</code>: fail “Passkey required”.</li>
+    <li>Otherwise anonymous user id 0 is allowed when members-only is off.</li>
 </ul>
 
-<h2>Transaction highlights</h2>
+<h3>Transaction flow</h3>
+
+<ol>
+    <li><strong>Torrent</strong> — <code>SELECT … FOR UPDATE</code> by <code>info_hash</code> or
+        <code>info_hash2</code>; reject missing or banned.</li>
+    <li><strong>Stale peers</strong> — delete peers for this torrent with
+        <code>last_action</code> older than <code>2 × max(300, ANNOUNCEINTERVAL)</code> seconds.</li>
+    <li><strong>Existing peer</strong> — lock row by torrent + peer_id.</li>
+    <li><strong>Slot limit</strong> — new leechers with user id: if group <code>maxslots &gt; 0</code>
+        and count of distinct leeching torrents ≥ max → fail.</li>
+    <li><strong>Deltas</strong> — upload/download since last announce; freeleech torrents credit
+        download ratio as 0 but still record real download on snatched.</li>
+    <li><strong>User stats</strong> — increment <code>users.uploaded</code> / <code>downloaded</code>.</li>
+    <li><strong>Snatched</strong> — upsert seed time (when seeding), events, completed flag.</li>
+    <li><strong>Peer row</strong> — delete on stopped; insert if new; else update IP/port/stats.</li>
+    <li><strong>Swarm</strong> — recount seeders/leechers; update torrent counts, last_action,
+        optional <code>times_completed</code> increment, force <code>visible = 'yes'</code>.</li>
+    <li>Commit; build compact response (empty peer list if stopped or <code>numwant = 0</code>).</li>
+</ol>
+
+<p>
+    Interval defaults: <code>ANNOUNCEINTERVAL</code> (600 in response builder; stale cleanup uses
+    max 300), <code>MIN_INTERVAL</code> (30). Guest-download credit-to-seeders block exists in
+    source but is commented out.
+</p>
+
+<h2>Dependencies</h2>
+
 <ul>
-    <li>Torrent <code>FOR UPDATE</code>; match v1 or v2 hash column</li>
-    <li>Stale peers: <code>last_action</code> older than <code>max(300, ANNOUNCEINTERVAL) * 2</code> seconds</li>
-    <li>New leecher slots: distinct non-seeder torrents vs group <code>maxslots</code></li>
-    <li>Deltas from previous peer counters (not full client totals each time)</li>
-    <li>Freeleech: credited download delta = 0; real download still stored on snatched</li>
-    <li>Seed time on snatched only while <code>left === 0</code></li>
-    <li><code>times_completed</code> +1 only on <code>completed</code> with left 0 and peer was not already a seeder</li>
-    <li><code>stopped</code> deletes peer row; empty peer list if stopped or numwant 0</li>
+    <li><code>Backend/config/config.php</code> — DB constants</li>
+    <li><code>Backend/config/cache.php</code> — settings array as <code>CONFIG</code></li>
+    <li>Writable <code>storage/logs</code> for <code>announce_error.log</code></li>
+    <li>PDO MySQL</li>
+</ul>
+
+<p>
+    Does <strong>not</strong> load autoloader, Auth, Cache, language packs, or router.
+</p>
+
+<h2>Database interaction</h2>
+
+<ul>
+    <li><code>clients</code> — banned agent names</li>
+    <li><code>users</code>, <code>groups</code>, <code>permissions</code> — passkey auth and slots</li>
+    <li><code>torrents</code> — lookup by hash columns; update swarm counters</li>
+    <li><code>peers</code> — swarm membership</li>
+    <li><code>snatched</code> — per-user per-torrent progress</li>
 </ul>
 
 <h2>Examples of use</h2>
-<p>Client URL shape (passkey in path or query depending on how the .torrent was rewritten):</p>
-<pre><code>https://example.com/announce.php?passkey=…&amp;info_hash=…&amp;peer_id=…&amp;port=6881
-  &amp;uploaded=0&amp;downloaded=0&amp;left=12345&amp;compact=1&amp;event=started</code></pre>
 
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>All failures are bencoded <code>failure reason</code></li>
-    <li>Do not use PHP <code>$_GET</code> for binary hash/peer_id</li>
-    <li>Guest-to-seeder credit block exists in source but is commented out</li>
-</ul>
+<pre><code># Client announce (conceptual query string)
+announce.php?info_hash=&lt;20-byte&gt;&amp;peer_id=&lt;20-byte&gt;&amp;port=6881
+  &amp;uploaded=0&amp;downloaded=0&amp;left=12345&amp;compact=1
+  &amp;event=started&amp;passkey=&lt;32-hex&gt;&amp;numwant=50
+</code></pre>
+
+<p>
+    Success body is a bencoded dictionary with <code>complete</code>, <code>incomplete</code>,
+    <code>interval</code>, <code>min interval</code>, and binary <code>peers</code> (6 bytes per IPv4 peer).
+    Failure body is only <code>failure reason</code>.
+</p>
+
+<div class="callout">
+    <strong>Operational notes:</strong>
+    Keep <code>cache.php</code> fresh after settings changes so announce sees new intervals and
+    members-only flags. IPv6 peers are not included in the compact list. Set
+    <code>DEBUG</code> true only temporarily; it writes extra lines to the same error log.
+</div>
 
 <h2>Related files</h2>
+
 <ul>
-    <li><code>scrape.php</code></li>
-    <li><code>Backend/config/config.php</code>, <code>cache.php</code></li>
-    <li><code>TorrentFile</code> (hash forms), <code>SnatchedHelper</code>, cleanup peer purge</li>
+    <li><code>docs/05-tracker/scrape-endpoint.html</code></li>
+    <li><code>docs/01-core/settings-defaults.html</code> (announce interval, peer limit, members-only)</li>
+    <li><code>docs/04-torrents/torrentfile.html</code> (passkey / hash embedding in downloads)</li>
+    <li><code>docs/03-libraries/auth.html</code> (site passkey issuance at login)</li>
 </ul>

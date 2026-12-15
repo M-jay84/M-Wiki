@@ -1,29 +1,66 @@
 <div class="eyebrow">GUIDES</div>
 <h1>Cleanup and Scheduled Tasks</h1>
-<p class="lead">How periodic maintenance runs without a framework scheduler.</p>
+<p class="lead">
+    How periodic maintenance runs without a framework scheduler: web-triggered
+    <code>autoClean()</code>, optional cron, and the <code>tasks</code> table.
+</p>
 
-<h2>Triggers</h2>
+<h2>Purpose</h2>
+<p>
+    Keep peers, visibility, bonus, VIP, pending accounts, logs, freeleech, ratio warnings,
+    invites, and HnR in a consistent state.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php</code></pre>
+
+<h2>GitHub source</h2>
 <ul>
-  <li><strong>Web:</strong> <code>Auth::user(true)</code> in bootstrap → <code>CleanupHelper::autoClean()</code>.</li>
-  <li><strong>Cron (optional):</strong> call <code>autoClean()</code> or <code>run()</code> from CLI so work happens without site traffic.</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php" target="_blank" rel="noopener">CleanupHelper.php</a></li>
 </ul>
 
-<h2>Rate limit</h2>
-<p><code>tasks</code> row <code>task = 'cleanup'</code>; interval <code>AUTOCLEANINTERVAL</code> (min 60s). Conditional UPDATE claims the tick so concurrent requests don’t double-run.</p>
-
-<h2>What <code>run()</code> does</h2>
+<h2>How it works</h2>
+<h3>Triggers</h3>
+<ul>
+    <li><strong>Web:</strong> <code>Auth::user(true)</code> during bootstrap → <code>CleanupHelper::autoClean()</code>.</li>
+    <li><strong>Cron (recommended for quiet sites):</strong> call <code>autoClean()</code> or <code>run()</code> from CLI so work happens without traffic.</li>
+</ul>
+<h3>Rate limit</h3>
+<p>
+    Table <code>tasks</code>, row <code>task = 'cleanup'</code>. Interval from
+    <code>CONFIG['AUTOCLEANINTERVAL']</code> (minimum 60 seconds). A conditional
+    <code>UPDATE … WHERE last_time = ?</code> claims the tick so concurrent requests do not double-run.
+</p>
+<h3>What <code>run()</code> does</h3>
 <ol>
-  <li>Delete stale peers; refresh local torrent seeder/leecher counts</li>
-  <li>Hide long-dead local torrents</li>
-  <li>Seedbonus (separate <code>tasks.bonus</code> / <code>ADDBONUS</code>)</li>
-  <li>VIP expiry, pending signups, log trim</li>
-  <li>Auto freeleech by size</li>
-  <li>Ratio warn, expired warnings, warning ladder</li>
-  <li>Auto invites (rules in code)</li>
-  <li>HnR when enabled</li>
+    <li>Delete stale peers; refresh local torrent seeder/leecher counts</li>
+    <li>Hide long-dead local torrents (<code>MAXDEADTORRENTTIMEOUT</code>)</li>
+    <li>Seedbonus (separate <code>tasks</code> row <code>bonus</code> / <code>ADDBONUS</code>)</li>
+    <li>VIP expiry, pending signups, log trim</li>
+    <li>Auto freeleech by size when enabled</li>
+    <li>Ratio warn, expired warnings, warning ladder</li>
+    <li>Auto invites (rules defined in code)</li>
+    <li>HnR when <code>HNR_ENABLED</code></li>
 </ol>
+<p>Announce also removes stale peers for the <em>current</em> torrent on each announce request.</p>
 
-<p>Announce also deletes stale peers for the <em>current</em> torrent on each announce.</p>
+<h2>Dependencies</h2>
+<ul>
+    <li><code>CONFIG</code> intervals and feature flags</li>
+    <li><code>MessagesHelper</code>, <code>LogsHelper</code></li>
+</ul>
 
-<h2>Related</h2>
-<ul><li>Cleanup helper · Auth · Settings · Peers</li></ul>
+<h2>Database interaction</h2>
+<p><code>tasks</code>, <code>peers</code>, <code>torrents</code>, <code>users</code>, <code>log</code>,
+    <code>snatched</code>, <code>warnings</code>, related tables.</p>
+
+<h2>Examples of use</h2>
+<pre><code>CleanupHelper::autoClean(); // rate-limited
+CleanupHelper::run();       // force full pass (cron/admin)</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/07-helpers/cleanup-helper.html</code></li>
+    <li><code>docs/14-guides/ratio-hnr-freeleech.html</code></li>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+</ul>

@@ -1,41 +1,51 @@
 <div class="eyebrow">PAGES</div>
-
 <h1>Page Builder</h1>
-
 <p class="lead">
-    How M-BiTsy page files are structured, how URLs map to
-    <code>page/</code>, and copy-ready patterns taken from the live source.
+    How M-BiTsy maps URLs to <code>page/</code> PHP files, the standard page skeleton,
+    view vs POST handlers, admin chrome, and a feature-folder map for the rest of this section.
 </p>
 
 <h2>Purpose</h2>
 <p>
-    Every normal website screen is a PHP file under <code>page/</code>.
-    The router includes that file after bootstrap and Auth.
-    This article is the landing guide for writing or reading those files.
-    Detailed per-feature pages can be added later; start here.
+    Every normal website screen is a PHP file under <code>page/</code>. After bootstrap and Auth,
+    <code>router_dispatch()</code> resolves and <code>require</code>s that file. This article is the
+    landing guide for reading or writing pages. Per-feature articles can expand later; start here.
 </p>
 
 <h2>Location</h2>
-<pre><code>M-BiTsy/page/
+<pre><code>M-BiTsy/index.php                         ← front controller
+M-BiTsy/Backend/functions/router_functions.php
+M-BiTsy/page/
+  .htaccess                               ← deny direct access
   home.php
   authorise/login.php
-  contact/view.php
-  contact/submit.php
+  contact/view.php · contact/submit.php
   rule/view.php
-  faq/view.php
-  admin/…          ← separate admin chrome
+  admin/admin_header.php · admin_footer.php · …
+  email/text/*.txt                        ← mail templates (not routed as pages)
   …</code></pre>
 
 <h2>GitHub source</h2>
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page">page/</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/contact/view.php">contact/view.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/contact/submit.php">contact/submit.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/rule/view.php">rule/view.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/authorise/login.php">authorise/login.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page" target="_blank" rel="noopener">page/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">index.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">router_functions.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/contact/view.php" target="_blank" rel="noopener">contact/view.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/contact/submit.php" target="_blank" rel="noopener">contact/submit.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/authorise/login.php" target="_blank" rel="noopener">authorise/login.php</a></li>
 </ul>
 
-<h2>How routing maps to files</h2>
+<h2>How it works</h2>
+
+<h3>Request path</h3>
+<ol>
+    <li>Web server rewrites the public URL to <code>index.php?url=…</code>.</li>
+    <li><code>index.php</code> sets <code>BASEROOT</code>, loads <code>Backend/init.php</code>.</li>
+    <li><code>router_dispatch()</code> parses segments, resolves a file under <code>page/</code>, sets <code>$GLOBALS['params']</code>, <code>require</code>s the file.</li>
+    <li>No match → <code>error(__('No route found'), 404)</code>.</li>
+</ol>
+
+<h3>URL → file mapping</h3>
 <table>
     <thead><tr><th>URL</th><th>File</th><th>Params</th></tr></thead>
     <tbody>
@@ -43,28 +53,33 @@
         <tr><td><code>/authorise/login</code></td><td><code>page/authorise/login.php</code></td><td>—</td></tr>
         <tr><td><code>/contact/view</code></td><td><code>page/contact/view.php</code></td><td>—</td></tr>
         <tr><td><code>/contact/submit</code></td><td><code>page/contact/submit.php</code></td><td>POST handler</td></tr>
-        <tr><td><code>/rule/delete/5</code></td><td><code>page/rule/delete.php</code></td><td><code>router_param(0) = 5</code></td></tr>
-        <tr><td><code>/torrent/view/123</code></td><td><code>page/torrent/view.php</code></td><td><code>router_param(0) = 123</code></td></tr>
+        <tr><td><code>/rule/delete/5</code></td><td><code>page/rule/delete.php</code></td><td><code>router_param(0) = "5"</code></td></tr>
+        <tr><td><code>/torrent/view/123</code></td><td><code>page/torrent/view.php</code></td><td><code>router_param(0) = "123"</code></td></tr>
+        <tr><td><code>/account-signup</code> (single segment)</td><td>hyphen split → <code>account/signup</code> style resolution</td><td>see router</td></tr>
     </tbody>
 </table>
 <p>
-    Feature folders group related actions:
-    <code>view</code>, <code>submit</code>, <code>edit</code>, <code>delete</code>, etc.
-    Direct HTTP access to <code>page/</code> is blocked; only the router should include these files.
+    Resolution walks segments, testing <code>page/{built}.php</code>, then folder
+    <code>index.php</code>. Leftover segments become params. Paths are sanitised
+    (<code>[a-z0-9_-]</code>, lowercased); <code>..</code> is rejected; <code>realpath</code>
+    keeps files under <code>page/</code>.
+</p>
+<p>
+    Feature folders group actions: <code>view</code>, <code>submit</code>, <code>edit</code>,
+    <code>delete</code>, <code>action</code>, <code>admin</code>. Direct HTTP to <code>page/</code>
+    is blocked by <code>.htaccess</code>; only the router should include these files.
 </p>
 
-<h2>Common skeleton (public / member page)</h2>
-<p>Nearly every page follows this order:</p>
+<h3>Common skeleton (public / member page)</h3>
 <ol>
-    <li><code>declare(strict_types=1);</code> + file docblock</li>
+    <li><code>declare(strict_types=1);</code> + short docblock</li>
     <li><code>use</code> Auth, DB, helpers as needed</li>
-    <li><strong>Access checks</strong> (login, staff, members-only, permissions)</li>
-    <li><strong>Load data</strong> (DB / helpers) when needed</li>
+    <li><strong>Access checks</strong> (login, staff, members-only, permission flags)</li>
+    <li><strong>Load data</strong> (DB / helpers)</li>
     <li><code>theme_header(__('Title'));</code></li>
     <li><code>block_begin(…);</code> · <code>render_flash();</code> · HTML body</li>
     <li><code>block_end();</code> · <code>theme_footer();</code></li>
 </ol>
-
 <pre><code>&lt;?php
 
 declare(strict_types=1);
@@ -76,65 +91,43 @@ declare(strict_types=1);
 use Backend\Libs\Auth;
 use Backend\Libs\DB;
 
-// ------------------------------------------------------------------
-// Access check
-// ------------------------------------------------------------------
 if (!Auth::check()) {
     redirect('authorise/login', __('No Permission'), 'info');
 }
 
-// ------------------------------------------------------------------
-// Data
-// ------------------------------------------------------------------
-// $rows = DB::run('…')->fetchAll();
+// $rows = DB::run('…', […])-&gt;fetchAll();
 
-// ------------------------------------------------------------------
-// View
-// ------------------------------------------------------------------
 theme_header(__('My Page'));
 block_begin(__('My Page'));
 render_flash();
 ?&gt;
 
-&lt;!-- === Main content === --&gt;
 &lt;p&gt;&lt;?= e(__('Hello')) ?&gt;&lt;/p&gt;
-&lt;!-- === /Main content === --&gt;
 
 &lt;?php
 block_end();
 theme_footer();</code></pre>
 
-<p>
-    Source files often mark UI regions with HTML comments
-    (<code>&lt;!-- === Contact form === --&gt;</code>). Useful for scanning long views.
-</p>
-
-<h2>Building blocks you will use</h2>
+<h3>Building blocks</h3>
 <table>
     <thead><tr><th>Helper</th><th>Role</th></tr></thead>
     <tbody>
-        <tr><td><code>theme_header</code> / <code>theme_footer</code></td><td>Site chrome (not admin CP)</td></tr>
-        <tr><td><code>block_begin</code> / <code>block_end</code></td><td>Panel with title</td></tr>
-        <tr><td><code>render_flash</code></td><td>Show redirect messages</td></tr>
-        <tr><td><code>url('path')</code> · <code>e()</code> · <code>__()</code></td><td>Links, escape, translate</td></tr>
+        <tr><td><code>theme_header</code> / <code>theme_footer</code></td><td>Public site chrome</td></tr>
+        <tr><td><code>block_begin</code> / <code>block_end</code></td><td>Titled panel</td></tr>
+        <tr><td><code>render_flash</code></td><td>Messages after redirect</td></tr>
+        <tr><td><code>url()</code> · <code>e()</code> · <code>__()</code></td><td>Links, escape, translate</td></tr>
         <tr><td><code>csrf_field()</code> · <code>csrf_verify()</code></td><td>POST protection</td></tr>
         <tr><td><code>is_post()</code> · <code>input_string()</code></td><td>Request helpers</td></tr>
-        <tr><td><code>redirect($path, $msg, $type)</code></td><td>PRG after actions</td></tr>
-        <tr><td><code>captcha_html()</code> · <code>captcha_response()</code></td><td>When CAPTCHA is on</td></tr>
+        <tr><td><code>redirect($path, $msg, $type)</code></td><td>PRG after writes</td></tr>
+        <tr><td><code>captcha_html()</code> · <code>captcha_response()</code></td><td>When CAPTCHA is enabled</td></tr>
         <tr><td><code>format_comment()</code></td><td>BBCode body output</td></tr>
         <tr><td><code>router_param($i)</code></td><td>Trailing URL segments</td></tr>
     </tbody>
 </table>
 
----
-
-<h2>Example A — Form view (GET)</h2>
-<p>
-    Pattern from <code>page/contact/view.php</code> and <code>page/authorise/login.php</code>:
-    view only renders; POST goes to a sibling file.
-</p>
-<pre><code>// page/example/view.php
-theme_header(__('Contact Staff'));
+<h3>Example A — Form view (GET)</h3>
+<p>Pattern from <code>contact/view.php</code> / <code>authorise/login.php</code>: view renders; POST goes to a sibling file.</p>
+<pre><code>theme_header(__('Contact Staff'));
 block_begin(__('Contact Staff'));
 render_flash();
 ?&gt;
@@ -153,15 +146,9 @@ render_flash();
 block_end();
 theme_footer();</code></pre>
 
----
-
-<h2>Example B — Form handler (POST)</h2>
-<p>Pattern from <code>page/contact/submit.php</code>:</p>
-<pre><code>// page/example/submit.php
-use Backend\Libs\Auth;
-use Backend\Libs\DB;
-
-if (!is_post() || !csrf_verify()) {
+<h3>Example B — Form handler (POST)</h3>
+<p>Pattern from <code>contact/submit.php</code>. Handlers usually skip theme chrome; validate, write, redirect.</p>
+<pre><code>if (!is_post() || !csrf_verify()) {
     redirect('example/view', __('Invalid Request'), 'info');
 }
 
@@ -175,23 +162,16 @@ if ($subject === '' || mb_strlen($subject) &lt; 5) {
 // DB::run('INSERT …', […]);
 
 redirect('home', __('Success'), 'success');</code></pre>
-<p>
-    Handlers usually do <strong>not</strong> call <code>theme_header</code>.
-    They validate, write, then <code>redirect()</code> (Post/Redirect/Get).
-</p>
 
----
-
-<h2>Example C — List / read page with permission filter</h2>
-<p>Pattern from <code>page/rule/view.php</code>:</p>
+<h3>Example C — List with permission filter</h3>
+<p>Pattern from <code>rule/view.php</code>: members-only gate, then per-row visibility.</p>
 <pre><code>$currentUser = Auth::user();
 
 if (!Auth::check() &amp;&amp; !empty(CONFIG['MEMBERSONLY'])) {
     redirect('authorise/login', __('No Permission'), 'info');
 }
 
-$rules   = DB::run('SELECT * FROM rules ORDER BY id')-&gt;fetchAll(PDO::FETCH_ASSOC);
-$isStaff = Auth::isStaff();
+$rules = DB::run('SELECT * FROM rules ORDER BY id')-&gt;fetchAll(PDO::FETCH_ASSOC);
 
 theme_header(__('Rule'));
 render_flash();
@@ -203,78 +183,86 @@ foreach ($rules as $row) {
     if (!$canSee) {
         continue;
     }
-
     block_begin(e($row['title'] ?? ''));
     echo format_comment($row['text'] ?? '');
-    // staff edit/delete links…
     block_end();
 }
 
 theme_footer();</code></pre>
 
----
-
-<h2>Example D — Staff-aware view + modal POST</h2>
-<p>
-    Pattern from <code>rule/view.php</code> / <code>faq/view.php</code>:
-    same URL serves members; staff get extra buttons and a modal form
-    posting to <code>rule/edit</code> or <code>faq/section</code> with <code>csrf_field()</code>.
-</p>
+<h3>Example D — Staff-aware UI</h3>
 <ul>
-    <li>Gate destructive actions again in the edit/delete scripts with <code>Auth::isStaff()</code>.</li>
-    <li>Prefer <code>confirm()</code> on delete links.</li>
-    <li>Use <code>e()</code> on all attributes; JSON-encode carefully when injecting into JS.</li>
+    <li>Same view URL for members; staff get edit/delete controls and modal forms with <code>csrf_field()</code>.</li>
+    <li>Re-check <code>Auth::isStaff()</code> (or finer flags) inside edit/delete scripts.</li>
+    <li>Prefer <code>confirm()</code> on delete links; always <code>e()</code> attributes.</li>
 </ul>
 
----
-
-<h2>Example E — “Already logged in” guard</h2>
-<p>From <code>authorise/login.php</code>:</p>
+<h3>Example E — Already logged in</h3>
 <pre><code>if (Auth::check()) {
     redirect('home', __('Already Logged'), 'info');
 }</code></pre>
 
----
-
-<h2>Admin pages (exception)</h2>
+<h3>Admin pages (exception)</h3>
 <p>
-    Staff CP under <code>page/admin/</code> uses
-    <code>admin_header.php</code> / <code>admin_footer.php</code>,
-    not the public theme header/footer.
-    Still enforce staff / <code>control_panel</code> at the top of each admin script.
+    Under <code>page/admin/</code> use <code>admin_header.php</code> / <code>admin_footer.php</code>,
+    not public theme helpers. Enforce staff / <code>control_panel</code> at the top of every admin script.
+    Settings saves should rebuild the settings cache after writing <code>settings</code> rows.
 </p>
 
-<h2>Folder map (feature groups)</h2>
-<p>High-level map of current <code>page/</code> directories:</p>
+<h3>Feature folder map</h3>
 <table>
-    <thead><tr><th>Folder</th><th>Typical concern</th></tr></thead>
+    <thead><tr><th>Folder group</th><th>Typical concern</th></tr></thead>
     <tbody>
         <tr><td><code>authorise</code>, <code>recover</code>, <code>confirmreg</code></td><td>Auth lifecycle</td></tr>
-        <tr><td><code>torrent</code>, <code>torrents</code>, <code>upload</code>, <code>snatch</code>, <code>peers</code></td><td>Torrents &amp; swarm</td></tr>
-        <tr><td><code>forum</code>, <code>topic</code>, <code>post</code>, <code>forumcat</code></td><td>Forums</td></tr>
-        <tr><td><code>message</code>, <code>friend</code>, <code>shoutbox</code></td><td>Social / PM</td></tr>
+        <tr><td><code>torrent</code>, <code>torrents</code>, <code>upload</code>, <code>snatch</code>, <code>peers</code></td><td>Torrents &amp; swarm UI</td></tr>
+        <tr><td><code>forum</code>, <code>topic</code>, <code>post</code>, <code>forumcat</code>, <code>attachment</code></td><td>Forums</td></tr>
+        <tr><td><code>message</code>, <code>friend</code>, <code>shoutbox</code>, <code>bookmark</code>, <code>like</code>, <code>rating</code></td><td>Social / reactions</td></tr>
         <tr><td><code>profile</code>, <code>profilechange</code>, <code>users</code></td><td>Members</td></tr>
         <tr><td><code>rule</code>, <code>faq</code>, <code>news</code>, <code>contact</code></td><td>Site content</td></tr>
-        <tr><td><code>admin</code>, <code>group</code>, <code>permissions</code>, <code>client</code>, <code>ban</code></td><td>Staff tools</td></tr>
-        <tr><td><code>bonus</code>, <code>invite</code>, <code>warning</code>, <code>report</code>, <code>request</code></td><td>Economy / mod</td></tr>
+        <tr><td><code>admin</code>, <code>group</code>, <code>permissions</code>, <code>client</code>, <code>ban</code>, <code>categorie</code></td><td>Staff tools</td></tr>
+        <tr><td><code>bonus</code>, <code>invite</code>, <code>warning</code>, <code>report</code>, <code>request</code>, <code>cheat</code></td><td>Economy / moderation</td></tr>
+        <tr><td><code>email</code></td><td>Mail template assets + related handlers</td></tr>
     </tbody>
 </table>
 
-<h2>New page checklist</h2>
+<h3>New page checklist</h3>
 <ol>
-    <li>Pick folder + filename so the URL is obvious.</li>
+    <li>Choose folder + filename so the URL is obvious.</li>
     <li>Strict types + short docblock.</li>
-    <li>Access check before any sensitive query.</li>
-    <li>Split POST into <code>submit</code>/<code>edit</code>/<code>delete</code> when the view would otherwise mix GET and POST heavily.</li>
+    <li>Access check before any sensitive query or output.</li>
+    <li>Split POST into <code>submit</code> / <code>edit</code> / <code>delete</code> when GET and POST would mix heavily.</li>
     <li>CSRF on every state-changing form.</li>
     <li><code>e()</code> + <code>__()</code> on user-visible strings.</li>
-    <li>Flash + redirect after writes.</li>
-    <li>Add language keys to <code>english.php</code> when introducing new text.</li>
+    <li>Flash + redirect after writes (PRG).</li>
+    <li>Add language keys to <code>storage/language/english.php</code> for new copy.</li>
+    <li>Update wiki <code>navigation.json</code> when a new docs article is permanent.</li>
 </ol>
+
+<h2>Dependencies</h2>
+<ul>
+    <li>Full website bootstrap (<code>RUNAPP</code>, session, <code>CONFIG</code>, Auth)</li>
+    <li>Rewrite rules so <code>?url=</code> is populated</li>
+    <li>Theme helpers for public pages; admin includes for CP</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p>
+    Pages issue queries via <code>DB::run()</code> or helpers. Prefer helpers for shared logic
+    (bookmarks, likes, snatch lists, forums). Never trust <code>router_param()</code> without casting/validation.
+</p>
+
+<h2>Examples of use</h2>
+<pre><code>$id = (int) router_param(0);
+if ($id &lt; 1) {
+    redirect('home', __('Invalid ID'), 'info');
+}</code></pre>
 
 <h2>Related files</h2>
 <ul>
-    <li>Wiki: Front controller · Extending M-BiTsy · Coding conventions · Theme · Language</li>
-    <li><code>Backend/functions/helper_functions.php</code> (theme, CSRF, redirect, url)</li>
-    <li><code>Backend/functions/router_functions.php</code></li>
+    <li><code>docs/00-start/front-controller-and-routing.html</code></li>
+    <li><code>docs/02-functions/router-functions.html</code></li>
+    <li><code>docs/02-functions/helper-functions.html</code></li>
+    <li><code>docs/14-guides/extending-mbitsy.html</code></li>
+    <li><code>docs/14-guides/coding-conventions.html</code></li>
+    <li><code>docs/10-theme/default-theme.html</code></li>
 </ul>

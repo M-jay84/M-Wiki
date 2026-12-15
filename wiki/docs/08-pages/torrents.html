@@ -1,0 +1,110 @@
+<div class="eyebrow">PAGES</div>
+<h1>Torrents Browse, Download and Staff Tools</h1>
+<p class="lead">
+    List and search torrents, stream <code>.torrent</code> files with passkey rewrite,
+    plus catalog, search, reseed, and staff bulk tools under <code>page/torrents/</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Public discovery and download of torrents; staff listing and mass delete.
+    Detail pages live under <code>page/torrent/</code> (singular).
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/torrents/
+  browse.php
+  search.php
+  catalog.php
+  download.php
+  reseed.php
+  admin.php
+  admindelete.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/torrents" target="_blank" rel="noopener">page/torrents/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/torrents/browse.php" target="_blank" rel="noopener">browse.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/torrents/download.php" target="_blank" rel="noopener">download.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/torrents/admin.php" target="_blank" rel="noopener">admin.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/torrents/browse</code></td><td><code>browse.php</code></td><td>Main browse + advanced filters</td></tr>
+        <tr><td><code>/torrents/search</code></td><td><code>search.php</code></td><td>Alternate / focused search UI</td></tr>
+        <tr><td><code>/torrents/catalog</code></td><td><code>catalog.php</code></td><td>Catalog-style listing</td></tr>
+        <tr><td><code>/torrents/download/{id}/{passkey?}</code></td><td><code>download.php</code></td><td>Binary download (no theme)</td></tr>
+        <tr><td><code>/torrents/reseed/{id}</code></td><td><code>reseed.php</code></td><td>Request reseed / notify seeders</td></tr>
+        <tr><td><code>/torrents/admin</code></td><td><code>admin.php</code></td><td>Staff torrent tools</td></tr>
+        <tr><td><code>/torrents/admindelete</code></td><td><code>admindelete.php</code></td><td>Staff bulk delete handler</td></tr>
+    </tbody>
+</table>
+
+<h3>Browse access</h3>
+<ul>
+    <li>If <code>MEMBERSONLY</code> and guest → login.</li>
+    <li>If <code>MEMBERSONLY</code> and <code>view_torrents !== 'yes'</code> → home with “No Torrent View”.</li>
+</ul>
+
+<h3>Browse filters</h3>
+<ul>
+    <li>Keyword: space-separated tokens OR’d as <code>torrents.name LIKE %token%</code>.</li>
+    <li>Category: legacy <code>?cat=</code>, parent_cat, or checkboxes <code>c{id}=1</code>.</li>
+    <li>Dead: default only <code>visible = yes</code>; <code>incldead=1</code> both; <code>=2</code> only dead.</li>
+    <li>Freeleech: all / not free / only free.</li>
+    <li>External: only if <code>ALLOWEXTERNAL</code> (local / external / both).</li>
+    <li>Language: <code>torrentlang</code> id.</li>
+    <li>Sort whitelist: id, name, comments, size, times_completed, seeders, leechers, category; sticky first.</li>
+    <li>Page size 25; rows rendered with <code>TableHelper::torrentTable()</code>.</li>
+</ul>
+
+<h3>Download</h3>
+<ol>
+    <li>Resolve user from session or optional passkey URL segment (joins groups/permissions).</li>
+    <li>Under <code>MEMBERSONLY</code>: require user; check <code>can_download</code>, <code>downloadbanned</code>, <code>view_torrents</code>.</li>
+    <li>Load torrent; reject missing or <code>banned = yes</code>.</li>
+    <li>VIP torrents require VIP / staff level names.</li>
+    <li>Optional <code>FORCETHANKS</code>: non-owner must have a <code>likes</code> row (<code>type = torrent</code>).</li>
+    <li>File at <code>TORRENT_PATH/{id}.torrent</code>.</li>
+    <li>Session key <code>d_{id}</code> increments <code>hits</code> once.</li>
+    <li><strong>Internal:</strong> load with <code>TorrentFile</code>, set announce to <code>URLROOT/announce.php?passkey=…</code> when known, strip <code>announce-list</code>, stream bytes.</li>
+    <li><strong>External:</strong> stream original file unchanged.</li>
+</ol>
+
+<div class="callout">
+    Download does not render theme chrome. Output buffers are cleared before headers.
+    Guests on open sites get no invented passkey in the announce URL.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, <code>TableHelper</code></li>
+    <li><code>TorrentFile</code> for rewrite on download</li>
+    <li><code>CONFIG</code>: MEMBERSONLY, ALLOWEXTERNAL, FORCETHANKS, TORRENTTABLE_COLUMNS (via table helper)</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>torrents</code>, <code>categories</code>, <code>users</code>, <code>torrentlang</code></li>
+    <li><code>likes</code> when force-thanks is on</li>
+    <li><code>groups</code> / <code>permissions</code> on passkey download path</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('torrents/browse?keyword=foo&amp;freeleech=2')
+url('torrents/download/' . $id)
+url('torrents/download/' . $id . '/' . $passkey) // guest / deep link</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/torrent-detail.html</code></li>
+    <li><code>docs/08-pages/upload.html</code></li>
+    <li><code>docs/07-helpers/table-helper.html</code></li>
+    <li><code>docs/04-torrents/torrentfile.html</code></li>
+    <li><code>docs/14-guides/passkey-and-download.html</code></li>
+</ul>

@@ -1,487 +1,137 @@
-
 <div class="eyebrow">CORE LIBRARIES</div>
 
 <h1>Database Library</h1>
 
 <p class="lead">
-    The DB class provides the shared PDO database connection,
-    prepared query execution, database error logging and
-    settings cache management used throughout M-BiTsy.
+    Shared PDO connection, prepared query helpers, error logging, and site settings cache
+    load/rebuild.
 </p>
-
-<h2>Location</h2>
-<pre><code>M-BiTsy/Backend/Libs/DB.php</code></pre>
-
-<h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php">
-        Backend/Libs/DB.php
-    </a>
-</p>
-
-<h2>Namespace</h2>
-
-<pre><code>Backend\Libs</code></pre>
 
 <h2>Purpose</h2>
 
 <p>
-    The DB class centralises database access so application
-    code does not need to create separate PDO connections.
+    Provide a single database access point for the application:
+    <code>DB::run()</code> for queries, proxy methods for PDO lifecycle, and
+    <code>loadSettings()</code> for the <code>CONFIG</code> array used after bootstrap.
 </p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/DB.php</code></pre>
 
 <p>
-    It uses a single shared PDO instance and provides a
-    convenient static method for running SQL statements.
-    It also handles the loading and caching of application
-    settings.
+    Namespace: <code>Backend\Libs</code>. Autoloaded when first referenced.
 </p>
 
-<h2>Requirements</h2>
+<h2>GitHub source</h2>
 
 <ul>
-    <li>PHP PDO extension.</li>
-    <li>PDO MySQL driver.</li>
-    <li>Database constants defined in <code>Backend/config/config.php</code>.</li>
-    <li><code>LOG_PATH</code> defined by the paths file.</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php" target="_blank" rel="noopener">Backend/Libs/DB.php</a></li>
 </ul>
 
-<h2>Loading the Class</h2>
+<h2>How it works</h2>
 
 <p>
-    The application autoloader loads the class automatically
-    when it is first referenced.
+    The class cannot be constructed, cloned or unserialized. Connection is lazy via
+    <code>instance()</code>.
 </p>
 
-<pre><code>use Backend\Libs\DB;</code></pre>
+<h3>Connection — <code>instance(): PDO</code></h3>
 
-<h2>Connection Management</h2>
+<ul>
+    <li>DSN from <code>DB_HOST</code>, <code>DB_NAME</code>, <code>DB_CHAR</code> with
+        <code>DB_USER</code> / <code>DB_PASS</code>.</li>
+    <li>Options: <code>ERRMODE_EXCEPTION</code>, <code>FETCH_ASSOC</code>,
+        <code>EMULATE_PREPARES = false</code>.</li>
+    <li>On failure: log, HTTP 500, exit with detailed message only when
+        <code>$GLOBALS['MBITSY_ERROR_TESTING']</code> is set; otherwise a generic unavailable message.</li>
+</ul>
 
-<h3>DB::instance()</h3>
+<h3>Queries — <code>run(string $sql, array $args = []): PDOStatement</code></h3>
+
+<ul>
+    <li>Empty <code>$args</code> → <code>PDO::query</code>; otherwise prepare + execute.</li>
+    <li>On <code>PDOException</code>: log caller file/line, SQL and sanitised params to
+        <code>LOG_PATH/db_errors.log</code>, then rethrow for the global exception handler.</li>
+</ul>
+
+<h3><code>__callStatic</code></h3>
 
 <p>
-    Returns the shared PDO connection. If a connection has
-    not yet been created, the method creates one using the
-    database constants.
+    Proxies unknown static calls to the PDO instance (<code>lastInsertId</code>,
+    <code>beginTransaction</code>, <code>commit</code>, etc.).
 </p>
 
-<h4>Parameters</h4>
-
-<p>None.</p>
-
-<h4>Return Value</h4>
-
-<p><code>PDO</code> – the shared database connection.</p>
-
-<h4>Example</h4>
-
-<pre><code>$pdo = DB::instance();
-
-$version = $pdo->getAttribute(PDO::ATTR_SERVER_VERSION);</code></pre>
-
-<p>
-    The connection is lazy-loaded. Calling <code>instance()</code>
-    again during the same request returns the existing connection.
-</p>
-
-<h2>Running Queries</h2>
-
-<h3>DB::run()</h3>
-
-<p>
-    Executes an SQL statement. It can run a query directly
-    when no parameters are supplied, or prepare and execute
-    a statement when parameters are supplied.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>DB::run(string $sql, array $args = []): PDOStatement</code></pre>
-
-<h4>Parameters</h4>
+<h3>Settings</h3>
 
 <table>
     <thead>
-        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+        <tr><th>Method</th><th>Behaviour</th></tr>
     </thead>
     <tbody>
         <tr>
-            <td><code>$sql</code></td>
-            <td>string</td>
-            <td>SQL statement. May contain positional <code>?</code> placeholders.</td>
+            <td><code>loadSettings(string $cacheFile): array</code></td>
+            <td>If cache file returns an array, use it. Else
+                <code>SELECT name, value, type FROM settings</code>, cast types
+                (<code>bool</code>/<code>int</code>/<code>float</code>/<code>array</code>/string),
+                write PHP cache atomically, return array.</td>
         </tr>
         <tr>
-            <td><code>$args</code></td>
-            <td>array</td>
-            <td>Values to bind to the placeholders. Defaults to an empty array.</td>
+            <td><code>rebuildSettingsCache(string $cacheFile): void</code></td>
+            <td>Delete cache file then <code>loadSettings</code>.</td>
+        </tr>
+        <tr>
+            <td><code>loadDefaultSettings(string $defaultsFile): array</code></td>
+            <td><code>require</code> defaults file; must return an array or call <code>error()</code>.</td>
+        </tr>
+        <tr>
+            <td><code>valueToStorage(mixed $value, string $type): string</code></td>
+            <td>Convert PHP value to settings table string by type.</td>
         </tr>
     </tbody>
 </table>
 
-<h4>Return Value</h4>
+<h2>Dependencies</h2>
 
-<p>
-    Returns a <code>PDOStatement</code> object.
-</p>
+<ul>
+    <li><code>RUNAPP</code></li>
+    <li>Constants: <code>DB_HOST</code>, <code>DB_USER</code>, <code>DB_PASS</code>,
+        <code>DB_NAME</code>, <code>DB_CHAR</code></li>
+    <li><code>LOG_PATH</code> for <code>db_errors.log</code></li>
+    <li>PDO MySQL extension</li>
+</ul>
 
-<h4>Example – Select One User</h4>
+<h2>Database interaction</h2>
 
-<pre><code>$userId = 10;
+<ul>
+    <li>All application SQL should go through this class.</li>
+    <li>Settings table columns: <code>name</code>, <code>value</code>, <code>type</code>.</li>
+    <li>Cache path used by bootstrap: <code>Backend/config/cache.php</code>.</li>
+</ul>
 
-$user = DB::run(
-    'SELECT * FROM users WHERE id = ? LIMIT 1',
-    [$userId]
-)->fetch();
+<h2>Examples of use</h2>
 
-if ($user) {
-    echo $user['username'];
-}</code></pre>
+<pre><code>use Backend\Libs\DB;
 
-<h4>Example – Select Multiple Rows</h4>
+$row  = DB::run('SELECT * FROM users WHERE id = ?', [$id])->fetch();
+$rows = DB::run('SELECT * FROM users')->fetchAll();
+$id   = DB::lastInsertId();
 
-<pre><code>$users = DB::run(
-    'SELECT id, username FROM users ORDER BY username ASC'
-)->fetchAll();
-
-foreach ($users as $user) {
-    echo $user['username'];
-}</code></pre>
-
-<h4>Example – Insert a Row</h4>
-
-<pre><code>DB::run(
-    'INSERT INTO bookmarks (userid, torrentid) VALUES (?, ?)',
-    [$userId, $torrentId]
-);
-
-$newId = DB::lastInsertId();</code></pre>
-
-<h4>Example – Update a Row</h4>
-
-<pre><code>DB::run(
-    'UPDATE users SET username = ? WHERE id = ?',
-    [$username, $userId]
-);</code></pre>
-
-<h4>Example – Delete a Row</h4>
-
-<pre><code>DB::run(
-    'DELETE FROM bookmarks WHERE userid = ? AND torrentid = ?',
-    [$userId, $torrentId]
-);</code></pre>
+// Bootstrap
+$config = DB::loadSettings(BASEROOT . '/Backend/config/cache.php');
+define('CONFIG', $config);
+</code></pre>
 
 <div class="callout">
-    <strong>Important:</strong>
-    Always use placeholders for values supplied by users or
-    other variable data. Do not concatenate untrusted values
-    directly into SQL statements.
+    <strong>Errors:</strong>
+    Query failures are logged then rethrown. Connection failures exit immediately and do not
+    throw into page code.
 </div>
 
-<h2>PDO Method Proxy</h2>
-
-<h3>DB::__callStatic()</h3>
-
-<p>
-    The class forwards static calls that are not defined as
-    DB methods to the shared PDO connection.
-</p>
-
-<p>
-    This allows methods such as <code>lastInsertId()</code>,
-    <code>beginTransaction()</code>, <code>commit()</code>
-    and <code>rollBack()</code> to be called through DB.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>DB::__callStatic(string $method, array $args): mixed</code></pre>
-
-<h4>Parameters</h4>
-
-<ul>
-    <li><code>$method</code> – the PDO method name.</li>
-    <li><code>$args</code> – arguments to pass to that PDO method.</li>
-</ul>
-
-<h4>Return Value</h4>
-
-<p>
-    Returns whatever the called PDO method returns.
-</p>
-
-<h4>Example – Last Insert ID</h4>
-
-<pre><code>DB::run(
-    'INSERT INTO bookmarks (userid, torrentid) VALUES (?, ?)',
-    [$userId, $torrentId]
-);
-
-$bookmarkId = DB::lastInsertId();</code></pre>
-
-<h4>Example – Transaction</h4>
-
-<pre><code>DB::beginTransaction();
-
-try {
-    DB::run(
-        'UPDATE users SET bonus = bonus + ? WHERE id = ?',
-        [$bonus, $userId]
-    );
-
-    DB::run(
-        'INSERT INTO bonus_log (userid, amount) VALUES (?, ?)',
-        [$userId, $bonus]
-    );
-
-    DB::commit();
-
-} catch (\Throwable $e) {
-    DB::rollBack();
-    throw $e;
-}</code></pre>
-
-<p>
-    This transaction example demonstrates the PDO proxy methods.
-    The actual table names and business rules depend on the
-    feature being implemented.
-</p>
-
-<h2>Database Error Handling</h2>
-
-<p>
-    Query exceptions are caught by <code>DB::run()</code>,
-    logged and re-thrown for the application's global
-    exception handler.
-</p>
-
-<p>
-    The query log records:
-</p>
-
-<ul>
-    <li>Date and time.</li>
-    <li>Database error message.</li>
-    <li>Calling PHP file and line.</li>
-    <li>SQL statement.</li>
-    <li>Sanitised query parameters.</li>
-</ul>
-
-<p>
-    Long string parameters are shortened in the log.
-    Null and boolean values are represented in readable form.
-</p>
-
-<p>
-    Connection failures are logged separately. The application
-    returns a short database-unavailable message rather than
-    continuing with a failed connection.
-</p>
-
-<h2>Settings Management Methods</h2>
-
-<p>
-    DB also contains methods for loading, rebuilding and
-    converting the application's database-backed settings.
-</p>
-
-<h3>DB::loadSettings()</h3>
-
-<p>
-    Loads site settings from a PHP cache file when one is
-    available. If the cache is missing or does not return
-    an array, the method loads settings from the database
-    and rebuilds the cache.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>DB::loadSettings(string $cacheFile): array</code></pre>
-
-<h4>Parameters</h4>
-
-<ul>
-    <li><code>$cacheFile</code> – full filesystem path to the PHP settings cache.</li>
-</ul>
-
-<h4>Return Value</h4>
-
-<p>
-    An associative array containing the site settings.
-</p>
-
-<h4>Database Query</h4>
-
-<pre><code>SELECT name, value, type FROM settings</code></pre>
-
-<h4>Type Conversion</h4>
-
-<table>
-    <thead>
-        <tr><th>Database type</th><th>PHP result</th></tr>
-    </thead>
-    <tbody>
-        <tr><td><code>bool</code></td><td>Boolean</td></tr>
-        <tr><td><code>int</code></td><td>Integer</td></tr>
-        <tr><td><code>float</code></td><td>Float</td></tr>
-        <tr><td><code>array</code></td><td>Array decoded from JSON</td></tr>
-        <tr><td>Other / default</td><td>String</td></tr>
-    </tbody>
-</table>
-
-<h4>Example</h4>
-
-<pre><code>$settings = DB::loadSettings(
-    BASEROOT . '/Backend/config/cache.php'
-);
-
-define('CONFIG', $settings);</code></pre>
-
-<p>
-    The cache is written as a PHP file that returns the
-    settings array. The write uses a temporary file followed
-    by a rename operation.
-</p>
-
-<h3>DB::rebuildSettingsCache()</h3>
-
-<p>
-    Deletes the existing settings cache file, if present,
-    then calls <code>loadSettings()</code> to rebuild it.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>DB::rebuildSettingsCache(string $cacheFile): void</code></pre>
-
-<h4>Parameters</h4>
-
-<ul>
-    <li><code>$cacheFile</code> – full path to the settings cache file.</li>
-</ul>
-
-<h4>Example</h4>
-
-<pre><code>DB::rebuildSettingsCache(
-    BASEROOT . '/Backend/config/cache.php'
-);</code></pre>
-
-<h3>DB::loadDefaultSettings()</h3>
-
-<p>
-    Loads the canonical defaults array from a PHP file.
-    The file must exist and must return an array.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>DB::loadDefaultSettings(string $defaultsFile): array</code></pre>
-
-<h4>Parameters</h4>
-
-<ul>
-    <li><code>$defaultsFile</code> – full filesystem path to the defaults PHP file.</li>
-</ul>
-
-<h4>Return Value</h4>
-
-<p>
-    The defaults associative array.
-</p>
-
-<h4>Example</h4>
-
-<pre><code>$defaults = DB::loadDefaultSettings(
-    BASEROOT . '/Backend/config/defaults.php'
-);</code></pre>
-
-<p>
-    If the file does not exist or does not return an array,
-    the method calls the application's <code>error()</code>
-    function.
-</p>
-
-<h3>DB::valueToStorage()</h3>
-
-<p>
-    Converts a PHP value into the string representation stored
-    in the settings table according to the requested type.
-</p>
-
-<h4>Method Signature</h4>
-
-<pre><code>DB::valueToStorage(mixed $value, string $type): string</code></pre>
-
-<h4>Parameters</h4>
-
-<ul>
-    <li><code>$value</code> – the PHP value to convert.</li>
-    <li><code>$type</code> – the settings type: bool, int, float, array or another type.</li>
-</ul>
-
-<h4>Examples</h4>
-
-<pre><code>$enabled = DB::valueToStorage(true, 'bool');
-// "1"
-
-$count = DB::valueToStorage(25, 'int');
-// "25"
-
-$ratio = DB::valueToStorage(0.75, 'float');
-// "0.75"
-
-$columns = DB::valueToStorage(
-    ['name', 'size', 'seeders'],
-    'array'
-);
-// JSON string</code></pre>
-
-<h2>Complete Public Method Reference</h2>
-
-<table>
-    <thead>
-        <tr><th>Method</th><th>Returns</th><th>Purpose</th></tr>
-    </thead>
-    <tbody>
-        <tr><td><code>instance()</code></td><td>PDO</td><td>Get shared connection.</td></tr>
-        <tr><td><code>run()</code></td><td>PDOStatement</td><td>Execute SQL.</td></tr>
-        <tr><td><code>__callStatic()</code></td><td>mixed</td><td>Proxy PDO methods.</td></tr>
-        <tr><td><code>loadSettings()</code></td><td>array</td><td>Load settings and cache.</td></tr>
-        <tr><td><code>rebuildSettingsCache()</code></td><td>void</td><td>Regenerate settings cache.</td></tr>
-        <tr><td><code>loadDefaultSettings()</code></td><td>array</td><td>Load defaults file.</td></tr>
-        <tr><td><code>valueToStorage()</code></td><td>string</td><td>Convert setting for database storage.</td></tr>
-    </tbody>
-</table>
-
 <h2>Related files</h2>
+
 <ul>
-    <li>
-        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php">
-            Backend/config/config.php
-        </a>
-    </li>
-    <li>
-        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php">
-            Backend/config/defaults.php
-        </a>
-    </li>
-    <li>
-        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php">
-            Backend/init.php
-        </a>
-    </li>
-    <li>
-        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/paths.php">
-            Backend/paths.php
-        </a>
-    </li>
-    <li>
-        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php">
-            Backend/Libs/Auth.php
-        </a>
-    </li>
-    <li>
-        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Cache.php">
-            Backend/Libs/Cache.php
-        </a>
-    </li>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/01-core/settings-defaults.html</code></li>
+    <li><code>docs/12-database/</code></li>
 </ul>

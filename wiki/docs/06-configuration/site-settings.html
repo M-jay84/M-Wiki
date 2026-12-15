@@ -3,99 +3,117 @@
 <h1>Environment Configuration and Site Settings</h1>
 
 <p class="lead">
-    Fixed environment constants vs database-editable settings, defaults,
-    typed conversion and the generated PHP settings cache.
+    Relationship between fixed environment constants, the settings table, the generated
+    cache file, and how changes become visible to the website and tracker endpoints.
 </p>
 
 <h2>Purpose</h2>
+
 <p>
-    Split configuration so the app can connect to the database before
-    loading admin-editable settings, then expose them as <code>CONFIG</code>.
+    Explain how operators configure M-BiTsy after install: what belongs in
+    <code>config.php</code>, what belongs in staff-editable settings, and how to refresh
+    the settings cache safely.
 </p>
 
 <h2>Location</h2>
-<pre><code>M-BiTsy/Backend/config/config.php
-M-BiTsy/Backend/config/defaults.php
-M-BiTsy/Backend/config/cache.php
-M-BiTsy/Backend/Libs/DB.php   (loadSettings / rebuildSettingsCache)</code></pre>
+
+<pre><code>M-BiTsy/Backend/config/
+├── config.php      # DB + URLROOT + announce URL templates
+├── defaults.php    # canonical defaults (PHP array return)
+├── cache.php       # generated CONFIG snapshot (may be absent until first load)
+└── .htaccess       # deny direct web access</code></pre>
 
 <h2>GitHub source</h2>
+
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php">config.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php">defaults.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php">DB.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php" target="_blank" rel="noopener">Backend/config/config.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php" target="_blank" rel="noopener">Backend/config/defaults.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php" target="_blank" rel="noopener">Backend/Libs/DB.php</a> (<code>loadSettings</code> / <code>rebuildSettingsCache</code>)</li>
 </ul>
 
 <h2>How it works</h2>
 
-<h3>Environment (<code>config.php</code>)</h3>
+<h3>Two layers</h3>
+
 <table>
-    <thead><tr><th>Constant</th><th>Purpose</th></tr></thead>
+    <thead>
+        <tr><th>Layer</th><th>Contents</th><th>Changed by</th></tr>
+    </thead>
     <tbody>
-        <tr><td><code>DB_HOST</code> / <code>DB_USER</code> / <code>DB_PASS</code> / <code>DB_NAME</code> / <code>DB_CHAR</code></td><td>PDO connection</td></tr>
-        <tr><td><code>URLROOT</code></td><td>Public site base URL</td></tr>
-        <tr><td><code>ANNOUNCELIST</code></td><td><code>URLROOT/announce.php</code></td></tr>
-        <tr><td><code>PASSKEYURL</code></td><td><code>URLROOT/announce.php?passkey=%s</code></td></tr>
+        <tr>
+            <td>Environment (<code>config.php</code>)</td>
+            <td>Database credentials, <code>URLROOT</code>, <code>ANNOUNCELIST</code>, <code>PASSKEYURL</code></td>
+            <td>Deploy / sysadmin edit on disk</td>
+        </tr>
+        <tr>
+            <td>Site settings</td>
+            <td>Everything in <code>defaults.php</code> (name, mail, HnR, intervals, feature flags, …)</td>
+            <td>Staff UI writing <code>settings</code> rows + cache rebuild</td>
+        </tr>
     </tbody>
 </table>
 
-<h3>Site settings pipeline</h3>
+<h3>Cache lifecycle</h3>
+
 <ol>
-    <li>Canonical defaults in <code>defaults.php</code> (returns array)</li>
-    <li>Live values in <code>settings</code> table (<code>name</code>, <code>value</code>, <code>type</code>)</li>
-    <li><code>DB::loadSettings()</code> prefers <code>cache.php</code>; else DB → write cache</li>
-    <li><code>define('CONFIG', $config)</code> in bootstrap</li>
+    <li>Request loads <code>cache.php</code> if present and valid.</li>
+    <li>Miss → <code>SELECT name, value, type FROM settings</code> → type cast
+        (bool / int / float / array / string) → write <code>cache.php</code>.</li>
+    <li>Staff “save settings” should update the table then call
+        <code>DB::rebuildSettingsCache()</code> so the next request sees new values.</li>
+    <li>Deleting <code>cache.php</code> alone forces a rebuild on the next full bootstrap.</li>
 </ol>
 
-<h3>Setting types</h3>
-<table>
-    <thead><tr><th>type</th><th>PHP result</th></tr></thead>
-    <tbody>
-        <tr><td><code>bool</code></td><td><code>true</code> only for <code>1</code> / <code>true</code></td></tr>
-        <tr><td><code>int</code> / <code>float</code></td><td>Numeric cast</td></tr>
-        <tr><td><code>array</code></td><td>JSON decode (throws on invalid JSON)</td></tr>
-        <tr><td>other</td><td>String</td></tr>
-    </tbody>
-</table>
-<p>After admin save: <code>DB::rebuildSettingsCache($cacheFile)</code>.</p>
+<div class="callout">
+    <strong>Tracker scripts:</strong>
+    <code>announce.php</code> and <code>scrape.php</code> <code>require</code> <code>cache.php</code>
+    directly. If the file is missing they fail at bootstrap; they do not call
+    <code>DB::loadSettings()</code>. Always ensure a valid cache exists after install or
+    mass settings changes.
+</div>
+
+<h3>Install checklist</h3>
+
+<ol>
+    <li>Set real <code>DB_*</code> and <code>URLROOT</code> in <code>config.php</code>.</li>
+    <li>Import schema / seed settings (or let first bootstrap rebuild from DB).</li>
+    <li>Change <code>SITE_SECRET</code> from the sample value (32-character random string).</li>
+    <li>Configure <code>SITEEMAIL</code>, mail transport, and captcha keys as needed.</li>
+    <li>Confirm <code>ANNOUNCELIST</code> / <code>PASSKEYURL</code> match the public announce URL.</li>
+</ol>
 
 <h2>Dependencies</h2>
+
 <ul>
-    <li>Writable <code>Backend/config/</code> for cache rewrite</li>
-    <li><code>settings</code> table populated for production</li>
+    <li><code>Backend\Libs\DB</code> for load/rebuild</li>
+    <li>Writable <code>Backend/config/</code> for cache writes</li>
+    <li>Staff permission to edit settings in the control panel</li>
 </ul>
 
 <h2>Database interaction</h2>
-<p><code>SELECT name, value, type FROM settings</code> when cache missing/invalid.</p>
 
-<h2>Examples of use</h2>
-<pre><code>$name = CONFIG['SITENAME'] ?? 'Site';
-if (!empty(CONFIG['MEMBERSONLY'])) {
-    // members-only behaviour
-}
-
-// After saving admin settings:
-DB::rebuildSettingsCache(BASEROOT . '/Backend/config/cache.php');</code></pre>
-
-<h2>Adding a setting</h2>
-<ol>
-    <li>Default in <code>defaults.php</code></li>
-    <li>Row in <code>settings</code> with correct <code>type</code></li>
-    <li>Admin UI label/description</li>
-    <li>Read via <code>CONFIG['KEY']</code></li>
-    <li>Rebuild cache after save</li>
-</ol>
-
-<h2>Errors and edge cases</h2>
 <ul>
-    <li>Never commit real DB passwords or production <code>SITE_SECRET</code></li>
-    <li>Announce/scrape load <code>cache.php</code> directly — rebuild after tracker-related setting changes</li>
-    <li>Do not use <code>CONFIG</code> before bootstrap finishes</li>
+    <li><code>settings</code> — columns <code>name</code>, <code>value</code>, <code>type</code></li>
+    <li><code>DB::valueToStorage()</code> when writing typed values back to the table</li>
 </ul>
 
+<h2>Examples of use</h2>
+
+<pre><code>// After saving settings in staff code
+use Backend\Libs\DB;
+
+DB::run(
+    'UPDATE settings SET value = ?, type = ? WHERE name = ?',
+    [DB::valueToStorage($value, $type), $type, $name]
+);
+DB::rebuildSettingsCache(BASEROOT . '/Backend/config/cache.php');
+</code></pre>
+
 <h2>Related files</h2>
+
 <ul>
-    <li>Wiki: Settings Reference, Application Bootstrap</li>
-    <li>Admin settings pages</li>
-    <li><code>announce.php</code> / <code>scrape.php</code> (own CONFIG load)</li>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+    <li><code>docs/06-configuration/application-bootstrap.html</code></li>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code> (<code>SITE_SECRET</code>, members-only)</li>
 </ul>

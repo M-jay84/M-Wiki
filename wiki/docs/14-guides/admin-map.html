@@ -1,16 +1,65 @@
 <div class="eyebrow">GUIDES</div>
 <h1>Staff / Admin Map</h1>
-<p class="lead">What staff configuration areas control (index only; page docs later).</p>
+<p class="lead">
+    Index of staff configuration areas and what each area controls. Detailed page docs are deferred
+    until the page folder is documented.
+</p>
 
+<h2>Purpose</h2>
+<p>
+    Give operators a mental map of staff surfaces so they know where to change policy without
+    searching the whole codebase.
+</p>
+
+<h2>Location</h2>
+<p>Staff routes live under <code>page/</code> (exact paths vary by feature). Access is gated by
+    permissions such as <code>control_panel</code> and staff group levels — the router does not
+    authorise by itself.</p>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page" target="_blank" rel="noopener">page/</a> (staff controllers — later wiki)</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php" target="_blank" rel="noopener">Auth.php</a></li>
+</ul>
+
+<h2>How it works</h2>
 <table>
-  <tr><td><strong>Settings</strong></td><td>Site-wide <code>CONFIG</code> (name, tracker intervals, HnR, mail, features).</td></tr>
-  <tr><td><strong>Users / groups</strong></td><td>Accounts, classes, permissions, warns, bans.</td></tr>
-  <tr><td><strong>Torrents</strong></td><td>Edit, ban, freeleech, categories, tags, external flags.</td></tr>
-  <tr><td><strong>Clients</strong></td><td>Agent allow/deny for announce.</td></tr>
-  <tr><td><strong>Forums</strong></td><td>Categories, forums, min class, reorder.</td></tr>
-  <tr><td><strong>Reports / staff messages</strong></td><td>Moderation queue.</td></tr>
-  <tr><td><strong>News / rules / FAQ</strong></td><td>Public content.</td></tr>
-  <tr><td><strong>Bonus shop</strong></td><td>Catalogue costs/types.</td></tr>
-  <tr><td><strong>Logs</strong></td><td>Site log viewer.</td></tr>
+    <thead><tr><th>Area</th><th>What it controls</th></tr></thead>
+    <tbody>
+        <tr><td><strong>Settings</strong></td><td>Site-wide <code>CONFIG</code>: name, tracker intervals, HnR, mail, feature flags. Saves should rebuild settings cache.</td></tr>
+        <tr><td><strong>Users / groups</strong></td><td>Accounts, classes, permissions, warns, bans, VIP, download bans.</td></tr>
+        <tr><td><strong>Torrents</strong></td><td>Edit, ban, freeleech, categories, tags, external flags, visibility.</td></tr>
+        <tr><td><strong>Clients</strong></td><td>Agent allow/deny list consulted on announce.</td></tr>
+        <tr><td><strong>Forums</strong></td><td>Categories, forums, min class, guest read, reorder (<code>ForumsHelper</code>).</td></tr>
+        <tr><td><strong>Reports / staff messages</strong></td><td>Moderation queues and staff communication.</td></tr>
+        <tr><td><strong>News / rules / FAQ</strong></td><td>Public editorial content.</td></tr>
+        <tr><td><strong>Bonus shop</strong></td><td>Catalogue costs and item types.</td></tr>
+        <tr><td><strong>Logs</strong></td><td>Site activity log viewer (<code>log</code> table / <code>LogsHelper</code>).</td></tr>
+        <tr><td><strong>Snatch / HnR admin</strong></td><td>Global snatch filters (<code>SnatchedHelper</code> admin modes).</td></tr>
+        <tr><td><strong>Peers admin</strong></td><td>Live peer overview (<code>PeersHelper</code> mode <code>admin</code>).</td></tr>
+    </tbody>
 </table>
-<p>Requires <code>control_panel</code> / staff level as implemented on each page.</p>
+<p>Each page must check staff permissions; missing checks are bugs.</p>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth::isStaff()</code> / permission flags on the user object</li>
+    <li><code>CONFIG</code> for feature toggles</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p>Varies by area: <code>settings</code>, <code>users</code>, <code>groups</code>, <code>permissions</code>,
+    <code>torrents</code>, <code>clients</code>, forum tables, <code>log</code>, etc.</p>
+
+<h2>Examples of use</h2>
+<pre><code>// Conceptual staff gate in a page
+if (!Auth::isStaff() || ($user-&gt;control_panel ?? '') !== 'yes') {
+    redirect('home', __('No permission'), 'info');
+}</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/14-guides/permissions-and-groups.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code></li>
+</ul>

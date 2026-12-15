@@ -1,83 +1,44 @@
 <div class="eyebrow">DATABASE</div>
-
 <h1>Core Database Tables</h1>
-
 <p class="lead">
-    Members, groups, permissions, settings, bans-related access, and the
-    main torrent / peer / snatch tracker core.
+    Foundational tables for accounts, groups, settings, torrents, peers, and tracker stats.
 </p>
-
 <h2>Purpose</h2>
-<p>
-    Identity, site configuration cache source, and torrent swarm state.
-    Almost every request touches at least one of these tables.
-</p>
-
+<p>Orient developers to the tables every request or announce path is likely to touch.</p>
 <h2>Location</h2>
-<pre><code>Imported SQL schema (install)
-Runtime: MySQL / MariaDB via Backend\Libs\DB</code></pre>
-
+<p>MySQL/MariaDB schema used by M-BiTsy (no ORM).</p>
 <h2>GitHub source</h2>
-<p>
-    Application code that owns these tables (no single schema file required
-    in-tree for this wiki pass):
-</p>
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php">Backend/Libs/DB.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php">announce.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php">Auth.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy" target="_blank" rel="noopener">M-BiTsy repository</a> (schema/SQL assets if shipped with releases)</li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php" target="_blank" rel="noopener">DB.php</a></li>
 </ul>
-
-<h2>How it works — table map</h2>
-
-<h3>users</h3>
-<p>Member accounts: credentials, passkey, class, upload/download, status, preferences, privacy, warnings, bonus, etc.</p>
-<ul>
-    <li>Announce joins on <code>passkey</code> with <code>groups</code> / <code>permissions</code></li>
-    <li>Auth loads session / remember-me identity from here</li>
-</ul>
-
-<h3>groups</h3>
-<p>Member classes: name, colour, <code>maxslots</code>, staff flags. Quoted table name in SQL: <code>`groups`</code>.</p>
-
-<h3>permissions</h3>
-<p>Per-class capability flags (e.g. <code>can_download</code>, <code>view_torrents</code>, <code>view_users</code>).</p>
-
-<h3>settings</h3>
-<p>Editable site settings: <code>name</code>, <code>value</code>, <code>type</code> → loaded into <code>CONFIG</code> via <code>DB::loadSettings()</code>.</p>
-
-<h3>torrents</h3>
-<p>Torrent catalogue: <code>info_hash</code> / <code>info_hash2</code>, sizes, freeleech, banned/visible, seeders/leechers, <code>times_completed</code>, images, uploader, category, …</p>
-<p>Announce locks a row <code>FOR UPDATE</code> and refreshes swarm counts.</p>
-
-<h3>peers</h3>
-<p>Live swarm rows: torrent, peer_id, IP, port, uploaded/downloaded, to_go, seeder, userid, last_action, client, …</p>
-<p>Stale rows purged by announce (2× interval) and cleanup.</p>
-
-<h3>snatched</h3>
-<p>Per user/torrent history: upload/download (real), seed time, completed flag, last_event. Unique uid+tid; upserted from announce.</p>
-
-<h3>categories / tags / torrenttag</h3>
-<p>Browse taxonomy and max-five tag associations (see Tags helper).</p>
-
-<h3>log</h3>
-<p>Site activity log lines (staff-visible history).</p>
-
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Table</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>users</code></td><td>Accounts: credentials, passkey, class, ratio stats, flags (enabled, status, vip, downloadbanned, …), profile fields.</td></tr>
+<tr><td><code>groups</code></td><td>Ranks: <code>group_id</code>, <code>level</code>, colour, staff flags, <code>maxslots</code>, <code>permission_id</code>.</td></tr>
+<tr><td><code>permissions</code></td><td>Capability flags merged onto the Auth user object.</td></tr>
+<tr><td><code>settings</code></td><td><code>name</code>, <code>value</code>, <code>type</code> → runtime <code>CONFIG</code>.</td></tr>
+<tr><td><code>torrents</code></td><td>Listings: hashes, size, owner, freeleech, external, seeders/leechers, visibility, banned, announce list, media fields.</td></tr>
+<tr><td><code>peers</code></td><td>Live swarm rows maintained by announce + cleanup.</td></tr>
+<tr><td><code>snatched</code></td><td>Per-user per-torrent progress, seed time, HnR flags.</td></tr>
+<tr><td><code>categories</code></td><td>Torrent categories / icons.</td></tr>
+<tr><td><code>guests</code></td><td>Guest presence for online counts.</td></tr>
+<tr><td><code>tasks</code></td><td>Cleanup/bonus tick timestamps.</td></tr>
+<tr><td><code>clients</code></td><td>Banned client agent identifiers.</td></tr>
+<tr><td><code>bans</code></td><td>IP/username/email/domain bans.</td></tr>
+</tbody>
+</table>
 <h2>Dependencies</h2>
-<ul>
-    <li>Valid DB_* constants; populated install data for groups/permissions/settings</li>
-</ul>
-
+<ul><li>PDO via <code>Backend\Libs\DB</code>; announce/scrape use their own PDO</li></ul>
 <h2>Database interaction</h2>
-<p>All PDO via <code>DB</code> in the app; announce/scrape use their own PDO connections.</p>
-
-<h2>Logical relationships</h2>
-<pre><code>users.class ──► groups.group_id / permissions.permission_id
-users.id    ──► peers.userid, snatched.uid, torrents.owner, …
-torrents.id ──► peers.torrent, snatched.tid
-settings    ──► CONFIG cache</code></pre>
-
+<p>All access should use prepared statements through <code>DB::run()</code> (website) or announce helpers.</p>
+<h2>Examples of use</h2>
+<pre><code>$row = DB::run('SELECT * FROM torrents WHERE id = ?', [$id])-&gt;fetch();</code></pre>
 <h2>Related files</h2>
 <ul>
-    <li>Wiki: Announce, Scrape, Auth, Groups/Peers/Snatched helpers, Site settings</li>
+<li><code>docs/12-database/forums-messaging-and-community.html</code></li>
+<li><code>docs/05-tracker/announce-endpoint.html</code></li>
+<li><code>docs/03-libraries/auth.html</code></li>
 </ul>

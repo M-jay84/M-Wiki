@@ -1,0 +1,80 @@
+<div class="eyebrow">PAGES</div>
+<h1>Password Recovery</h1>
+<p class="lead">
+    Guest flow to request a recovery e-mail and set a new password using a one-time secret in the URL.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Allow users who can receive mail on their account address to reset passwords without staff intervention.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/recover/
+  view.php
+  submit.php
+  confirm.php
+  confirmok.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/recover" target="_blank" rel="noopener">page/recover/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/recover/view.php" target="_blank" rel="noopener">view.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/recover/submit.php" target="_blank" rel="noopener">submit.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/recover/confirm.php" target="_blank" rel="noopener">confirm.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/recover/confirmok.php" target="_blank" rel="noopener">confirmok.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/recover/view</code></td><td><code>view.php</code></td><td>Request form (e-mail + captcha)</td></tr>
+        <tr><td><code>/recover/submit</code></td><td><code>submit.php</code></td><td>POST: issue secret + send mail</td></tr>
+        <tr><td><code>/recover/confirm/{id}/{secret}</code></td><td><code>confirm.php</code></td><td>New password form (secret length must be 20)</td></tr>
+        <tr><td><code>/recover/confirmok/{id}/{secret}</code></td><td><code>confirmok.php</code></td><td>POST: verify secret, set password</td></tr>
+    </tbody>
+</table>
+
+<h3>Request</h3>
+<ul>
+    <li>Logged-in users are redirected home.</li>
+    <li><code>submit.php</code>: CSRF, captcha, <code>input_email</code>; lookup by e-mail.</li>
+    <li>If not found: redirect with “e-mail not found” (explicit; not fully opaque).</li>
+    <li>On hit: <code>mksecret()</code>, mail template <code>recover</code> with username, IP, id, secret; <code>UPDATE users SET secret</code>; redirect login.</li>
+</ul>
+
+<h3>Reset</h3>
+<ul>
+    <li><code>confirm.php</code> requires id ≥ 1 and secret length exactly 20; posts to <code>confirmok/{id}/{secret}</code>.</li>
+    <li><code>confirmok.php</code>: POST + CSRF; passwords non-empty, match, min length 6; row must match id + secret.</li>
+    <li>Sets new bcrypt hash and rotates secret; redirect login.</li>
+</ul>
+
+<div class="callout">
+    <strong>Note:</strong> Signup min password length is 8; recovery allows 6. Worth aligning in a future hardening pass.
+    Rotating <code>secret</code> invalidates prior recovery and invite links that depended on the old value.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, <code>TTMail</code></li>
+    <li><code>csrf_*</code>, <code>captcha_*</code>, <code>input_email</code>, <code>mksecret</code></li>
+    <li>Mail template <code>page/email/text/recover</code> (via TTMail template name <code>recover</code>)</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p><code>users</code> — read by e-mail; update <code>secret</code> and <code>password</code>.</p>
+
+<h2>Examples of use</h2>
+<pre><code>// Link shape embedded in recovery mail (tokens filled by template)
+url('recover/confirm/' . $id . '/' . $secret)</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/authorise.html</code></li>
+    <li><code>docs/03-libraries/ttmail.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code></li>
+</ul>

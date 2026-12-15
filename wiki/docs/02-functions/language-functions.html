@@ -3,84 +3,82 @@
 <h1>Language Functions</h1>
 
 <p class="lead">
-    Loads the active language pack and provides translation helpers
-    used across M-BiTsy.
+    Load a language pack from disk and translate keys with optional sprintf-style arguments.
 </p>
 
 <h2>Purpose</h2>
+
 <p>
-    Language selection and the global <code>__()</code> translator.
-    Packs live under <code>LANG_PATH</code> and define a <code>LANG</code>
-    array constant.
+    Resolve the visitor language, require the matching pack under <code>LANG_PATH</code>,
+    and expose <code>__()</code> / <code>current_language()</code> for the rest of the request.
 </p>
 
 <h2>Location</h2>
+
 <pre><code>M-BiTsy/Backend/functions/language_functions.php</code></pre>
 
-<h2>GitHub source</h2>
 <p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/language_functions.php">
-        Backend/functions/language_functions.php
-    </a>
+    Language files: <code>storage/language/{name}.php</code> (via <code>LANG_PATH</code>).
+    Each pack must define <code>LANG</code> as an associative array of key → string
+    (<code>const LANG = […]</code> or <code>define('LANG', […])</code>).
 </p>
 
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/language_functions.php" target="_blank" rel="noopener">language_functions.php</a></li>
+</ul>
+
 <h2>How it works</h2>
-<p>Language priority:</p>
+
+<h3><code>load_language(): void</code></h3>
+
 <ol>
-    <li><code>$_SESSION['language']</code></li>
-    <li><code>CONFIG['DEFAULTLANG']</code></li>
-    <li><code>english</code></li>
+    <li>Language candidate: <code>$_SESSION['language']</code> → <code>CONFIG['DEFAULTLANG']</code> → <code>english</code>.</li>
+    <li>Sanitise to letters only (lowercase); empty → <code>english</code>.</li>
+    <li>Require <code>LANG_PATH/{lang}.php</code>; if missing, try <code>english.php</code>.</li>
+    <li>If still missing, return without defining <code>LANG</code> (<code>__()</code> will echo keys).</li>
+    <li>Store resolved code in <code>$GLOBALS['MBITSY_LANG']</code>.</li>
 </ol>
+
+<h3><code>__(string $key, mixed ...$args): string</code></h3>
+
+<ul>
+    <li>Looks up <code>LANG[$key]</code>; missing or non-string → use <code>$key</code>.</li>
+    <li>With extra arguments, runs <code>vsprintf</code> on scalar/null args only (non-scalars become <code>''</code>).</li>
+    <li>Failed format → returns the unformatted text.</li>
+</ul>
+
+<h3><code>current_language(): string</code></h3>
+
 <p>
-    Codes are sanitised to letters only (lowercase) before building
-    <code>LANG_PATH/{code}.php</code>. Missing pack falls back to
-    <code>english.php</code>. Resolved code is stored in
-    <code>$GLOBALS['MBITSY_LANG']</code>.
+    Returns <code>$GLOBALS['MBITSY_LANG']</code> or <code>english</code>.
 </p>
 
 <h2>Dependencies</h2>
+
 <ul>
-    <li><code>LANG_PATH</code>, <code>CONFIG['DEFAULTLANG']</code></li>
-    <li>Session (optional) for preferred language</li>
-    <li>Loaded during bootstrap after config/session</li>
+    <li><code>RUNAPP</code>, <code>LANG_PATH</code>, <code>CONFIG</code> (for default language)</li>
+    <li>Active session if the user-selected language is stored there</li>
 </ul>
 
 <h2>Database interaction</h2>
-<p>None.</p>
 
-<h2>Public API</h2>
+<p>None. Packs are PHP files on disk.</p>
 
-<h3>load_language</h3>
-<pre><code>function load_language(): void</code></pre>
-<p>Called once from bootstrap. Missing both selected and english packs → no <code>LANG</code>; <code>__()</code> returns keys as-is.</p>
+<h2>Examples of use</h2>
 
-<h3>__</h3>
-<pre><code>function __(string $key, mixed ...$args): string</code></pre>
-<p>
-    Looks up <code>LANG[$key]</code>. Extra args go through
-    <code>vsprintf()</code> (scalars/null only; other types become
-    <code>''</code>). Missing key → original key. Does <strong>not</strong>
-    HTML-escape; use <code>e()</code> in templates.
-</p>
-<pre><code>echo e(__('Home'));
-echo e(__('Welcome %s', $username));
-echo e(__('You have %d new messages', $count));</code></pre>
+<pre><code>echo __('Home');
+echo __('No file %s', $filename);
+echo __('Username too long %d', 20);
 
-<h3>current_language</h3>
-<pre><code>function current_language(): string</code></pre>
-<p>Resolved code, or <code>english</code> if unset.</p>
-
-<h2>Language file shape</h2>
-<pre><code>&lt;?php
-const LANG = [
-    'Home' =&gt; 'Home',
-    'Welcome %s' =&gt; 'Welcome %s',
-];</code></pre>
+$lang = current_language();
+</code></pre>
 
 <h2>Related files</h2>
+
 <ul>
-    <li><code>Backend/init.php</code></li>
-    <li><code>Backend/paths.php</code> (<code>LANG_PATH</code>)</li>
-    <li><code>storage/language/*.php</code></li>
-    <li>Wiki: Language and Translation System</li>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/11-language/language-system.html</code></li>
+    <li><code>docs/01-core/paths.html</code> (<code>LANG_PATH</code>)</li>
 </ul>

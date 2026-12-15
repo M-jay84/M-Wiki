@@ -1,134 +1,27 @@
 <div class="eyebrow">HELPER CLASSES</div>
-
 <h1>Table Helper</h1>
-
-<p class="lead">
-    Shared HTML for comment lists and configurable torrent listing
-    tables used across browse, search, profiles and home blocks.
-</p>
-
+<p class="lead">Shared HTML for comment lists and configurable torrent browse tables, plus ratio wait hours.</p>
 <h2>Purpose</h2>
-<p>
-    <code>TableHelper</code> is a final static UI helper. It prints
-    markup; it does not load comment or torrent queries itself.
-    Callers pass prepared row sets.
-</p>
-
+<p>Keep list markup consistent across browse, search, home, and comment threads.</p>
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/Helpers/TableHelper.php</code></pre>
-
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TableHelper.php">
-        Backend/Libs/Helpers/TableHelper.php
-    </a>
-</p>
-
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TableHelper.php" target="_blank" rel="noopener">TableHelper.php</a></li></ul>
 <h2>How it works</h2>
-<ul>
-    <li><code>commentTable()</code> renders comment cards with privacy, edit/delete/report controls.</li>
-    <li><code>torrentTable()</code> builds a responsive table from a column list.</li>
-    <li>Private <code>waitHours()</code> supports the optional wait column for local downloads.</li>
-</ul>
-
-<h2>Dependencies</h2>
-<ul>
-    <li><code>Backend\Libs\Auth</code> (viewer permissions / privacy)</li>
-    <li><code>CONFIG['TORRENTTABLE_COLUMNS']</code> and wait-related settings</li>
-    <li>Helpers such as <code>format_comment()</code>, <code>data_uri()</code>, <code>url()</code>, <code>e()</code>, <code>__()</code>, <code>coloredname()</code></li>
-    <li>Theme assets for health / rating images</li>
-</ul>
-
-<h2>Database interaction</h2>
-<p>
-    None directly. Callers query <code>comments</code>,
-    <code>torrents</code>, categories, users, etc., and pass rows in.
-</p>
-
-<h2>Public API</h2>
-
-<h3>commentTable</h3>
-<pre><code>public static function commentTable(
-    iterable $rows,
-    int $parentId,
-    string $type = ''
-): void</code></pre>
-<p><code>$type</code> is typically <code>torrent</code>, <code>news</code> or <code>req</code>.</p>
-<p>Expected row fields include: <code>id</code>, <code>user</code>, <code>text</code>, <code>added</code>, <code>avatar</code>, <code>title</code>, <code>signature</code>, <code>uploaded</code>, <code>downloaded</code>, <code>privacy</code>.</p>
-<ul>
-    <li><code>user &lt; 1</code> → system comment</li>
-    <li>Strong privacy may hide stats / show private label unless viewer has <code>edit_users</code></li>
-    <li>Edit → <code>comment/submit/{parentId}/{type}</code></li>
-    <li>Delete → <code>comment/delete/{commentId}/{parentId}/{type}</code></li>
-    <li>Report → <code>report/submit</code> with CSRF</li>
-</ul>
-<p>Prints HTML; returns void. Routes must still enforce permissions.</p>
-
-<h3>torrentTable</h3>
-<pre><code>public static function torrentTable(
-    iterable $rows,
-    string $columns = ''
-): void</code></pre>
-<p>
-    Empty <code>$columns</code> → <code>CONFIG['TORRENTTABLE_COLUMNS']</code>.
-    If that is missing, fallback:
-    <code>category,name,dl,size,seeders,leechers</code>.
-</p>
-
 <table>
-    <thead><tr><th>Column key</th><th>Display</th></tr></thead>
-    <tbody>
-        <tr><td><code>category</code></td><td>Category icon/label</td></tr>
-        <tr><td><code>name</code></td><td>Name + New / Freeleech / VIP / Sticky</td></tr>
-        <tr><td><code>dl</code></td><td>Download link</td></tr>
-        <tr><td><code>magnet</code></td><td>Magnet (external) or local indicator</td></tr>
-        <tr><td><code>uploader</code></td><td>Uploader (anon/privacy aware)</td></tr>
-        <tr><td><code>tube</code></td><td>YouTube link</td></tr>
-        <tr><td><code>tmdb</code></td><td>Media metadata link</td></tr>
-        <tr><td><code>comments</code></td><td>Comment count</td></tr>
-        <tr><td><code>nfo</code></td><td>NFO indicator</td></tr>
-        <tr><td><code>size</code></td><td>Formatted size</td></tr>
-        <tr><td><code>completed</code></td><td>Snatch / completed count</td></tr>
-        <tr><td><code>seeders</code> / <code>leechers</code></td><td>Swarm counts</td></tr>
-        <tr><td><code>health</code></td><td>Health image</td></tr>
-        <tr><td><code>external</code></td><td>External/local (when enabled)</td></tr>
-        <tr><td><code>added</code></td><td>Added date</td></tr>
-        <tr><td><code>wait</code></td><td>Remaining download wait (local only)</td></tr>
-        <tr><td><code>rating</code></td><td>Rating display</td></tr>
-        <tr><td><code>admin</code></td><td>Staff controls when allowed</td></tr>
-    </tbody>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>commentTable(iterable $rows, int $parentId, string $type = '')</code></td><td>Renders comment cards with avatar/stats (privacy), BBCode body, edit/delete/report modals.</td></tr>
+<tr><td><code>torrentTable(iterable $rows, string $columns = '')</code></td><td>Columns from argument or <code>TORRENTTABLE_COLUMNS</code>; cells for category, name, dl, magnet, uploader, health, wait, rating, admin, etc.</td></tr>
+<tr><td><code>waitHours(object $user): int</code></td><td>When MEMBERSONLY_WAIT and class in CLASS_WAIT, return hours from ratio/gigs bands; else 0.</td></tr>
+</tbody>
 </table>
-<p>Unknown column keys produce no cell. Rows must supply fields for the selected columns.</p>
-
-<h3>waitHours (private)</h3>
-<pre><code>private static function waitHours(?object $user): int</code></pre>
-<p>
-    Returns 0 when wait is disabled, user missing, or class not in
-    <code>CONFIG['CLASS_WAIT']</code>. Otherwise matches ratio / upload
-    bands (<code>RATIOA</code>/<code>GIGSA</code> → <code>A_WAIT</code>, … through D).
-    External torrents are not subject to wait.
-</p>
-
+<h2>Dependencies</h2>
+<ul><li><code>Auth</code>, <code>CONFIG</code>, BBCode/format helpers, <code>coloredname</code>, <code>mksize</code>, RatingsHelper patterns</li></ul>
+<h2>Database interaction</h2>
+<p>None directly; callers supply joined rows.</p>
 <h2>Examples of use</h2>
-<pre><code>use Backend\Libs\Helpers\TableHelper;
-
-TableHelper::commentTable($comments, $torrentId, 'torrent');
-TableHelper::torrentTable($torrents);
-TableHelper::torrentTable(
-    $torrents,
-    'category,name,dl,size,seeders,leechers,added'
-);</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>Both public methods print and return <code>void</code>.</li>
-    <li>Showing a control is not a substitute for server-side permission checks on the target route.</li>
-</ul>
-
+<pre><code>TableHelper::torrentTable($rows);
+TableHelper::commentTable($comments, $tid, 'torrent');</code></pre>
 <h2>Related files</h2>
-<ul>
-    <li>Browse / search / home / profile torrent lists</li>
-    <li>Comment pages and report flow</li>
-    <li><code>Backend/config/defaults.php</code> (<code>TORRENTTABLE_COLUMNS</code>, wait settings)</li>
-    <li><code>Backend/Libs/Auth.php</code></li>
-</ul>
+<ul><li><code>docs/06-configuration/settings-reference.html</code></li></ul>

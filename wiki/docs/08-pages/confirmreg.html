@@ -1,0 +1,84 @@
+<div class="eyebrow">PAGES</div>
+<h1>Staff: Confirm Registrations</h1>
+<p class="lead">
+    Staff UI to list pending free registrations and bulk-confirm or delete them when admin approval is used.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Support the <code>ACONFIRM</code> (and similar pending) workflow: accounts created with
+    <code>status = pending</code> and <code>invited_by = 0</code> wait for staff action.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/confirmreg/
+  view.php
+  submit.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/confirmreg" target="_blank" rel="noopener">page/confirmreg/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/confirmreg/view.php" target="_blank" rel="noopener">view.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/confirmreg/submit.php" target="_blank" rel="noopener">submit.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/confirmreg/view</code></td><td><code>view.php</code></td><td>Paginated pending list + form</td></tr>
+        <tr><td><code>/confirmreg/submit</code></td><td><code>submit.php</code></td><td>POST bulk confirm or delete</td></tr>
+    </tbody>
+</table>
+
+<h3>Access</h3>
+<p>Both scripts require <code>Auth::isStaff()</code>; others redirect home.</p>
+
+<h3>List query</h3>
+<ul>
+    <li>Count/list: <code>status = 'pending'</code> and <code>invited_by = 0</code> (free signups waiting confirmation).</li>
+    <li>Pagination: 25 per page via <code>pagination()</code>.</li>
+    <li>Columns: username, e-mail, added (timezone-aware display), IP, checkbox <code>ids[]</code>.</li>
+    <li>Uses admin chrome: <code>theme_admin_header</code>, <code>theme_admin_panel</code>, <code>theme_admin_footer</code>.</li>
+</ul>
+
+<h3>Bulk actions</h3>
+<ul>
+    <li><code>submit.php</code>: POST + CSRF; <code>input_multi_ids('ids')</code>; action string.</li>
+    <li><code>delete</code>: DELETE pending free users in the id list.</li>
+    <li>Default: UPDATE those rows to <code>status = confirmed</code>.</li>
+</ul>
+
+<div class="callout">
+    <strong>UI note:</strong> In current <code>view.php</code>, the action &lt;select&gt; sits outside the
+    &lt;form id="confirmreg"&gt; in the markup. Staff flows may need the select moved inside the form
+    (or JS wiring) so <code>action</code> is posted reliably. Document behaviour as implemented; fix in app code if needed.
+</div>
+
+<div class="callout">
+    <strong>Cleanup:</strong> Pending accounts older than <code>SIGNUPTIMEOUT</code> can be removed by
+    <code>CleanupHelper::pendingUser()</code> independently of this staff page.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth::isStaff()</code>, <code>DB</code></li>
+    <li><code>pagination</code>, <code>csrf_field</code>, <code>input_multi_ids</code>, admin theme helpers</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p><code>users</code> — filter pending free registrations; bulk UPDATE status or DELETE.</p>
+
+<h2>Examples of use</h2>
+<pre><code>// After signup with ACONFIRM
+// User is pending → staff opens /confirmreg/view → select ids → confirm or delete</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/authorise.html</code></li>
+    <li><code>docs/07-helpers/cleanup-helper.html</code></li>
+    <li><code>docs/14-guides/admin-map.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+</ul>

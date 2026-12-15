@@ -1,268 +1,40 @@
 <div class="eyebrow">DATABASE</div>
-
 <h1>Supporting and Integration Tables</h1>
-
 <p class="lead">
-    Attachments metadata, countries, languages, themes, bonus catalogue,
-    client bans, guests, scheduled tasks and TMDB cache rows.
+    Tags, TMDB metadata, and other satellite tables that enrich torrents or integrate external services.
 </p>
-
 <h2>Purpose</h2>
-<p>Lookup catalogues and integration side-tables that support the core tracker and UI.</p>
-
+<p>Describe optional enrichment storage that is not required for announce to function.</p>
 <h2>Location</h2>
-<pre><code>docs/12-database/supporting-and-integration-tables.html</code></pre>
-
+<p>Same application database; files under <code>storage/tmdb</code>, etc.</p>
 <h2>GitHub source</h2>
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/AttachmentsHelper.php">AttachmentsHelper.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php">CleanupHelper.php</a> (tasks)</li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php">TmdbHelper.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php">announce.php</a> (clients)</li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TagsHelper.php" target="_blank" rel="noopener">TagsHelper.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php" target="_blank" rel="noopener">TmdbHelper.php</a></li>
 </ul>
-
 <h2>How it works</h2>
-
 <table>
-    <thead><tr><th>Table</th><th>Purpose</th><th>Notes</th></tr></thead>
-    <tbody>
-        <tr><td><code>attachments</code></td><td>File metadata</td><td>Disk under <code>ATTACHMENT_PATH</code>; dual naming</td></tr>
-        <tr><td><code>countries</code></td><td>Flags / names</td><td><code>users.country</code></td></tr>
-        <tr><td><code>languages</code></td><td>UI language list</td><td>≠ <code>torrentlang</code></td></tr>
-        <tr><td><code>stylesheets</code></td><td>Theme list</td><td>uri → theme folder</td></tr>
-        <tr><td><code>bonus</code></td><td>Shop catalogue</td><td>type: traffic/invite/VIP/HnR/…</td></tr>
-        <tr><td><code>clients</code></td><td>Client match / block</td><td>Announce agent check</td></tr>
-        <tr><td><code>guests</code></td><td>Recent visitor IPs</td><td>UNIQUE ip; Auth guest count</td></tr>
-        <tr><td><code>tasks</code></td><td>Last run per job name</td><td>CleanupHelper intervals</td></tr>
-        <tr><td><code>tmdb</code></td><td>Cached media metadata</td><td>torrentid + id_tmdb; files in TMDB_PATH</td></tr>
-    </tbody>
+<thead><tr><th>Table</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>tags</code></td><td>Tag definitions: name, colour, type.</td></tr>
+<tr><td><code>torrenttag</code></td><td>Many-to-many torrent ↔ tag (max 5 tags in helper).</td></tr>
+<tr><td><code>tmdb</code></td><td>Cached media metadata per torrentid; posters on disk via <code>TMDB_PATH</code>.</td></tr>
+<tr><td><code>torrents.tmdb</code> / <code>poster</code></td><td>Link and local poster filename on the torrent row.</td></tr>
+</tbody>
 </table>
-
-<p><strong>DB vs disk:</strong> deleting a row does not always delete the file (and vice versa). Cleanup must consider both.</p>
-
+<p>
+    API keys live in settings (<code>_TMDBAPIKEY</code>, <code>_OMDBAPIKEY</code>, <code>_RAWGAPIKEY</code>).
+    Without keys, TMDB UI fields stay empty.
+</p>
+<h2>Dependencies</h2>
+<ul><li>Optional cURL/GD for poster download</li></ul>
+<h2>Database interaction</h2>
+<p>Upserts from upload/edit flows; reads on torrent detail views.</p>
+<h2>Examples of use</h2>
+<pre><code>TagsHelper::save_torrent_tags($tid, $ids);
+TmdbHelper::submit($tid, $url);</code></pre>
 <h2>Related files</h2>
 <ul>
-    <li>Wiki: Storage directories, Theme style block, Cleanup helper, TMDB helper, Announce client ban</li>
+<li><code>docs/07-helpers/tags-helper.html</code></li>
+<li><code>docs/07-helpers/tmdb-helper.html</code></li>
 </ul>
-
-    <section id="attachments">
-        <h2>attachments</h2>
-        <p><strong>Purpose:</strong> stores metadata for uploaded attachments. The actual file is stored separately in the application's storage directory.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Attachment ID.</td></tr>
-                <tr><td><code>content_id</code></td><td>Associated content record ID.</td></tr>
-                <tr><td><code>view_count</code></td><td>Attachment view count.</td></tr>
-                <tr><td><code>user_id</code></td><td>Member who uploaded the attachment.</td></tr>
-                <tr><td><code>upload_date</code></td><td>Upload timestamp stored as an integer.</td></tr>
-                <tr><td><code>filename</code></td><td>Stored filename.</td></tr>
-                <tr><td><code>file_size</code></td><td>File size in bytes.</td></tr>
-                <tr><td><code>file_hash</code></td><td>Stored file hash.</td></tr>
-                <tr><td><code>attach_count</code></td><td>Stored attachment count value.</td></tr>
-                <tr><td><code>content_type</code></td><td>Associated content type, defaulting to <code>post</code>.</td></tr>
-                <tr><td><code>topicid</code></td><td>Associated topic ID.</td></tr>
-            </tbody>
-        </table>
-        <p>Indexes: <code>content_id</code>, <code>topicid</code> and <code>file_hash</code>.</p>
-        <p>The metadata record and physical file must be managed together. Removing a database row without considering the stored file can leave an orphaned file.</p>
-    </section>
-
-    <section id="countries">
-        <h2>countries</h2>
-        <p><strong>Purpose:</strong> stores country names and their flag/domain references.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Country ID.</td></tr>
-                <tr><td><code>name</code></td><td>Country name.</td></tr>
-                <tr><td><code>flagpic</code></td><td>Flag image reference.</td></tr>
-                <tr><td><code>domain</code></td><td>Three-character country/domain code.</td></tr>
-            </tbody>
-        </table>
-        <p>Members refer to countries through <code>users.country</code>.</p>
-    </section>
-
-    <section id="languages">
-        <h2>languages</h2>
-        <p><strong>Purpose:</strong> stores the available interface language records.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Language record ID.</td></tr>
-                <tr><td><code>uri</code></td><td>Language file/directory reference.</td></tr>
-                <tr><td><code>name</code></td><td>Language display name.</td></tr>
-            </tbody>
-        </table>
-        <p>This table is separate from <code>torrentlang</code>, which contains the language choices used for torrent metadata.</p>
-    </section>
-
-    <section id="stylesheets">
-        <h2>stylesheets</h2>
-        <p><strong>Purpose:</strong> stores the available site theme/stylesheet choices.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Stylesheet record ID.</td></tr>
-                <tr><td><code>uri</code></td><td>Theme or stylesheet directory reference.</td></tr>
-                <tr><td><code>name</code></td><td>Display name.</td></tr>
-            </tbody>
-        </table>
-        <p>Member theme preferences are stored separately in <code>users.stylesheet</code>.</p>
-    </section>
-
-    <section id="bonus">
-        <h2>bonus</h2>
-        <p><strong>Purpose:</strong> stores the available bonus-shop rewards and their costs.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Reward ID.</td></tr>
-                <tr><td><code>title</code></td><td>Reward name.</td></tr>
-                <tr><td><code>cost</code></td><td>Bonus-point cost.</td></tr>
-                <tr><td><code>value</code></td><td>Reward value.</td></tr>
-                <tr><td><code>descr</code></td><td>Reward description.</td></tr>
-                <tr><td><code>type</code></td><td>Reward type: traffic, invite, VIP, other or HnR.</td></tr>
-            </tbody>
-        </table>
-        <p>The <code>type</code> column determines how the application interprets a reward. The table defines the reward catalogue; member bonus balances are stored separately.</p>
-    </section>
-
-    <section id="clients">
-        <h2>clients</h2>
-        <p><strong>Purpose:</strong> stores BitTorrent client matching rules and blocking settings used by the tracker.</p>
-        <p>Primary key: <code>agent_id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>agent_id</code></td><td>Client rule ID.</td></tr>
-                <tr><td><code>agent_name</code></td><td>Recognised client name.</td></tr>
-                <tr><td><code>match_type</code></td><td>Matching method: <code>peer_id</code>, <code>peer_prefix</code> or <code>user_agent</code>.</td></tr>
-                <tr><td><code>match_value</code></td><td>Value or pattern used for matching.</td></tr>
-                <tr><td><code>hits</code></td><td>Number of recorded matches.</td></tr>
-                <tr><td><code>blocked</code></td><td>Whether the matching client is blocked.</td></tr>
-                <tr><td><code>comment</code></td><td>Administrative note.</td></tr>
-                <tr><td><code>ins_date</code></td><td>Rule creation date.</td></tr>
-                <tr><td><code>addedby</code></td><td>Member/staff ID that added the rule.</td></tr>
-            </tbody>
-        </table>
-        <p>Unique key: <code>match_type, match_value</code>.</p>
-        <p>Additional index: <code>blocked</code>.</p>
-        <p>The matching method determines which announce information is compared against the stored value. The tracker must apply the matching method consistently when identifying and blocking clients.</p>
-    </section>
-
-    <section id="guests">
-        <h2>guests</h2>
-        <p><strong>Purpose:</strong> stores recently seen visitor IP addresses and their associated timestamps.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>ip</code></td><td>Visitor IP address.</td></tr>
-                <tr><td><code>time</code></td><td>Stored timestamp.</td></tr>
-            </tbody>
-        </table>
-        <p>Unique key: <code>ip</code>.</p>
-        <p>The unique key allows the application to update an existing visitor record rather than inserting duplicate rows for the same IP address.</p>
-    </section>
-
-    <section id="tasks">
-        <h2>tasks</h2>
-        <p><strong>Purpose:</strong> stores the last execution timestamp for named scheduled tasks.</p>
-        <p>Primary key: <code>task</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>task</code></td><td>Task identifier.</td></tr>
-                <tr><td><code>last_time</code></td><td>Last recorded execution time as an integer timestamp.</td></tr>
-            </tbody>
-        </table>
-        <p>The primary key ensures one timestamp record per task name.</p>
-        <p>Task scheduling code can compare the stored timestamp against the current time to determine whether a task is due.</p>
-    </section>
-
-    <section id="tmdb">
-        <h2>tmdb</h2>
-        <p><strong>Purpose:</strong> stores cached movie and television metadata associated with tracker torrents.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Local metadata record ID.</td></tr>
-                <tr><td><code>id_tmdb</code></td><td>External TMDB ID.</td></tr>
-                <tr><td><code>title</code></td><td>Title.</td></tr>
-                <tr><td><code>genre</code></td><td>Genre information.</td></tr>
-                <tr><td><code>plot</code></td><td>Plot summary.</td></tr>
-                <tr><td><code>actor</code></td><td>Actor information.</td></tr>
-                <tr><td><code>date</code></td><td>Associated release/date value.</td></tr>
-                <tr><td><code>image</code></td><td>Image reference.</td></tr>
-                <tr><td><code>url</code></td><td>External information URL.</td></tr>
-                <tr><td><code>trailer</code></td><td>Trailer reference.</td></tr>
-                <tr><td><code>duration</code></td><td>Runtime/duration information.</td></tr>
-                <tr><td><code>producer</code></td><td>Producer information.</td></tr>
-                <tr><td><code>season</code></td><td>Season number.</td></tr>
-                <tr><td><code>episodes</code></td><td>Episode count/value.</td></tr>
-                <tr><td><code>status</code></td><td>Stored status information.</td></tr>
-                <tr><td><code>creator</code></td><td>Creator information.</td></tr>
-                <tr><td><code>type</code></td><td>Metadata type.</td></tr>
-                <tr><td><code>torrentid</code></td><td>Associated torrent ID.</td></tr>
-            </tbody>
-        </table>
-        <p>Indexes: <code>torrentid</code> and <code>id_tmdb</code>.</p>
-        <p>The local ID and external TMDB ID serve different purposes. The <code>torrentid</code> field links the metadata record to a tracker torrent.</p>
-    </section>
-
-    <section id="relationships">
-        <h2>Logical relationships</h2>
-        <pre><code>users
- ├── attachments.user_id
- ├── clients.addedby
- └── countries / profile references
-
-forum_posts
- └── attachments.content_id
-
-forum_topics
- └── attachments.topicid
-
-torrents
- ├── tmdb.torrentid
- └── torrentlang (separate torrent language table)
-
-tasks
- └── task scheduler execution state
-
-bonus
- └── reward catalogue</code></pre>
-        <p>These relationships are maintained by application code. No foreign key constraints are declared in the supplied schema.</p>
-    </section>
-
-    <section id="storage">
-        <h2>Database records and physical storage</h2>
-        <p>Several tables contain references to files stored outside the database.</p>
-        <ul>
-            <li><code>attachments</code> stores uploaded attachment metadata.</li>
-            <li><code>stylesheets</code> stores theme references; theme files live in the theme directory.</li>
-            <li><code>languages</code> stores language references; translation files live in the language directory.</li>
-            <li><code>tmdb</code> stores metadata and image references; cached image files may live in the TMDB storage directory.</li>
-        </ul>
-        <p>Database cleanup and filesystem cleanup should be considered together. A database row does not necessarily contain the physical file itself.</p>
-    </section>
-
-    <section id="maintenance">
-        <h2>Maintenance considerations</h2>
-        <ul>
-            <li>Validate attachment ownership and content association before allowing downloads or deletion.</li>
-            <li>Use the correct client matching method when applying client rules.</li>
-            <li>Keep task identifiers stable so scheduled jobs can find their previous execution records.</li>
-            <li>Do not confuse interface languages with torrent content languages.</li>
-            <li>Check whether a theme or language file exists before presenting it as an available selection.</li>
-            <li>When refreshing external metadata, preserve the local torrent association.</li>
-            <li>Keep bonus reward definitions separate from the member's current bonus balance.</li>
-        </ul>
-    </section>
-</article>

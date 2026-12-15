@@ -1,123 +1,47 @@
 <div class="eyebrow">INTEGRATIONS</div>
-
 <h1>Email System</h1>
-
 <p class="lead">
-    Central mail service: PHP <code>mail()</code> or PHPMailer SMTP,
-    templates, HTML wrapper and error reporting.
+    Outbound mail via <code>TTMail</code>: native PHP <code>mail()</code> or PHPMailer SMTP,
+    with templates under <code>page/email/text/</code>.
 </p>
-
 <h2>Purpose</h2>
 <p>
-    All outbound mail should go through <code>Backend\Libs\TTMail</code>
-    so transport, From handling and templates stay consistent.
+    Deliver registration, recovery, contact, PM notification, and system emails using site settings.
 </p>
-
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/TTMail.php
-M-BiTsy/Backend/Libs/PHPMailer/   (bundled)
-M-BiTsy/page/email/text/          (templates)</code></pre>
-
+M-BiTsy/Backend/Libs/PHPMailer/
+M-BiTsy/page/email/text/   (templates; page docs later)</code></pre>
 <h2>GitHub source</h2>
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/TTMail.php">TTMail.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/Backend/Libs/PHPMailer">PHPMailer/</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/TTMail.php" target="_blank" rel="noopener">TTMail.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/Backend/Libs/PHPMailer" target="_blank" rel="noopener">PHPMailer/</a></li>
 </ul>
-
 <h2>How it works</h2>
-
-<h3>Configuration (<code>CONFIG</code>)</h3>
-<table>
-    <thead><tr><th>Key</th><th>Default</th><th>Role</th></tr></thead>
-    <tbody>
-        <tr><td><code>mail_type</code></td><td><code>php</code></td><td><code>php</code> | <code>smtp</code> | <code>phpmailer</code> | <code>pear</code>*</td></tr>
-        <tr><td><code>mail_smtp_host</code></td><td><code>localhost</code></td><td>SMTP host</td></tr>
-        <tr><td><code>mail_smtp_port</code></td><td><code>25</code></td><td>Port</td></tr>
-        <tr><td><code>mail_smtp_ssl</code></td><td><code>false</code></td><td>Encryption on</td></tr>
-        <tr><td><code>mail_smtp_auth</code></td><td><code>false</code></td><td>Auth on</td></tr>
-        <tr><td><code>mail_smtp_user</code> / <code>mail_smtp_pass</code></td><td>empty</td><td>Credentials</td></tr>
-        <tr><td><code>SITEEMAIL</code> / <code>SITENAME</code></td><td>site cfg</td><td>Default From / branding</td></tr>
-    </tbody>
-</table>
-<p>* <code>pear</code> is an alias for PHPMailer SMTP — PEAR Mail is not used.</p>
-<p>SSL: port <code>465</code> → SMTPS; other ports → STARTTLS when encryption is on.</p>
-
-<h3>Public API</h3>
-<pre><code>new TTMail()
-
-send(string $to, string $subject, string $message,
-     string $additionalHeaders = '', string $additionalParameters = ''): bool
-
-sendTemplate(string $to, string $subject, string $templateName,
-             array $vars = [], bool $styled = true): bool
-
-static template(string $name, array $vars = []): string
-static style(string $plain): string
-
-getError(): string
-getTransport(): string   // e.g. php | phpmailer</code></pre>
-
-<p>
-    <strong>send()</strong> validates To/From, strips CRLF from To/subject,
-    detects HTML via <code>strip_tags</code>, then dispatches to native or PHPMailer.
-</p>
-<p>
-    <strong>template()</strong> loads the first readable match under
-    <code>page/email/text/</code> for <code>{name}</code>, <code>{name}.txt</code>, or
-    <code>{name}.php</code> (basename only). Built-in tokens:
-    <code>%sitename%</code>, <code>%siteurl%</code>; plus caller <code>$vars</code>.
-</p>
-<p>
-    <strong>style()</strong> HTML-escapes plain text, <code>nl2br</code>, wraps in
-    the site HTML email layout (do not pass pre-built HTML).
-</p>
-
+<ul>
+<li><code>mail_type</code>: <code>php</code> (default) or <code>smtp</code>/<code>phpmailer</code>/<code>pear</code> → PHPMailer SMTP.</li>
+<li>SMTP host/port/auth/ssl from settings; port 465 uses SMTPS when SSL enabled.</li>
+<li><code>send()</code> validates addresses, strips header injection characters, detects HTML bodies.</li>
+<li><code>template()</code> / <code>sendTemplate()</code> load <code>%token%</code> templates; optional HTML style wrapper.</li>
+<li><code>MessagesHelper::newinsert</code> may email when user <code>notifs</code> contains <code>[pm]</code>.</li>
+</ul>
+<div class="callout">
+    <strong>Acceptance ≠ delivery:</strong> a true return means the transport accepted the message.
+    Configure SPF/DKIM and a real <code>SITEEMAIL</code> for production.
+</div>
 <h2>Dependencies</h2>
 <ul>
-    <li><code>CONFIG</code> mail keys; valid <code>SITEEMAIL</code></li>
-    <li>SMTP path: bundled PHPMailer files present</li>
-    <li>Native path: working PHP <code>mail()</code> / MTA</li>
+<li><code>CONFIG</code> mail keys, <code>SITEEMAIL</code>, <code>SITENAME</code></li>
+<li>Local MTA or reachable SMTP server</li>
 </ul>
-
 <h2>Database interaction</h2>
-<p>None. Callers (signup, recover, PM notify, staff tools) decide when to send.</p>
-
+<p>None in TTMail; callers supply addresses. User email/notifs read by message helpers.</p>
 <h2>Examples of use</h2>
-<pre><code>use Backend\Libs\TTMail;
-
-$mail = new TTMail();
-
-// Plain
-$ok = $mail-&gt;send('user@example.com', 'Welcome', 'Thanks for joining.');
-
-// Template + HTML wrapper
-$ok = $mail-&gt;sendTemplate(
-    'user@example.com',
-    'Welcome to M-BiTsy',
-    'welcome',
-    ['username' =&gt; 'Bob']
-);
-
-if (!$ok) {
-    $err = $mail-&gt;getError();
-}</code></pre>
-
-<pre><code>// Template body only
-$body = TTMail::template('welcome', ['username' =&gt; 'Bob']);</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>Invalid email → <code>false</code> + error string</li>
-    <li>Missing template → <code>sendTemplate</code> fails</li>
-    <li><code>mail()</code> returning true ≠ inbox delivery</li>
-    <li>Template vars are not auto-escaped — escape untrusted values for HTML templates</li>
-    <li>Keep SMTP credentials out of public repos</li>
-</ul>
-
+<pre><code>$mail = new \Backend\Libs\TTMail();
+$mail-&gt;sendTemplate($email, $subject, 'welcome', ['username' =&gt; $name]);</code></pre>
 <h2>Related files</h2>
 <ul>
-    <li>Wiki: Email Library (<code>docs/03-ibraries/ttmail.html</code>) — same class, API focus</li>
-    <li>Wiki: Settings Reference (mail_* keys)</li>
-    <li><code>MessagesHelper</code> (PM email notify when <code>[pm]</code> in notifs)</li>
-    <li>Signup / recover / invite flows</li>
+<li><code>docs/03-libraries/ttmail.html</code></li>
+<li><code>docs/06-configuration/settings-reference.html</code></li>
+<li><code>docs/07-helpers/messages.html</code></li>
 </ul>

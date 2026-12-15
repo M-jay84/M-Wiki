@@ -1,125 +1,28 @@
 <div class="eyebrow">HELPER CLASSES</div>
-
 <h1>Likes Helper</h1>
-
-<p class="lead">
-    Loads reaction counts and builds Like / Thanks controls for
-    torrents, forum posts, comments and user profiles.
-</p>
-
+<p class="lead">Like and thanks reactions for torrents, forum posts, comments, and users.</p>
 <h2>Purpose</h2>
-<p>
-    <code>LikesHelper</code> reads the <code>likes</code> table and
-    generates UI. It does not insert or delete reactions — that is
-    handled by the <code>like/submit/…</code> route.
-</p>
-
+<p>Aggregate counts, current-user state, and toggle buttons.</p>
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/Helpers/LikesHelper.php</code></pre>
-
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LikesHelper.php">
-        Backend/Libs/Helpers/LikesHelper.php
-    </a>
-</p>
-
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LikesHelper.php" target="_blank" rel="noopener">LikesHelper.php</a></li></ul>
 <h2>How it works</h2>
-<p>
-    Allowed types: <code>torrent</code>, <code>forum</code>,
-    <code>comment</code>, <code>user</code>.
-    Allowed reactions: <code>like</code>, <code>thanks</code>.
-</p>
-<p>
-    <code>get()</code> aggregates counts, then (if logged in) loads
-    the current user’s reactions.
-    <code>count()</code> and <code>button()</code> call
-    <code>get()</code> internally.
-</p>
-
+<p>Types: <code>torrent|forum|comment|user</code>. Reactions: <code>like|thanks</code>.</p>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>get(int $id, string $type): array</code></td><td><code>like</code>, <code>thanks</code>, <code>liked</code>, <code>thanked</code>.</td></tr>
+<tr><td><code>count(…, string $reaction = 'like'): string</code></td><td>HTML count span.</td></tr>
+<tr><td><code>button(…, string $reaction = 'like'): string</code></td><td>POST form to <code>like/submit/…</code>; guests get login link for likes only.</td></tr>
+</tbody>
+</table>
 <h2>Dependencies</h2>
-<ul>
-    <li><code>Backend\Libs\DB</code></li>
-    <li><code>Backend\Libs\Auth</code></li>
-    <li><code>url()</code>, <code>e()</code>, <code>__()</code>, optional <code>csrf_field()</code></li>
-</ul>
-
+<ul><li><code>Auth</code>, <code>DB</code>, optional <code>csrf_field()</code></li></ul>
 <h2>Database interaction</h2>
-<table>
-    <thead><tr><th>Table</th><th>Fields</th><th>Operation</th></tr></thead>
-    <tbody>
-        <tr>
-            <td><code>likes</code></td>
-            <td><code>user</code>, <code>liked</code>, <code>type</code>, <code>reaction</code></td>
-            <td>SELECT only</td>
-        </tr>
-    </tbody>
-</table>
-
-<h2>Public API</h2>
-
-<h3>get</h3>
-<pre><code>public static function get(int $id, string $type): array</code></pre>
-<p>
-    Returns
-    <code>['like' =&gt; int, 'thanks' =&gt; int, 'liked' =&gt; bool, 'thanked' =&gt; bool]</code>.
-    Invalid id/type returns zeros and false without querying.
-    Guests get public counts; personal flags stay false.
-</p>
-
-<h3>count</h3>
-<pre><code>public static function count(
-    int $id,
-    string $type,
-    string $reaction = 'like'
-): string</code></pre>
-<p>
-    HTML count: heart + number for like; labelled thanks count for
-    <code>thanks</code>.
-</p>
-
-<h3>button</h3>
-<pre><code>public static function button(
-    int $id,
-    string $type,
-    string $reaction = 'like'
-): string</code></pre>
-<p>Invalid inputs → empty string.</p>
-<ul>
-    <li>Guests + like → login link (<code>authorise/login</code>)</li>
-    <li>Guests + thanks → empty string</li>
-    <li>Members → POST form to <code>like/submit/{id}/{type}/{action}</code></li>
-</ul>
-<table>
-    <thead><tr><th>State</th><th>Action</th></tr></thead>
-    <tbody>
-        <tr><td>Not liked</td><td><code>like</code></td></tr>
-        <tr><td>Already liked</td><td><code>unlike</code></td></tr>
-        <tr><td>Not thanked</td><td><code>thanks</code></td></tr>
-        <tr><td>Already thanked</td><td><code>unthanks</code></td></tr>
-    </tbody>
-</table>
-<p>Includes <code>csrf_field()</code> when that helper exists.</p>
-
+<p><code>likes</code> — <code>user</code>, <code>liked</code>, <code>type</code>, <code>reaction</code>.</p>
 <h2>Examples of use</h2>
-<pre><code>use Backend\Libs\Helpers\LikesHelper;
-
-$r = LikesHelper::get($torrentId, 'torrent');
-echo LikesHelper::count($torrentId, 'torrent');
-echo LikesHelper::button($torrentId, 'torrent');
-echo LikesHelper::button($postId, 'forum', 'thanks');</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>Types and reactions are hard allow-lists.</li>
-    <li>Helper never writes reactions; submit route must validate auth, CSRF, type, action and ownership.</li>
-    <li>Use consistent type names app-wide (e.g. forum posts use <code>forum</code>, not <code>post</code>).</li>
-</ul>
-
+<pre><code>echo LikesHelper::button($tid, 'torrent', 'thanks');
+echo LikesHelper::count($tid, 'torrent');</code></pre>
 <h2>Related files</h2>
-<ul>
-    <li><code>Backend/Libs/Auth.php</code></li>
-    <li><code>Backend/Libs/DB.php</code></li>
-    <li>Route <code>like/submit/…</code></li>
-    <li>Table <code>likes</code></li>
-</ul>
+<ul><li><code>docs/06-configuration/settings-reference.html</code> (ALLOWLIKES, FORCETHANKS)</li></ul>

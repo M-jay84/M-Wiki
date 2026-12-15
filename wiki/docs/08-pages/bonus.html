@@ -1,0 +1,83 @@
+<div class="eyebrow">PAGES</div>
+<h1>Seedbonus Shop</h1>
+<p class="lead">
+    Member point balance, exchange catalogue, and staff management of bonus options
+    under <code>page/bonus/</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Let members spend <code>users.seedbonus</code> on catalogue items (invites, upload credit, VIP)
+    while staff define cost, type, and value.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/bonus/
+  view.php submit.php update.php delete.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/bonus" target="_blank" rel="noopener">page/bonus/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/bonus/view.php" target="_blank" rel="noopener">view.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/bonus/submit.php" target="_blank" rel="noopener">submit.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/bonus/view</code></td><td>Shop UI + staff add/edit modal</td></tr>
+        <tr><td><code>/bonus/submit</code></td><td>POST exchange points for an option</td></tr>
+        <tr><td><code>/bonus/update</code></td><td>POST staff create/update option</td></tr>
+        <tr><td><code>/bonus/delete/{id}</code></td><td>Staff delete option</td></tr>
+    </tbody>
+</table>
+
+<h3>Member view</h3>
+<ul>
+    <li>Login required.</li>
+    <li>Shows current seedbonus and rows from <code>bonus</code> (title, description, cost, exchange button).</li>
+    <li>Footer explains earning via <code>CONFIG['BONUSPERTIME']</code> and interval from <code>CONFIG['ADDBONUS']</code> (seconds → minutes).</li>
+</ul>
+
+<h3>Exchange (<code>submit.php</code>)</h3>
+<ol>
+    <li>CSRF + load option by id; require balance ≥ cost.</li>
+    <li>Deduct with race-safe update: <code>seedbonus = seedbonus - cost WHERE seedbonus &gt;= cost</code>.</li>
+    <li>Apply by <code>type</code>:
+        <ul>
+            <li><code>invite</code> → increment <code>users.invites</code> by value</li>
+            <li><code>traffic</code> → add value bytes to <code>uploaded</code></li>
+            <li><code>VIP</code> → set <code>vip = 1</code> and extend/set <code>vipuntil</code> (+30 days)</li>
+        </ul>
+    </li>
+</ol>
+
+<div class="callout">
+    Staff catalogue types in the modal are <code>invite</code>, <code>traffic</code>, and <code>VIP</code>.
+    Points are typically accrued by seedtime/cron using CONFIG bonus keys — not in this page set.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, CSRF</li>
+    <li><code>CONFIG['ADDBONUS']</code>, <code>CONFIG['BONUSPERTIME']</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>bonus</code> — id, title, descr, cost, type, value</li>
+    <li><code>users.seedbonus</code>, invites, uploaded, vip, vipuntil</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('bonus/view')
+// POST bonus/submit with id={optionId}</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/profile.html</code></li>
+    <li><code>docs/06-configuration/site-settings.html</code></li>
+</ul>

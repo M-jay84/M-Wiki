@@ -1,0 +1,100 @@
+<div class="eyebrow">PAGES</div>
+<h1>Torrent Upload</h1>
+<p class="lead">
+    Upload form and POST handler: parse <code>.torrent</code>, store metadata and files,
+    tags, optional TMDB, external scrape, shoutbox and log.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Let permitted users introduce new torrents into the site tracker (or external trackers when allowed).
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/upload/
+  torrent.php   ← form
+  submit.php    ← processor</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/upload/torrent.php" target="_blank" rel="noopener">torrent.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/upload/submit.php" target="_blank" rel="noopener">submit.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/upload/torrent</code></td><td><code>torrent.php</code></td><td>GET form</td></tr>
+        <tr><td><code>/upload/submit</code></td><td><code>submit.php</code></td><td>POST multipart handler</td></tr>
+    </tbody>
+</table>
+
+<h3>Permissions</h3>
+<ul>
+    <li>Members-only guest → login.</li>
+    <li><code>can_upload === 'yes'</code> required.</li>
+    <li>If <code>UPLOADERSONLY</code>, non-staff are refused.</li>
+</ul>
+
+<h3>Form fields</h3>
+<ul>
+    <li>Shows announce URL(s) from <code>ANNOUNCELIST</code> (fallback local <code>announce.php</code>).</li>
+    <li>Required <code>.torrent</code>; optional NFO; name; category; language; BBCode description.</li>
+    <li>Optional: TMDB input, YouTube URL, two images, tags picker.</li>
+    <li>Staff (Moderator+): freeleech and VIP checkboxes.</li>
+    <li>If <code>ANONYMOUSUPLOAD</code>: anonymous checkbox.</li>
+    <li>Upload rules HTML from <code>UPLOADRULES</code>.</li>
+</ul>
+
+<h3>Submit pipeline</h3>
+<ol>
+    <li>POST + CSRF; re-check upload permissions.</li>
+    <li>Validate torrent upload (extension, safe filename chars, is_uploaded_file).</li>
+    <li>Optional NFO ≤ 65535 bytes.</li>
+    <li>Move to <code>TORRENT_PATH/pending-{random}.torrent</code>.</li>
+    <li><code>TorrentFile::load</code> → name, protocol (v1/v2/hybrid), hashes, file tree, size, announce.</li>
+    <li>Internal if announce ∈ <code>ANNOUNCELIST</code>; else external (blocked if <code>ALLOWEXTERNAL</code> off).</li>
+    <li>Validate images against <code>IMAGEMAXFILESIZE</code> and <code>ALLOWEDIMAGETYPES</code>.</li>
+    <li>INSERT <code>torrents</code> row; rename file to <code>{id}.torrent</code> or roll back.</li>
+    <li>Store NFO as <code>{id}.nfo</code>; images via <code>save_image</code> (rollback on failure).</li>
+    <li><code>TagsHelper::save_torrent_tags</code>; optional <code>TmdbHelper::submit</code>.</li>
+    <li>Log + system shoutbox line (omit username if anonymous).</li>
+    <li>External: <code>Scraper::ScrapeId</code>; redirect to <code>torrent/view/{id}</code>.</li>
+</ol>
+
+<div class="callout">
+    Hash handling: pure v2 uses truncated v2 hash as primary; hybrid stores v1 + truncated v2;
+    v1 uses classic info hash. Staff freeleech/VIP flags are accepted from POST — enforce staff
+    again in <code>submit.php</code> if tightening security (form already gates checkboxes).
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>TorrentFile</code>, <code>Scraper</code></li>
+    <li><code>TagsHelper</code>, <code>TmdbHelper</code>, <code>LogsHelper</code></li>
+    <li>Paths: <code>TORRENT_PATH</code>, <code>NFOS_PATH</code>, <code>IMAGE_PATH</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>torrents</code> INSERT/UPDATE; DELETE on failed finalize</li>
+    <li><code>torrenttag</code> / tags; <code>tmdb</code>; <code>shoutbox</code>; site log</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>// Form posts multipart to:
+url('upload/submit')
+
+// Success lands on:
+url('torrent/view/' . $id)</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/torrents.html</code></li>
+    <li><code>docs/04-torrents/torrentfile.html</code></li>
+    <li><code>docs/04-torrents/scraper.html</code></li>
+    <li><code>docs/14-guides/external-vs-internal-torrents.html</code></li>
+</ul>

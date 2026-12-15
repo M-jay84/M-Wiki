@@ -1,0 +1,83 @@
+<div class="eyebrow">PAGES</div>
+<h1>Forum Categories Admin</h1>
+<p class="lead">
+    Staff management of forum categories and forums: create, edit, reorder, delete,
+    and set min read/write class and guest read.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Structure the board tree shown on <code>forum/view</code>. Linked from the admin sidebar under Content → Forum.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/forumcat/
+  admin.php
+  catsubmit.php
+  catdelete.php
+  forumsubmit.php
+  forumdelete.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/forumcat" target="_blank" rel="noopener">page/forumcat/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/forumcat/admin.php" target="_blank" rel="noopener">admin.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/forumcat/admin</code></td><td><code>admin.php</code></td><td>UI + reorder via extra params</td></tr>
+        <tr><td><code>/forumcat/admin/{catId}/up|down</code></td><td><code>admin.php</code></td><td><code>ForumsHelper::reorder</code></td></tr>
+        <tr><td><code>/forumcat/admin/{catId}/{forumId}/up|down</code></td><td><code>admin.php</code></td><td><code>ForumsHelper::reorderForum</code></td></tr>
+        <tr><td><code>/forumcat/catsubmit</code></td><td><code>catsubmit.php</code></td><td>POST add/edit category</td></tr>
+        <tr><td><code>/forumcat/catdelete/{id}</code></td><td><code>catdelete.php</code></td><td>Delete category</td></tr>
+        <tr><td><code>/forumcat/forumsubmit</code></td><td><code>forumsubmit.php</code></td><td>POST add/edit forum</td></tr>
+        <tr><td><code>/forumcat/forumdelete/{id}</code></td><td><code>forumdelete.php</code></td><td>Delete forum</td></tr>
+    </tbody>
+</table>
+
+<h3>Access</h3>
+<p><code>Auth::isStaff()</code> on admin UI; submit/delete handlers must enforce staff as well.</p>
+
+<h3>Admin UI</h3>
+<ul>
+    <li>Admin chrome: <code>theme_admin_header</code> / panel / footer.</li>
+    <li>Table of categories with nested forums; up/down sort controls.</li>
+    <li>Modals for category (name, sort) and forum (name, sort, description, category, sub, minclassread, minclasswrite, guest_read).</li>
+    <li>Group list from <code>ForumsHelper::getForums(0)</code> for class dropdowns.</li>
+</ul>
+
+<div class="callout">
+    Forum fields <code>minclassread</code>, <code>minclasswrite</code>, and <code>guest_read</code>
+    drive the ACL checks in <code>topic/view</code> and <code>post/view</code>. Changing them
+    immediately affects who can list or open threads.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>ForumsHelper::getCats</code>, <code>getForums</code>, <code>reorder</code>, <code>reorderForum</code></li>
+    <li>CSRF on submit forms</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>forumcats</code> — id, name, sort</li>
+    <li><code>forum_forums</code> — category, name, description, sort, minclass*, guest_read, sub</li>
+    <li>Deletes should consider topics/posts under a forum (see delete handlers)</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('forumcat/admin')
+url('forumcat/admin/' . $catId . '/up')
+url('forumcat/admin/' . $catId . '/' . $forumId . '/down')</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/forum.html</code></li>
+    <li><code>docs/08-pages/admin.html</code></li>
+    <li><code>docs/07-helpers/forums-helper.html</code></li>
+</ul>

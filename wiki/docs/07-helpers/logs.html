@@ -1,85 +1,19 @@
 <div class="eyebrow">HELPER CLASSES</div>
-
 <h1>Logs Helper</h1>
-
-<p class="lead">
-    Appends site activity entries to the database
-    <code>log</code> table.
-</p>
-
+<p class="lead">Append truncated lines to the site activity log.</p>
 <h2>Purpose</h2>
-<p>
-    <code>LogsHelper</code> is the central write path for staff and
-    system activity messages (edits, deletes, freeleech changes,
-    cleanup events, and similar). It is write-only: it does not list,
-    search, or delete log rows.
-</p>
-
+<p>Staff-visible audit trail for deletes, freeleech, cleanup, etc.</p>
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/Helpers/LogsHelper.php</code></pre>
-
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LogsHelper.php">
-        Backend/Libs/Helpers/LogsHelper.php
-    </a>
-</p>
-
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LogsHelper.php" target="_blank" rel="noopener">LogsHelper.php</a></li></ul>
 <h2>How it works</h2>
-<p>
-    <code>write()</code> trims the message, ignores empty strings,
-    truncates text longer than 2000 characters (appending an ellipsis),
-    then inserts <code>added</code> (current datetime) and
-    <code>txt</code>.
-</p>
-
+<p><code>write(string $text)</code> — ignore empty; truncate to 2000 chars + ellipsis; INSERT into <code>log (added, txt)</code>.</p>
 <h2>Dependencies</h2>
-<ul>
-    <li><code>Backend\Libs\DB</code></li>
-    <li>PHP <code>date()</code></li>
-</ul>
-
+<ul><li><code>DB</code></li></ul>
 <h2>Database interaction</h2>
-<table>
-    <thead><tr><th>Table</th><th>Fields</th><th>Operation</th></tr></thead>
-    <tbody>
-        <tr>
-            <td><code>log</code></td>
-            <td><code>added</code>, <code>txt</code></td>
-            <td>INSERT</td>
-        </tr>
-    </tbody>
-</table>
-<pre><code>INSERT INTO log (added, txt) VALUES (?, ?)</code></pre>
-
-<h2>Public API</h2>
-
-<h3>write</h3>
-<pre><code>public static function write(string $text): void</code></pre>
-<table>
-    <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
-    <tbody>
-        <tr><td><code>$text</code></td><td>string</td><td>Activity description</td></tr>
-    </tbody>
-</table>
-<p><strong>Returns:</strong> void.</p>
-
+<p><code>log</code> table. Retention via <code>CleanupHelper::deleteLogs</code> / <code>LOGCLEAN</code>.</p>
 <h2>Examples of use</h2>
-<pre><code>use Backend\Libs\Helpers\LogsHelper;
-
-LogsHelper::write('Staff deleted torrent ID ' . $torrentId);
-LogsHelper::write('User updated torrent details: ' . $torrentId);</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>Empty / whitespace-only messages are ignored.</li>
-    <li>Messages over 2000 characters are truncated with <code>…</code>.</li>
-    <li>Typical callers: <code>CleanupHelper</code>, staff controllers, upload/edit flows.</li>
-</ul>
-
+<pre><code>LogsHelper::write('Torrent #' . $id . ' deleted by staff');</code></pre>
 <h2>Related files</h2>
-<ul>
-    <li><code>Backend/Libs/Helpers/CleanupHelper.php</code></li>
-    <li><code>Backend/Libs/DB.php</code></li>
-    <li>Database table <code>log</code></li>
-</ul>
+<ul><li><code>docs/07-helpers/cleanup-helper.html</code></li></ul>

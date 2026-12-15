@@ -3,91 +3,103 @@
 <h1>Router Functions</h1>
 
 <p class="lead">
-    Maps friendly URLs to PHP files under <code>page/</code> and exposes
-    leftover segments as route parameters.
+    File-based router: map <code>?url=</code> path segments to a PHP file under <code>page/</code>
+    and expose leftover segments as route parameters.
 </p>
 
 <h2>Purpose</h2>
+
 <p>
-    File-based router used by the front controller after bootstrap.
-    Reads rewritten <code>?url=</code>, resolves a page file, stores
-    remaining segments in <code>$GLOBALS['params']</code>, and includes
-    the page.
+    Implement <code>router_dispatch()</code> and helpers used by the front controller after bootstrap.
+    Authorisation is not performed here — pages enforce permissions themselves.
 </p>
 
 <h2>Location</h2>
+
 <pre><code>M-BiTsy/Backend/functions/router_functions.php</code></pre>
 
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php">
-        Backend/functions/router_functions.php
-    </a>
-</p>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">router_functions.php</a></li>
+</ul>
 
 <h2>How it works</h2>
+
 <table>
-    <thead><tr><th>URL</th><th>Page</th><th>Params</th></tr></thead>
+    <thead>
+        <tr><th>Function</th><th>Signature</th><th>Behaviour</th></tr>
+    </thead>
     <tbody>
-        <tr><td><code>/</code></td><td><code>page/home.php</code></td><td>—</td></tr>
-        <tr><td><code>/authorise/login</code></td><td><code>page/authorise/login.php</code></td><td>—</td></tr>
-        <tr><td><code>/account/view/3</code></td><td><code>page/account/view.php</code></td><td><code>0 = 3</code></td></tr>
-        <tr><td><code>/account-signup</code></td><td><code>page/account/signup.php</code></td><td>— (single-segment hyphen split)</td></tr>
+        <tr>
+            <td><code>router_dispatch</code></td>
+            <td><code>(): void</code></td>
+            <td>Get segments; optional single-segment hyphen split; default <code>home</code>; resolve file or <code>error(…, 404)</code>; set <code>$GLOBALS['params']</code>; <code>require</code> page.</td>
+        </tr>
+        <tr>
+            <td><code>router_get_url</code></td>
+            <td><code>(): array</code></td>
+            <td>Parse string <code>$_GET['url']</code>: decode, normalise slashes, strip controls, split, drop empties.</td>
+        </tr>
+        <tr>
+            <td><code>router_sanitize</code></td>
+            <td><code>(string $value): string</code></td>
+            <td>Keep <code>[a-z0-9_-]</code>, lowercase.</td>
+        </tr>
+        <tr>
+            <td><code>router_resolve_file</code></td>
+            <td><code>(array $segments, array &amp;$params): ?string</code></td>
+            <td>Walk <code>BASEROOT/page</code>; match <code>*.php</code> or folder <code>index.php</code>; leftovers → params; reject <code>.</code>/<code>..</code>.</td>
+        </tr>
+        <tr>
+            <td><code>router_is_under_base</code></td>
+            <td><code>(string $path, string $base): bool</code></td>
+            <td><code>realpath</code> containment check.</td>
+        </tr>
+        <tr>
+            <td><code>router_param</code></td>
+            <td><code>(int $index, mixed $default = null): mixed</code></td>
+            <td>Read leftover segment by index from <code>$GLOBALS['params']</code>.</td>
+        </tr>
     </tbody>
 </table>
 
+<p>
+    Hyphen conversion applies only when there is exactly one segment containing
+    <code>-</code> (e.g. <code>account-signup</code> → <code>account</code>/<code>signup</code>).
+</p>
+
 <h2>Dependencies</h2>
+
 <ul>
-    <li><code>BASEROOT</code></li>
-    <li>Error helpers (404 via <code>error()</code>)</li>
-    <li>Apache/.htaccess rewrite into <code>index.php?url=…</code></li>
+    <li><code>RUNAPP</code>, <code>BASEROOT</code></li>
+    <li><code>error()</code> for missing routes</li>
+    <li>Root rewrite supplying <code>url</code> query parameter</li>
 </ul>
 
 <h2>Database interaction</h2>
+
 <p>None.</p>
 
-<h2>Public API</h2>
+<h2>Examples of use</h2>
 
-<h3>router_dispatch</h3>
-<pre><code>function router_dispatch(): void</code></pre>
-<ol>
-    <li><code>router_get_url()</code></li>
-    <li>Optional single-segment hyphen → folder split</li>
-    <li>Default segment <code>home</code></li>
-    <li><code>router_resolve_file()</code> or 404</li>
-    <li>Store params; <code>require</code> page file</li>
-</ol>
+<pre><code>// index.php after bootstrap
+router_dispatch();
 
-<h3>router_resolve_file</h3>
-<pre><code>function router_resolve_file(array $segments, array &$params): ?string</code></pre>
-<p>
-    Walks <code>BASEROOT/page</code>, matching
-    <code>seg.php</code> then <code>seg/next.php</code>, etc.
-    Leftover segments → <code>$params</code>. Also tries
-    <code>index.php</code> in the final directory. Returns absolute path or <code>null</code>.
-</p>
+// Inside page/torrent/view.php for URL /torrent/view/123
+$id = (int) router_param(0, 0);
+</code></pre>
 
-<h3>router_is_under_base</h3>
-<pre><code>function router_is_under_base(string $path, string $base): bool</code></pre>
-<p><code>realpath()</code> boundary check — blocks traversal outside <code>page/</code>.</p>
-
-<h3>router_get_url</h3>
-<pre><code>function router_get_url(): array</code></pre>
-<p>Parses <code>$_GET['url']</code>: trim, decode, strip control chars/nulls, split on <code>/</code>.</p>
-
-<h3>router_sanitize</h3>
-<pre><code>function router_sanitize(string $value): string</code></pre>
-<p>Keeps <code>a-z0-9_-</code>, lowercases.</p>
-
-<h3>router_param</h3>
-<pre><code>function router_param(int $index, mixed $default = null): mixed</code></pre>
-<pre><code>$id = (int) router_param(0, 0);</code></pre>
-<p>Params are strings — validate in the page.</p>
+<div class="callout">
+    <strong>Edge cases:</strong>
+    Missing <code>page/</code> directory → no match → 404.
+    Route params are strings — cast and validate before SQL.
+</div>
 
 <h2>Related files</h2>
+
 <ul>
-    <li><code>index.php</code></li>
-    <li><code>Backend/init.php</code></li>
-    <li><code>page/**</code></li>
-    <li>Wiki: Front Controller and Routing</li>
+    <li><code>docs/01-core/web-routing.html</code></li>
+    <li><code>docs/01-core/front-controller.html</code></li>
+    <li><code>docs/02-functions/error-functions.html</code> / helper <code>error()</code></li>
 </ul>

@@ -1,0 +1,68 @@
+<div class="eyebrow">PAGES</div>
+<h1>Comments</h1>
+<p class="lead">
+    Shared comment threads for torrents (and news/req) under <code>page/comment/</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Post, list, edit, and moderate comments attached to content ids, keeping torrent
+    comment counters in sync.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/comment/
+  view.php submit.php delete.php admin.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/comment" target="_blank" rel="noopener">page/comment/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/comment/submit.php" target="_blank" rel="noopener">submit.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/comment/view/{targetId}/{type}</code></td><td>Thread UI</td></tr>
+        <tr><td><code>/comment/submit/{targetId}/{type}</code></td><td>POST create or update</td></tr>
+        <tr><td><code>/comment/delete/…</code></td><td>Remove comment</td></tr>
+        <tr><td><code>/comment/admin</code></td><td>Staff overview</td></tr>
+    </tbody>
+</table>
+
+<ul>
+    <li>Allowed types: <code>torrent</code>, <code>news</code>, <code>req</code>.</li>
+    <li>Login + CSRF on submit.</li>
+    <li>New torrent comments: <code>torrents.comments = comments + 1</code>.</li>
+    <li>Insert uses dynamic column <code>`{type}`</code> whitelist + <code>type</code> column.</li>
+    <li>Edit when <code>comment_id</code> present; logs via <code>LogsHelper::write</code>.</li>
+</ul>
+
+<div class="callout">
+    Torrent detail pages usually embed or link into this comment flow.
+    Report type <code>comment</code> on the report system targets the same table.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, <code>LogsHelper</code>, CSRF, BBCode</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>comments</code> — user, torrent|news|req id columns, type, text, added</li>
+    <li><code>torrents.comments</code> counter</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('comment/view/' . $torrentId . '/torrent')
+// POST comment/submit/{id}/torrent</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/torrent-detail.html</code></li>
+    <li><code>docs/08-pages/moderation.html</code></li>
+</ul>

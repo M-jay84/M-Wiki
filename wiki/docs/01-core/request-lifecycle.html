@@ -1,148 +1,117 @@
-
 <div class="eyebrow">CORE APPLICATION</div>
 
 <h1>Request Lifecycle</h1>
 
 <p class="lead">
-    This article follows a normal website request from the web
-    server through the M-BiTsy front controller and application
-    bootstrap to the router.
+    How a normal website request moves from the web server through the front controller,
+    bootstrap and router to a page under <code>page/</code>. Tracker endpoints use a different path.
 </p>
 
-<h2>Overview</h2>
+<h2>Purpose</h2>
 
 <p>
-    Normal website requests are handled through a central entry
-    point rather than loading individual page files directly.
+    Give developers a single ordered picture of website request handling so they know
+    what is available when a page runs and what must not be reordered.
 </p>
 
-<p>
-    The supplied application flow is:
-</p>
-
-<pre><code>Browser Request
-      |
-      v
-.htaccess
-      |
-      v
-index.php
-      |
-      v
-Define BASEROOT
-      |
-      v
-Backend/init.php
-      |
-      +-- Paths
-      +-- Error handlers
-      +-- Class autoloader
-      +-- Configuration
-      +-- Session
-      +-- Language
-      +-- Theme and UI helpers
-      +-- Shared helpers
-      +-- Router
-      +-- Authentication
-      |
-      v
-router_dispatch()
-      |
-      v
-Requested page handling</code></pre>
-
-<h2>1. Incoming Request</h2>
-
-<p>
-    A browser requests a URL from the M-BiTsy website.
-    The supplied Apache rewrite configuration directs requests
-    that do not match an existing file or directory to
-    <code>index.php</code>.
-</p>
-
-<p>
-    The requested route is passed using the
-    <code>url</code> query parameter.
-</p>
-
-<h2>2. Front Controller</h2>
-
-<p>
-    <code>index.php</code> resolves the physical application
-    directory and defines the <code>BASEROOT</code> constant.
-</p>
-
-<p>
-    It then loads <code>Backend/init.php</code>.
-</p>
-
-<h2>3. Application Bootstrap</h2>
-
-<p>
-    The bootstrap prepares the shared application environment.
-    It loads the filesystem paths, error handling, autoloader,
-    database configuration and site settings.
-</p>
-
-<p>
-    It then starts the session, loads the language system,
-    loads shared helpers and prepares the router.
-</p>
-
-<h2>4. Visitor Identification</h2>
-
-<p>
-    At the end of the bootstrap, the application calls:
-</p>
-
-<pre><code>\Backend\Libs\Auth::user(true);</code></pre>
-
-<p>
-    This identifies the current visitor using the session
-    or remember-me mechanism.
-</p>
-
-<h2>5. Route Dispatch</h2>
-
-<p>
-    After the bootstrap has completed, <code>index.php</code>
-    calls:
-</p>
-
-<pre><code>router_dispatch();</code></pre>
-
-<p>
-    The router is responsible for processing the requested URL
-    and dispatching it to the relevant application page.
-</p>
-
-<h2>Separate Tracker Requests</h2>
-
-<p>
-    The announce and scrape endpoints do not follow this normal
-    website lifecycle.
-</p>
-
-<p>
-    They are standalone PHP scripts. This avoids loading the
-    complete website bootstrap for BitTorrent client requests.
-</p>
-
-<div class="callout">
-    <strong>Development note:</strong>
-    The order of bootstrap operations matters. For example,
-    filesystem paths are loaded before error handlers so that
-    the logging directory constant is available.
-</div>
-
-<h2>Related Files</h2>
+<h2>Location</h2>
 
 <ul>
-    <li><code>index.php</code> – front controller.</li>
-    <li><code>Backend/init.php</code> – application bootstrap.</li>
-    <li><code>Backend/paths.php</code> – filesystem paths.</li>
-    <li><code>Backend/functions/router_functions.php</code> – router functions.</li>
-    <li><code>Backend/Libs/Auth.php</code> – visitor authentication.</li>
-    <li><code>announce.php</code> – standalone announce endpoint.</li>
-    <li><code>scrape.php</code> – standalone scrape endpoint.</li>
+    <li><code>M-BiTsy/.htaccess</code></li>
+    <li><code>M-BiTsy/index.php</code></li>
+    <li><code>M-BiTsy/Backend/init.php</code></li>
+    <li><code>M-BiTsy/Backend/functions/router_functions.php</code></li>
+</ul>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">.htaccess</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">index.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">Backend/init.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">router_functions.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php" target="_blank" rel="noopener">announce.php</a> /
+        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/scrape.php" target="_blank" rel="noopener">scrape.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<pre><code>Browser request
+      │
+      ▼
+.htaccess  (block Backend/page/private storage; rewrite to index.php?url=…)
+      │
+      ▼
+index.php  (define BASEROOT)
+      │
+      ▼
+Backend/init.php
+  ├── paths.php          (RUNAPP + storage constants)
+  ├── error handlers
+  ├── autoloader
+  ├── config.php + DB::loadSettings → CONFIG
+  ├── timezone + session (MBITSYSESSID)
+  ├── language
+  ├── helper / tracker / bbcode functions
+  ├── router functions
+  └── Auth::user(true)
+      │
+      ▼
+router_dispatch()
+      │
+      ▼
+require matching page under page/
+</code></pre>
+
+<ol>
+    <li><strong>Incoming request</strong> — Non-file, non-directory paths are rewritten to
+        <code>index.php?url={path}</code> with the original query string preserved (<code>QSA</code>).</li>
+    <li><strong>Front controller</strong> — Resolves absolute project root as <code>BASEROOT</code>,
+        then requires the bootstrap.</li>
+    <li><strong>Bootstrap</strong> — Fixed order (see Application Bootstrap). Paths load before
+        error handlers so <code>LOG_PATH</code> exists.</li>
+    <li><strong>Visitor identification</strong> — <code>\Backend\Libs\Auth::user(true)</code>
+        runs before any page file.</li>
+    <li><strong>Dispatch</strong> — <code>router_dispatch()</code> maps the URL to a PHP file
+        under <code>page/</code>, stores leftover segments in <code>$GLOBALS['params']</code>,
+        or calls <code>error(…, 404)</code>.</li>
+</ol>
+
+<p>
+    <strong>Tracker requests</strong> hit <code>announce.php</code> or <code>scrape.php</code>
+    and do not run this full website lifecycle.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li>Apache mod_rewrite (or equivalent) for clean URLs</li>
+    <li><code>BASEROOT</code> must be defined before <code>init.php</code></li>
+    <li>Database available when settings cache is missing</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>
+    During bootstrap, <code>DB::loadSettings()</code> may read the <code>settings</code> table
+    if <code>Backend/config/cache.php</code> is absent. Auth may also query the database.
+    The router itself does not.
+</p>
+
+<h2>Examples of use</h2>
+
+<p>
+    When debugging a blank page or 404, confirm rewrite reaches <code>index.php</code>,
+    bootstrap completes (config, session, Auth), then check that a file exists under
+    <code>page/</code> for the URL segments.
+</p>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/front-controller.html</code></li>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/01-core/web-routing.html</code></li>
+    <li><code>docs/01-core/web-server-access-rules.html</code></li>
+    <li><code>docs/00-start/front-controller-and-routing.html</code></li>
 </ul>

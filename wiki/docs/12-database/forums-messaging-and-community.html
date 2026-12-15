@@ -1,320 +1,45 @@
-
 <div class="eyebrow">DATABASE</div>
-
 <h1>Forums, Messaging and Community Tables</h1>
-
 <p class="lead">
-    Forum hierarchy, read state, private messages, friends, bookmarks,
-    reactions and shoutbox storage.
+    Schema areas for forums, private messages, friends, likes, comments, and related social features.
 </p>
-
 <h2>Purpose</h2>
-<p>Discussion and social features. Relationships are enforced in application code, not FKs.</p>
-
+<p>Map community features to their primary tables and key columns.</p>
 <h2>Location</h2>
-<pre><code>wiki/docs/12-database/forums-messaging-and-community.html
-Runtime tables: forumcats, forum_forums, forum_topics, forum_posts,
-forum_readposts, messages, friends, bookmarks, likes, shoutbox, …</code></pre>
-
+<p>Same database as core tables.</p>
 <h2>GitHub source</h2>
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/ForumsHelper.php">ForumsHelper.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/MessagesHelper.php">MessagesHelper.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/BookmarksHelper.php">BookmarksHelper.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LikesHelper.php">LikesHelper.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/ForumsHelper.php" target="_blank" rel="noopener">ForumsHelper.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/MessagesHelper.php" target="_blank" rel="noopener">MessagesHelper.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LikesHelper.php" target="_blank" rel="noopener">LikesHelper.php</a></li>
 </ul>
-
 <h2>How it works</h2>
-
-<pre><code>forumcats
-  └── forum_forums  (minclassread/write, guest_read, category, sort)
-        └── forum_topics  (locked, sticky, lastpost, views)
-              ├── forum_posts  (body, edited*, attachments count)
-              └── forum_readposts  UNIQUE (userid, topicid)</code></pre>
-
 <table>
-    <thead><tr><th>Table</th><th>Role</th><th>Notable keys</th></tr></thead>
-    <tbody>
-        <tr><td><code>messages</code></td><td>PM body + mailbox</td><td><code>location</code>: in/out/both/draft/template</td></tr>
-        <tr><td><code>friends</code></td><td>Directional contacts</td><td>UNIQUE (userid, friendid)</td></tr>
-        <tr><td><code>bookmarks</code></td><td>Saved targets</td><td>UNIQUE (userid, targetid, type)</td></tr>
-        <tr><td><code>likes</code></td><td>Reactions</td><td>UNIQUE (user, liked, type, reaction)</td></tr>
-        <tr><td><code>shoutbox</code></td><td>Public chat lines</td><td>userid + message + time</td></tr>
-    </tbody>
+<thead><tr><th>Table</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>forumcats</code></td><td>Categories (<code>id</code>, <code>name</code>, <code>sort</code>).</td></tr>
+<tr><td><code>forum_forums</code></td><td>Forums: category, sort, minclassread, guest_read, …</td></tr>
+<tr><td><code>forum_topics</code></td><td>Topics: subject, forumid, userid, views, lastpost.</td></tr>
+<tr><td><code>forum_posts</code></td><td>Posts: topicid, userid, body, added.</td></tr>
+<tr><td><code>attachments</code></td><td>Forum files: content_id (post), topicid, file_hash, filename.</td></tr>
+<tr><td><code>messages</code></td><td>PMs: sender, receiver, subject, msg, unread, location, history.</td></tr>
+<tr><td><code>friends</code></td><td>userid, friendid, friend (<code>friend</code>|<code>enemy</code>).</td></tr>
+<tr><td><code>likes</code></td><td>user, liked, type, reaction (<code>like</code>|<code>thanks</code>).</td></tr>
+<tr><td><code>comments</code></td><td>Torrent/news/request comments (joined to users in TableHelper).</td></tr>
+<tr><td><code>bookmarks</code></td><td>userid, targetid, type.</td></tr>
+<tr><td><code>ratings</code></td><td>torrent, user, rating (1–5), added.</td></tr>
+</tbody>
 </table>
-
-<p>Forum post <code>body</code> may have a full-text index for search. Attachment <em>files</em> live under <code>ATTACHMENT_PATH</code>; counts on posts are denormalised.</p>
-
 <h2>Dependencies</h2>
-<ul>
-    <li><code>users</code>, group class levels for minclass*</li>
-    <li><code>CONFIG['FORUMS']</code>, guest-read settings</li>
-</ul>
-
+<ul><li>Feature flags: <code>FORUMS</code>, <code>ALLOWLIKES</code>, etc.</li></ul>
+<h2>Database interaction</h2>
+<p>Helpers under <code>docs/07-helpers/</code> encapsulate common queries; pages may issue additional joins.</p>
+<h2>Examples of use</h2>
+<pre><code>ForumsHelper::forum_guard();
+MessagesHelper::newinsert([/* … */]);</code></pre>
 <h2>Related files</h2>
 <ul>
-    <li>Wiki: Forums / Messages / Bookmarks / Likes helpers; Attachments storage</li>
+<li><code>docs/07-helpers/forums-helper.html</code></li>
+<li><code>docs/07-helpers/attachments-helper.html</code></li>
+<li><code>docs/07-helpers/messages.html</code></li>
 </ul>
-
-    <section id="overview">
-        <h2>Overview</h2>
-        <p>These tables provide the database storage for the site's discussion and community features.</p>
-        <ul>
-            <li>Forum categories contain forums.</li>
-            <li>Forums contain topics.</li>
-            <li>Topics contain posts.</li>
-            <li>Forum read-state records track a member's last read post in a topic.</li>
-            <li>Private messages store sender, receiver, message content and mailbox location.</li>
-            <li>Friend records connect two member accounts.</li>
-            <li>Bookmarks connect members to saved content.</li>
-            <li>Likes store reactions to supported content types.</li>
-            <li>Shoutbox records store public chat messages.</li>
-        </ul>
-        <p>These are application-managed relationships. The schema uses MyISAM for these tables and does not declare foreign key constraints.</p>
-    </section>
-
-    <section id="forumcats">
-        <h2>forumcats</h2>
-        <p><strong>Purpose:</strong> stores the top-level categories used to organise the forum list.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Unsigned integer</td><td>Unique category ID.</td></tr>
-                <tr><td><code>name</code></td><td>VARCHAR(60)</td><td>Category name.</td></tr>
-                <tr><td><code>sort</code></td><td>Unsigned integer</td><td>Display ordering.</td></tr>
-            </tbody>
-        </table>
-        <p>Categories are used to group forum entries in the forum navigation and listing.</p>
-    </section>
-
-    <section id="forum-forums">
-        <h2>forum_forums</h2>
-        <p><strong>Purpose:</strong> stores individual forums and their access settings.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Unsigned integer</td><td>Forum ID.</td></tr>
-                <tr><td><code>sort</code></td><td>Unsigned tiny integer</td><td>Display ordering.</td></tr>
-                <tr><td><code>name</code></td><td>VARCHAR(60)</td><td>Forum name.</td></tr>
-                <tr><td><code>description</code></td><td>VARCHAR(200)</td><td>Forum description.</td></tr>
-                <tr><td><code>minclassread</code></td><td>Unsigned tiny integer</td><td>Minimum member class allowed to read.</td></tr>
-                <tr><td><code>minclasswrite</code></td><td>Unsigned tiny integer</td><td>Minimum member class allowed to post.</td></tr>
-                <tr><td><code>guest_read</code></td><td>ENUM yes/no</td><td>Whether guests may read the forum.</td></tr>
-                <tr><td><code>category</code></td><td>TINYINT</td><td>Associated forum category value.</td></tr>
-                <tr><td><code>sub</code></td><td>Integer</td><td>Stored subforum reference/value.</td></tr>
-            </tbody>
-        </table>
-        <p>Indexes: primary key <code>id</code>; additional index on <code>category</code>.</p>
-        <p>Forum access is controlled by the minimum read/write class values and the guest-read setting. The application must enforce these values when displaying forums and processing posts.</p>
-    </section>
-
-    <section id="forum-topics">
-        <h2>forum_topics</h2>
-        <p><strong>Purpose:</strong> stores forum discussion topics.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Unsigned integer</td><td>Topic ID.</td></tr>
-                <tr><td><code>userid</code></td><td>Unsigned integer</td><td>Member who created the topic.</td></tr>
-                <tr><td><code>subject</code></td><td>VARCHAR(90)</td><td>Topic title.</td></tr>
-                <tr><td><code>locked</code></td><td>ENUM yes/no</td><td>Whether replies are locked.</td></tr>
-                <tr><td><code>forumid</code></td><td>Unsigned integer</td><td>Parent forum ID.</td></tr>
-                <tr><td><code>lastpost</code></td><td>Unsigned integer</td><td>Stored last-post value.</td></tr>
-                <tr><td><code>moved</code></td><td>ENUM yes/no</td><td>Whether the topic has been moved.</td></tr>
-                <tr><td><code>sticky</code></td><td>ENUM yes/no</td><td>Whether the topic is pinned.</td></tr>
-                <tr><td><code>views</code></td><td>Integer</td><td>Topic view count.</td></tr>
-            </tbody>
-        </table>
-        <p>Indexes: primary key <code>id</code>; additional indexes on <code>userid</code>, <code>forumid</code>, <code>subject</code> and <code>lastpost</code>.</p>
-        <p>Posts are associated with topics through <code>forum_posts.topicid</code>.</p>
-    </section>
-
-    <section id="forum-posts">
-        <h2>forum_posts</h2>
-        <p><strong>Purpose:</strong> stores individual posts within forum topics.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Unsigned integer</td><td>Post ID.</td></tr>
-                <tr><td><code>topicid</code></td><td>Unsigned integer</td><td>Parent topic ID.</td></tr>
-                <tr><td><code>userid</code></td><td>Unsigned integer</td><td>Member who created the post.</td></tr>
-                <tr><td><code>added</code></td><td>DATETIME</td><td>Post creation date.</td></tr>
-                <tr><td><code>body</code></td><td>LONGTEXT</td><td>Post content.</td></tr>
-                <tr><td><code>editedby</code></td><td>Unsigned integer</td><td>Member ID recorded as the editor.</td></tr>
-                <tr><td><code>editedat</code></td><td>DATETIME</td><td>Last edit date.</td></tr>
-                <tr><td><code>attachments</code></td><td>Unsigned small integer</td><td>Stored attachment count.</td></tr>
-            </tbody>
-        </table>
-        <p>Indexes: primary key <code>id</code>; indexes on <code>topicid</code> and <code>userid</code>; full-text index on <code>body</code>.</p>
-        <p>The full-text index allows database text searches against post content.</p>
-        <p>Attachment metadata is stored separately in the <code>attachments</code> table.</p>
-    </section>
-
-    <section id="forum-readposts">
-        <h2>forum_readposts</h2>
-        <p><strong>Purpose:</strong> stores the last-read post position for a member in a topic.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <p>Unique key: <code>userid, topicid</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Unsigned integer</td><td>Read-state record ID.</td></tr>
-                <tr><td><code>userid</code></td><td>Unsigned integer</td><td>Member ID.</td></tr>
-                <tr><td><code>topicid</code></td><td>Unsigned integer</td><td>Topic ID.</td></tr>
-                <tr><td><code>lastpostread</code></td><td>Unsigned integer</td><td>Last post ID recorded as read.</td></tr>
-            </tbody>
-        </table>
-        <p>Additional indexes: <code>userid</code> and <code>topicid</code>.</p>
-        <p>The unique key ensures that a member has no more than one read-state row for a particular topic.</p>
-    </section>
-
-    <section id="forum-relationships">
-        <h2>Forum relationship overview</h2>
-        <pre><code>forumcats
-    └── forum_forums
-            └── forum_topics
-                    ├── forum_posts
-                    └── forum_readposts
-
-users
-    ├── forum_topics.userid
-    ├── forum_posts.userid
-    └── forum_readposts.userid
-
-attachments
-    └── forum_posts.attachments (stored count)</code></pre>
-        <p>The diagram describes the intended application relationships. The schema does not declare foreign key constraints.</p>
-    </section>
-
-    <section id="messages">
-        <h2>messages</h2>
-        <p><strong>Purpose:</strong> stores private messages and their mailbox state.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Unsigned integer</td><td>Message ID.</td></tr>
-                <tr><td><code>sender</code></td><td>Unsigned integer</td><td>Sender member ID.</td></tr>
-                <tr><td><code>receiver</code></td><td>Unsigned integer</td><td>Receiver member ID.</td></tr>
-                <tr><td><code>added</code></td><td>DATETIME</td><td>Message date.</td></tr>
-                <tr><td><code>msg</code></td><td>TEXT</td><td>Message body.</td></tr>
-                <tr><td><code>unread</code></td><td>ENUM yes/no</td><td>Read state.</td></tr>
-                <tr><td><code>poster</code></td><td>Unsigned BIGINT</td><td>Stored poster/reference value.</td></tr>
-                <tr><td><code>subject</code></td><td>TEXT</td><td>Message subject.</td></tr>
-                <tr><td><code>location</code></td><td>ENUM</td><td>Mailbox location: <code>in</code>, <code>out</code>, <code>both</code>, <code>draft</code> or <code>template</code>.</td></tr>
-                <tr><td><code>history</code></td><td>Unsigned integer</td><td>Stored message history/group reference.</td></tr>
-            </tbody>
-        </table>
-        <p>Indexes: primary key <code>id</code>; indexes on <code>receiver</code>, <code>sender</code> and <code>history</code>.</p>
-        <p>The <code>location</code> field distinguishes the mailbox representation. The application should use the correct location value when retrieving inbox, sent, draft or template records.</p>
-        <p>The sender and receiver columns refer to member IDs in <code>users</code>.</p>
-    </section>
-
-    <section id="friends">
-        <h2>friends</h2>
-        <p><strong>Purpose:</strong> stores member-to-member friendship or contact relationships.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <p>Unique key: <code>userid, friendid</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Unsigned integer</td><td>Relationship record ID.</td></tr>
-                <tr><td><code>userid</code></td><td>Unsigned integer</td><td>Member who owns the relationship.</td></tr>
-                <tr><td><code>friendid</code></td><td>Unsigned integer</td><td>Other member's ID.</td></tr>
-                <tr><td><code>friend</code></td><td>VARCHAR(6)</td><td>Relationship state, defaulting to <code>maybe</code>.</td></tr>
-            </tbody>
-        </table>
-        <p>The unique key prevents duplicate rows for the same member/friend pair.</p>
-        <p>The relationship is directional at the database level: a row for member A and member B is not automatically the same as a row for member B and member A.</p>
-    </section>
-
-    <section id="bookmarks">
-        <h2>bookmarks</h2>
-        <p><strong>Purpose:</strong> stores content saved by members for later access.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <p>Unique key: <code>userid, targetid, type</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Integer</td><td>Bookmark ID.</td></tr>
-                <tr><td><code>userid</code></td><td>Integer</td><td>Member who saved the item.</td></tr>
-                <tr><td><code>targetid</code></td><td>Integer</td><td>ID of the saved content.</td></tr>
-                <tr><td><code>type</code></td><td>VARCHAR(10)</td><td>Content type, defaulting to <code>torrent</code>.</td></tr>
-            </tbody>
-        </table>
-        <p>The unique key allows the same target ID to be bookmarked under different content types, but prevents duplicate bookmarks of the same type by the same member.</p>
-    </section>
-
-    <section id="likes">
-        <h2>likes</h2>
-        <p><strong>Purpose:</strong> stores member reactions to supported content.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <p>Unique key: <code>user, liked, type, reaction</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Unsigned integer</td><td>Reaction record ID.</td></tr>
-                <tr><td><code>user</code></td><td>Unsigned integer</td><td>Member submitting the reaction.</td></tr>
-                <tr><td><code>liked</code></td><td>Unsigned integer</td><td>ID of the content receiving the reaction.</td></tr>
-                <tr><td><code>added</code></td><td>DATETIME</td><td>Reaction date.</td></tr>
-                <tr><td><code>reaction</code></td><td>VARCHAR(20)</td><td>Reaction value.</td></tr>
-                <tr><td><code>type</code></td><td>VARCHAR(20)</td><td>Content type.</td></tr>
-            </tbody>
-        </table>
-        <p>Additional indexes: <code>user</code> and <code>liked</code>.</p>
-        <p>The unique key includes the reaction value. This means the schema can store different reaction values for the same member/content/type combination.</p>
-    </section>
-
-    <section id="shoutbox">
-        <h2>shoutbox</h2>
-        <p><strong>Purpose:</strong> stores messages displayed in the site's shoutbox.</p>
-        <p>Primary key: <code>msgid</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Type</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>msgid</code></td><td>Unsigned integer</td><td>Shoutbox message ID.</td></tr>
-                <tr><td><code>user</code></td><td>VARCHAR(50)</td><td>Stored display username.</td></tr>
-                <tr><td><code>message</code></td><td>TEXT</td><td>Message content.</td></tr>
-                <tr><td><code>date</code></td><td>DATETIME</td><td>Message date.</td></tr>
-                <tr><td><code>userid</code></td><td>Unsigned integer</td><td>Member ID.</td></tr>
-                <tr><td><code>staff</code></td><td>Unsigned tiny integer</td><td>Staff-related display flag.</td></tr>
-            </tbody>
-        </table>
-        <p>The table stores both a display username and a numeric member ID. The application can use the numeric ID for member-related operations.</p>
-    </section>
-
-    <section id="indexes">
-        <h2>Index reference</h2>
-        <table>
-            <thead><tr><th>Table</th><th>Important indexes</th></tr></thead>
-            <tbody>
-                <tr><td><code>forumcats</code></td><td>PRIMARY KEY (<code>id</code>)</td></tr>
-                <tr><td><code>forum_forums</code></td><td>PRIMARY KEY (<code>id</code>), KEY (<code>category</code>)</td></tr>
-                <tr><td><code>forum_topics</code></td><td>PRIMARY KEY (<code>id</code>), indexes on <code>userid</code>, <code>forumid</code>, <code>subject</code>, <code>lastpost</code></td></tr>
-                <tr><td><code>forum_posts</code></td><td>PRIMARY KEY (<code>id</code>), indexes on <code>topicid</code>, <code>userid</code>, FULLTEXT (<code>body</code>)</td></tr>
-                <tr><td><code>forum_readposts</code></td><td>PRIMARY KEY (<code>id</code>), UNIQUE (<code>userid, topicid</code>)</td></tr>
-                <tr><td><code>messages</code></td><td>PRIMARY KEY (<code>id</code>), indexes on <code>receiver</code>, <code>sender</code>, <code>history</code></td></tr>
-                <tr><td><code>friends</code></td><td>PRIMARY KEY (<code>id</code>), UNIQUE (<code>userid, friendid</code>)</td></tr>
-                <tr><td><code>bookmarks</code></td><td>PRIMARY KEY (<code>id</code>), UNIQUE (<code>userid, targetid, type</code>)</td></tr>
-                <tr><td><code>likes</code></td><td>PRIMARY KEY (<code>id</code>), UNIQUE (<code>user, liked, type, reaction</code>), indexes on <code>user</code> and <code>liked</code></td></tr>
-                <tr><td><code>shoutbox</code></td><td>PRIMARY KEY (<code>msgid</code>)</td></tr>
-            </tbody>
-        </table>
-    </section>
-
-    <section id="maintenance">
-        <h2>Maintenance considerations</h2>
-        <ul>
-            <li>When deleting a topic, consider its associated posts and read-state records.</li>
-            <li>When deleting a member, consider their forum posts, topics, messages, bookmarks, reactions and friendship records.</li>
-            <li>Do not assume that deleting a message from one mailbox location should delete every related message record; follow the application's message-history behaviour.</li>
-            <li>When changing forum access settings, enforce the new rules in both forum display and post submission.</li>
-            <li>Use the unique keys to prevent duplicate relationships and duplicate read-state records.</li>
-            <li>Use prepared statements for all member-supplied IDs and content.</li>
-        </ul>
-    </section>
-</article>

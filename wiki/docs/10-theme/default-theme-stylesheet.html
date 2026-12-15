@@ -1,55 +1,39 @@
 <div class="eyebrow">THEMES</div>
-
-<h1>Default Theme Stylesheet</h1>
-
+<h1>Default Stylesheet</h1>
 <p class="lead">
-    CSS architecture, palette, layout grid and component classes for
-    the default theme.
+    Primary CSS for the default theme: layout, tables, forms, alerts, and component classes
+    used across the site.
 </p>
-
 <h2>Purpose</h2>
 <p>
-    Single main stylesheet drives navigation, sidebars, forms, torrent
-    tables, profiles, BBCode UI and mobile behaviour.
+    Define visual presentation so page markup can stay semantic (e.g. <code>ttbtn</code>,
+    <code>table</code>, <code>alert</code>, torrent table columns).
 </p>
-
 <h2>Location</h2>
 <pre><code>M-BiTsy/storage/theme/default/default_style.css</code></pre>
-
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/storage/theme/default/default_style.css">
-        storage/theme/default/default_style.css
-    </a>
-</p>
-
+<ul>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/storage/theme/default/default_style.css" target="_blank" rel="noopener">default_style.css</a></li>
+</ul>
 <h2>How it works</h2>
-<p>Loaded from the default theme header. Design palette (documented in CSS):</p>
-<table>
-    <thead><tr><th>Role</th><th>Colour</th></tr></thead>
-    <tbody>
-        <tr><td>Page background</td><td><code>#081426</code></td></tr>
-        <tr><td>Cards / panels</td><td><code>#10233f</code></td></tr>
-        <tr><td>Elevated panels</td><td><code>#163052</code></td></tr>
-        <tr><td>Borders</td><td><code>#294b70</code> / <code>#355879</code></td></tr>
-        <tr><td>Accents / links</td><td><code>#60b8f5</code>, <code>#3298d6</code>, <code>#8ecbff</code></td></tr>
-        <tr><td>Text</td><td><code>#c8d9eb</code> / <code>#e2efff</code></td></tr>
-    </tbody>
-</table>
-
-<p><strong>Layout:</strong> <code>.container</code> → <code>.layout</code> with <code>.portal_sidebar</code> + <code>.portalmain</code>.</p>
-<p><strong>Nav:</strong> <code>.tt_navbar</code>, <code>.nav-*</code>, <code>.dropdown</code> / <code>.open</code>.</p>
-<p><strong>Blocks:</strong> <code>.tt_block</code>, <code>.tt_blockhead</code>, <code>.tt_blockcenter</code> (via <code>block_begin</code> / <code>block_end</code>).</p>
-<p><strong>Forms / buttons:</strong> <code>.form-control</code>, <code>.ttbtn</code>, <code>.ttbtn-success</code>, <code>.ttbtn-danger</code>.</p>
-<p><strong>Torrents:</strong> <code>.tt-torrent-table</code>, <code>.tt-col-name</code>, <code>.tt-col-num</code>, <code>.tt-col-icon</code>.</p>
-<p><strong>Alerts:</strong> <code>.alert-success|error|warning|info</code>.</p>
-
-<p>Also styles profiles, torrent detail, BBCode toolbar, shoutbox, comments, messages, tags, carousel, NFO view, pagination, modals.</p>
-
-<!-- Keep detailed selector sections from the existing article body as needed -->
-
+<p>
+    Linked from the theme header. Classes are consumed by helpers (<code>TableHelper</code>,
+    likes/ratings buttons, forum tables) and page templates. Prefer extending this file or
+    adding a sibling theme folder rather than scattering inline styles in PHP.
+</p>
+<p>
+    When creating a new theme, copy the default structure and adjust CSS while keeping the
+    same class names expected by PHP helpers.
+</p>
+<h2>Dependencies</h2>
+<ul><li>Loaded only through theme header</li></ul>
+<h2>Database interaction</h2>
+<p>None.</p>
+<h2>Examples of use</h2>
+<pre><code>&lt;!-- Header includes the active theme stylesheet --&gt;
+&lt;link rel="stylesheet" href="…/storage/theme/default/default_style.css"&gt;</code></pre>
 <h2>Related files</h2>
 <ul>
-    <li><code>header.php</code>, <code>footer.php</code></li>
-    <li>Wiki: Theme Blocks and JavaScript; Table Helper</li>
+<li><code>docs/10-theme/default-theme.html</code></li>
+<li><code>docs/07-helpers/table-helper.html</code></li>
 </ul>

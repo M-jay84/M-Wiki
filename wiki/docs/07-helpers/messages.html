@@ -1,117 +1,27 @@
 <div class="eyebrow">HELPER CLASSES</div>
-
 <h1>Messages Helper</h1>
-
-<p class="lead">
-    Inserts a private message and optionally emails the recipient
-    when they have PM notifications enabled.
-</p>
-
+<p class="lead">Insert private messages and optionally email the recipient.</p>
 <h2>Purpose</h2>
-<p>
-    <code>MessagesHelper::newinsert()</code> is the shared write path
-    for private messages, including system messages
-    (<code>sender = 0</code>). It does not enforce
-    <code>acceptpms</code> or other messaging policy — callers must
-    decide whether the send is allowed.
-</p>
-
+<p>System and user PMs with opt-in email via TTMail templates.</p>
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/Helpers/MessagesHelper.php</code></pre>
-
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/MessagesHelper.php">
-        Backend/Libs/Helpers/MessagesHelper.php
-    </a>
-</p>
-
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/MessagesHelper.php" target="_blank" rel="noopener">MessagesHelper.php</a></li></ul>
 <h2>How it works</h2>
-<ol>
-    <li>Requires <code>receiver &gt;= 1</code>; otherwise returns immediately.</li>
-    <li>Inserts into <code>messages</code>.</li>
-    <li>Loads recipient <code>email</code>, <code>notifs</code>, <code>username</code>.</li>
-    <li>
-        Sends email only if the user exists, has an email address, and
-        <code>notifs</code> contains the literal <code>[pm]</code>.
-    </li>
-</ol>
-<p>
-    Email uses <code>TTMail::sendTemplate()</code> with subject
-    “You received a new PM” and template “New message notification”.
-    The PM body is not included in the email.
-</p>
-
+<p><code>newinsert(array $data)</code> requires <code>receiver &gt;= 1</code>. Sender may be 0 (system). Inserts into <code>messages</code>. Emails when receiver <code>notifs</code> contains <code>[pm]</code> and email is set, using template key from language string for “New message notification”.</p>
+<p>Expected keys: <code>sender</code>, <code>receiver</code>, <code>added</code>, <code>subject</code>, <code>msg</code>, <code>unread</code>, <code>location</code>, <code>history</code>.</p>
 <h2>Dependencies</h2>
-<ul>
-    <li><code>Backend\Libs\DB</code></li>
-    <li><code>Backend\Libs\TTMail</code></li>
-    <li><code>__()</code> for translated subject / template name</li>
-</ul>
-
+<ul><li><code>DB</code>, <code>TTMail</code></li></ul>
 <h2>Database interaction</h2>
-<table>
-    <thead><tr><th>Table</th><th>Operation</th></tr></thead>
-    <tbody>
-        <tr><td><code>messages</code></td><td>INSERT</td></tr>
-        <tr><td><code>users</code></td><td>SELECT recipient notification prefs</td></tr>
-    </tbody>
-</table>
-<pre><code>INSERT INTO messages
-  (sender, receiver, added, subject, msg, unread, location, history)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)</code></pre>
-
-<h2>Public API</h2>
-
-<h3>newinsert</h3>
-<pre><code>public static function newinsert(array $data): void</code></pre>
-
-<table>
-    <thead><tr><th>Key</th><th>Default</th><th>Description</th></tr></thead>
-    <tbody>
-        <tr><td><code>sender</code></td><td><code>0</code></td><td>Sender user id; 0 = system</td></tr>
-        <tr><td><code>receiver</code></td><td><code>0</code></td><td>Must be &gt; 0</td></tr>
-        <tr><td><code>added</code></td><td>current datetime</td><td><code>Y-m-d H:i:s</code></td></tr>
-        <tr><td><code>subject</code></td><td><code>''</code></td><td>Subject line</td></tr>
-        <tr><td><code>msg</code></td><td><code>''</code></td><td>Body</td></tr>
-        <tr><td><code>unread</code></td><td><code>yes</code></td><td>Unread flag</td></tr>
-        <tr><td><code>location</code></td><td><code>in</code></td><td>Mailbox location</td></tr>
-        <tr><td><code>history</code></td><td><code>0</code></td><td>History integer</td></tr>
-    </tbody>
-</table>
-<p><strong>Returns:</strong> void. Does not return the new message id.</p>
-
+<p><code>messages</code>, <code>users</code> (notifs/email).</p>
 <h2>Examples of use</h2>
-<pre><code>use Backend\Libs\Helpers\MessagesHelper;
-use Backend\Libs\Auth;
-
-MessagesHelper::newinsert([
-    'sender'   => Auth::id(),
-    'receiver' => $recipientId,
-    'subject'  => 'Welcome',
-    'msg'      => 'Welcome to M-BiTsy.',
-]);
-
-// System message
-MessagesHelper::newinsert([
-    'sender'   => 0,
-    'receiver' => $userId,
-    'subject'  => 'Account notice',
-    'msg'      => 'Your account was updated.',
+<pre><code>MessagesHelper::newinsert([
+  'sender' =&gt; 0,
+  'receiver' =&gt; $uid,
+  'subject' =&gt; 'Welcome',
+  'msg' =&gt; CONFIG['WELCOMEPM_MSG'],
+  'unread' =&gt; 'yes',
+  'location' =&gt; 'in',
 ]);</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li><code>receiver &lt; 1</code> → no insert, no email.</li>
-    <li>Email failure does not roll back the inserted PM.</li>
-    <li><code>acceptpms</code> is selected but not used in the notify decision.</li>
-    <li>Caller must enforce whether the sender may message the recipient.</li>
-</ul>
-
 <h2>Related files</h2>
-<ul>
-    <li><code>Backend/Libs/TTMail.php</code></li>
-    <li><code>Backend/Libs/DB.php</code></li>
-    <li>PM compose / staff notification pages</li>
-    <li>Tables: <code>messages</code>, <code>users</code></li>
-</ul>
+<ul><li><code>docs/03-libraries/ttmail.html</code></li><li><code>docs/07-helpers/cleanup-helper.html</code></li></ul>

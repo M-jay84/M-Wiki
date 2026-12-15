@@ -1,234 +1,158 @@
+<div class="eyebrow">GETTING STARTED</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>Front Controller and Routing</h1>
-        <p class="lead">How M-BiTsy receives a browser request, initialises the application and loads the correct PHP page.</p>
-    </header>
+<h1>Front Controller and Routing</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p>M-BiTsy uses a file-based front controller and router.</p>
-        <p>Instead of linking directly to PHP files inside the <code>page/</code> directory, visitors use clean URLs such as:</p>
-        <pre><code>/authorise/login
-/torrents/browse
-/torrent/view/123
-/profile/view/7</code></pre>
-        <p>The web server sends requests through <code>index.php</code>. The router then searches the <code>page/</code> directory for the matching PHP file and includes it.</p>
-    </section>
+<p class="lead">
+    How M-BiTsy receives a browser request, bootstraps the application and includes the
+    matching PHP page under <code>page/</code>.
+</p>
 
-    <section id="request-flow">
-        <h2>Request lifecycle</h2>
-        <ol>
-            <li><strong>Browser request:</strong> the visitor requests a site URL.</li>
-            <li><strong>Apache rewrite:</strong> <code>.htaccess</code> rewrites non-existing files and directories to <code>index.php</code>.</li>
-            <li><strong>Front controller:</strong> <code>index.php</code> defines the project root.</li>
-            <li><strong>Bootstrap:</strong> <code>Backend/init.php</code> loads paths, error handlers, the autoloader, configuration, session, language, helpers, router and authentication.</li>
-            <li><strong>Dispatch:</strong> <code>router_dispatch()</code> reads the URL and finds the page file.</li>
-            <li><strong>Page execution:</strong> the selected PHP page is included.</li>
-        </ol>
-        <p>The main entry points are:</p>
-        <ul>
-            <li><code>index.php</code> — front controller.</li>
-            <li><code>Backend/init.php</code> — application bootstrap.</li>
-            <li><code>Backend/functions/router_functions.php</code> — routing functions.</li>
-            <li><code>.htaccess</code> — Apache rewrite and access rules.</li>
-        </ul>
-    </section>
+<h2>Purpose</h2>
 
-    <section id="htaccess">
-        <h2>Apache rewrite rules</h2>
-        <p>Source: <code>.htaccess</code> in the project root.</p>
-        <p>The rewrite rules perform two important jobs.</p>
+<p>
+    Document the public request path: Apache rewrite → <code>index.php</code> →
+    <code>Backend/init.php</code> → <code>router_dispatch()</code> → page file, including
+    security checks and how URL segments become route parameters.
+</p>
 
-        <h3>1. Protect application directories</h3>
-        <p>Direct web access is blocked for:</p>
-        <ul>
-            <li><code>Backend/</code></li>
-            <li><code>page/</code></li>
-            <li>Private storage directories such as attachments, avatars, cache, images, language, logs, NFOs, TMDB and torrent files.</li>
-            <li>Hidden files and directories beginning with a dot.</li>
-        </ul>
-        <p><code>storage/theme/</code> is deliberately not included in the storage block rule so theme assets can be served.</p>
+<h2>Location</h2>
 
-        <h3>2. Send requests to the front controller</h3>
-        <p>When the requested path is not an existing file or directory, Apache rewrites it to:</p>
-        <pre><code>index.php?url={requested-path}</code></pre>
-        <p>The <code>QSA</code> flag preserves the original query string, while <code>L</code> stops further rewrite processing.</p>
-        <p>For example:</p>
-        <pre><code>/torrents/browse?keyword=linux
+<ul>
+    <li><code>M-BiTsy/index.php</code> — front controller</li>
+    <li><code>M-BiTsy/Backend/init.php</code> — bootstrap</li>
+    <li><code>M-BiTsy/Backend/functions/router_functions.php</code> — router</li>
+    <li><code>M-BiTsy/.htaccess</code> — rewrite and access rules</li>
+</ul>
 
-becomes:
+<h2>GitHub source</h2>
 
-index.php?url=torrents/browse&amp;keyword=linux</code></pre>
-        <p>Existing files and directories are not rewritten by this rule.</p>
-        <p><strong>Server requirement:</strong> these rules require Apache with <code>mod_rewrite</code> enabled and permission for the directory's rewrite configuration to be used.</p>
-    </section>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">index.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">Backend/init.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">Backend/functions/router_functions.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">.htaccess</a></li>
+</ul>
 
-    <section id="front-controller">
-        <h2>Front controller: index.php</h2>
-        <p>Source: <code>index.php</code>.</p>
-        <p>This file is intentionally small. It does not contain page-specific application logic.</p>
-        <h3>Step 1: Resolve the project root</h3>
-        <p>It calls <code>realpath(__DIR__)</code> to determine the absolute project directory. If that fails, it falls back to <code>__DIR__</code>.</p>
-        <p>The result is defined as:</p>
-        <pre><code>define('BASEROOT', $baseRoot);</code></pre>
+<h2>How it works</h2>
 
-        <h3>Step 2: Load the application</h3>
-        <pre><code>require BASEROOT . '/Backend/init.php';</code></pre>
-        <p>This initialises the application before any routed page is executed.</p>
+<h3>Request lifecycle</h3>
 
-        <h3>Step 3: Dispatch the request</h3>
-        <pre><code>router_dispatch();</code></pre>
-        <p>The router resolves the URL and includes the matching page file.</p>
-    </section>
+<ol>
+    <li><strong>Browser</strong> requests a clean URL (for example <code>/torrents/browse</code>).</li>
+    <li><strong>Apache</strong> (with the supplied rules) blocks sensitive paths; if the path is
+        not an existing file or directory, rewrites to <code>index.php?url={path}</code> (<code>QSA</code>, <code>L</code>).</li>
+    <li><strong>Front controller</strong> resolves <code>BASEROOT</code> with <code>realpath(__DIR__)</code>
+        (fallback <code>__DIR__</code>), then <code>require</code>s <code>Backend/init.php</code>.</li>
+    <li><strong>Bootstrap</strong> runs the fixed load order (paths → errors → autoloader →
+        config/settings → session → language → helpers → tracker/BBCode → router → Auth).</li>
+    <li><strong>Dispatch</strong> <code>router_dispatch()</code> resolves a file under
+        <code>page/</code> and <code>require</code>s it, or shows a 404.</li>
+</ol>
 
-    <section id="bootstrap">
-        <h2>Application bootstrap</h2>
-        <p>Source: <code>Backend/init.php</code>.</p>
-        <p>The bootstrap has a deliberate load order. Do not rearrange it without checking the dependencies.</p>
-        <table>
-            <thead><tr><th>Order</th><th>Component</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td>1</td><td><code>paths.php</code></td><td>Defines RUNAPP and storage path constants.</td></tr>
-                <tr><td>2</td><td>Error functions</td><td>Registers PHP, exception and shutdown handlers.</td></tr>
-                <tr><td>3</td><td>Autoloader</td><td>Loads classes under the Backend namespace.</td></tr>
-                <tr><td>4</td><td>Configuration</td><td>Loads database credentials and DB-backed CONFIG settings.</td></tr>
-                <tr><td>5</td><td>Session</td><td>Sets the site timezone and starts the secure PHP session.</td></tr>
-                <tr><td>6</td><td>Language</td><td>Loads the visitor's language pack.</td></tr>
-                <tr><td>7</td><td>Application helpers</td><td>Loads URL, redirect, theme, form and UI helpers.</td></tr>
-                <tr><td>8</td><td>Shared helpers</td><td>Loads tracker and BBCode functions.</td></tr>
-                <tr><td>9</td><td>Router</td><td>Loads URL-to-file routing functions.</td></tr>
-                <tr><td>10</td><td>Authentication</td><td>Identifies the visitor through the session or remember-me cookie.</td></tr>
-            </tbody>
-        </table>
-        <p>The bootstrap defines <code>APP_TESTING</code> and <code>LOG_PHP_ERRORS</code> before registering the error handlers. In the supplied source, both are set to <code>false</code>.</p>
-        <p>The session is named <code>MBITSYSESSID</code> and uses HttpOnly, SameSite Lax, HTTPS-aware Secure cookies and strict session mode.</p>
-        <p>The site timezone comes from <code>CONFIG['TIMEZONE']</code>, with <code>Europe/London</code> as the fallback.</p>
-    </section>
+<h3>Front controller (<code>index.php</code>)</h3>
 
-    <section id="router">
-        <h2>Router functions</h2>
-        <p>Source: <code>Backend/functions/router_functions.php</code>.</p>
+<pre><code>define('BASEROOT', $baseRoot);
+require BASEROOT . '/Backend/init.php';
+router_dispatch();
+</code></pre>
 
-        <h3><code>router_dispatch(): void</code></h3>
-        <p>Main router entry point. Called by <code>index.php</code> after the application has been bootstrapped.</p>
-        <p>It:</p>
-        <ol>
-            <li>Reads URL segments using <code>router_get_url()</code>.</li>
-            <li>Converts a single hyphenated segment into separate route segments.</li>
-            <li>Uses <code>home</code> when the URL is empty.</li>
-            <li>Calls <code>router_resolve_file()</code> to find the page.</li>
-            <li>Displays a 404 error when no matching page exists.</li>
-            <li>Stores leftover segments in <code>$GLOBALS['params']</code>.</li>
-            <li>Requires the selected page file.</li>
-        </ol>
+<p>
+    The file intentionally contains no page logic.
+</p>
 
-        <h3><code>router_get_url(): array</code></h3>
-        <p>Reads the rewritten URL from <code>$_GET['url']</code> and returns its path segments.</p>
-        <p>It:</p>
-        <ul>
-            <li>Rejects missing or non-string URL values.</li>
-            <li>Trims and URL-decodes the value.</li>
-            <li>Converts backslashes to forward slashes.</li>
-            <li>Removes leading and trailing slashes.</li>
-            <li>Removes control characters and null bytes.</li>
-            <li>Splits the URL into non-empty segments.</li>
-        </ul>
-        <pre><code>// URL: /torrent/view/123
+<h3>Bootstrap order (<code>Backend/init.php</code>)</h3>
 
-[
-    'torrent',
-    'view',
-    '123'
-]</code></pre>
+<table>
+    <thead>
+        <tr><th>Order</th><th>Component</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>1</td><td><code>paths.php</code></td><td>Disk constants, <code>RUNAPP</code> guard</td></tr>
+        <tr><td>2</td><td>Error functions</td><td>Handlers; <code>APP_TESTING</code> / <code>LOG_PHP_ERRORS</code> (both <code>false</code> in source)</td></tr>
+        <tr><td>3</td><td>Autoloader</td><td><code>Backend\…</code> → <code>BASEROOT/Backend/….php</code></td></tr>
+        <tr><td>4</td><td>Config</td><td><code>config.php</code> then <code>DB::loadSettings()</code> → <code>CONFIG</code></td></tr>
+        <tr><td>5</td><td>Session</td><td>Timezone from <code>CONFIG['TIMEZONE']</code> (fallback <code>Europe/London</code>); session name <code>MBITSYSESSID</code>, HttpOnly, SameSite Lax, Secure when HTTPS, strict mode</td></tr>
+        <tr><td>6</td><td>Language</td><td><code>load_language()</code></td></tr>
+        <tr><td>7</td><td>Helper functions</td><td>URL, theme, forms, UI helpers</td></tr>
+        <tr><td>8</td><td>Shared helpers</td><td>Tracker and BBCode functions</td></tr>
+        <tr><td>9</td><td>Router</td><td>Router function definitions</td></tr>
+        <tr><td>10</td><td>Auth</td><td><code>\Backend\Libs\Auth::user(true)</code></td></tr>
+    </tbody>
+</table>
 
-        <h3><code>router_sanitize(string $value): string</code></h3>
-        <p>Restricts a route segment to letters, numbers, underscores and hyphens, then converts it to lowercase.</p>
-        <p>Characters outside that set are removed.</p>
+<h3>Router (summary)</h3>
 
-        <h3><code>router_resolve_file(array $segments, array &amp;$params): ?string</code></h3>
-        <p>Searches the <code>BASEROOT/page/</code> directory for a matching PHP file.</p>
-        <p>It builds a path from the supplied URL segments and checks each candidate file. When a matching file is found, any remaining segments are placed into <code>$params</code>.</p>
-        <p>It also supports a folder's <code>index.php</code> file as a fallback.</p>
-        <p>Returns the absolute page file path, or <code>null</code> when no matching file exists.</p>
+<ul>
+    <li><code>router_dispatch()</code> — entry: get segments, optional single-segment hyphen split, default <code>home</code>, resolve file, set <code>$GLOBALS['params']</code>, require page or 404.</li>
+    <li><code>router_get_url()</code> — reads <code>$_GET['url']</code>, normalises and splits segments.</li>
+    <li><code>router_sanitize()</code> — allows letters, numbers, underscore, hyphen; lowercases.</li>
+    <li><code>router_resolve_file()</code> — walks <code>BASEROOT/page/</code>, supports folder <code>index.php</code>, leftover segments → params.</li>
+    <li><code>router_is_under_base()</code> — <code>realpath</code> containment check against path traversal.</li>
+    <li><code>router_param($index, $default = null)</code> — leftover segment by index.</li>
+</ul>
 
-        <h3><code>router_is_under_base(string $path, string $base): bool</code></h3>
-        <p>Checks that a resolved file remains inside the intended page directory.</p>
-        <p>It uses <code>realpath()</code> on both paths and checks the resolved file begins with the resolved base directory path.</p>
-        <p>This helps prevent path traversal and symlink-based escapes from the page tree.</p>
+<h3>URL mapping examples</h3>
 
-        <h3><code>router_param(int $index, mixed $default = null): mixed</code></h3>
-        <p>Reads a leftover URL segment by its zero-based index.</p>
-        <p>Returns the supplied default when the requested parameter does not exist.</p>
-        <pre><code>$id = router_param(0);
-$action = router_param(1, 'view');</code></pre>
-    </section>
+<table>
+    <thead>
+        <tr><th>URL</th><th>Page file</th><th>Parameters</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>/</code></td><td><code>page/home.php</code></td><td>—</td></tr>
+        <tr><td><code>/authorise/login</code></td><td><code>page/authorise/login.php</code></td><td>—</td></tr>
+        <tr><td><code>/torrents/browse</code></td><td><code>page/torrents/browse.php</code></td><td>—</td></tr>
+        <tr><td><code>/torrent/view/123</code></td><td><code>page/torrent/view.php</code></td><td><code>router_param(0)</code> = <code>123</code></td></tr>
+        <tr><td><code>/account-signup</code></td><td><code>page/account/signup.php</code> if present</td><td>hyphen split only for a single segment</td></tr>
+    </tbody>
+</table>
 
-    <section id="route-examples">
-        <h2>How URLs map to page files</h2>
-        <p>The router searches for PHP files under <code>page/</code>. The URL does not need to include the PHP extension.</p>
-        <table>
-            <thead><tr><th>URL</th><th>Page file</th><th>Parameters</th></tr></thead>
-            <tbody>
-                <tr><td><code>/</code></td><td><code>page/home.php</code></td><td>None</td></tr>
-                <tr><td><code>/authorise/login</code></td><td><code>page/authorise/login.php</code></td><td>None</td></tr>
-                <tr><td><code>/torrents/browse</code></td><td><code>page/torrents/browse.php</code></td><td>None</td></tr>
-                <tr><td><code>/torrent/view/123</code></td><td><code>page/torrent/view.php</code></td><td><code>router_param(0)</code> = 123</td></tr>
-                <tr><td><code>/profile/view/7</code></td><td><code>page/profile/view.php</code></td><td><code>router_param(0)</code> = 7</td></tr>
-                <tr><td><code>/account-signup</code></td><td><code>page/account/signup.php</code>, if present</td><td>None</td></tr>
-            </tbody>
-        </table>
-        <p>The hyphen conversion applies only when the original URL contains one segment and that segment contains a hyphen. It converts the hyphens into directory/file segments before resolution.</p>
-        <p>For example, <code>account-signup</code> becomes <code>account/signup</code>. This does not create a route if the matching PHP file does not exist.</p>
-    </section>
+<p>
+    Query strings stay in <code>$_GET</code>; they are not route parameters.
+    Route parameters are strings — validate and cast before use in queries.
+</p>
 
-    <section id="parameters">
-        <h2>Route parameters</h2>
-        <p>Segments after the matched PHP file are not used as part of the filename. They are made available through <code>router_param()</code>.</p>
-        <p>Example URL:</p>
-        <pre><code>/torrent/view/123/edit</code></pre>
-        <p>Matched page:</p>
-        <pre><code>page/torrent/view.php</code></pre>
-        <p>Inside that page:</p>
-        <pre><code>$torrentId = router_param(0); // "123"
-$action    = router_param(1); // "edit"</code></pre>
-        <p>Route parameters are returned as strings. A page that expects an integer ID should validate and cast it before using it in a database query.</p>
-    </section>
+<h2>Dependencies</h2>
 
-    <section id="query-string">
-        <h2>Query strings</h2>
-        <p>Query parameters remain separate from route parameters.</p>
-        <p>For example:</p>
-        <pre><code>/torrents/browse?keyword=linux&amp;sort=name</code></pre>
-        <p>The router uses <code>torrents/browse</code> to find the page. The page reads <code>keyword</code> and <code>sort</code> from <code>$_GET</code> or the request helper functions.</p>
-        <p>Use route parameters for path-based identifiers and actions. Use query parameters for filters, sorting, pagination and other optional page state.</p>
-    </section>
+<ul>
+    <li>Apache mod_rewrite (or equivalent) for clean URLs</li>
+    <li>Bootstrap must complete before <code>router_dispatch()</code></li>
+    <li>Page files under <code>BASEROOT/page/</code> only</li>
+</ul>
 
-    <section id="security">
-        <h2>Security and access control</h2>
-        <ul>
-            <li>The router sanitises URL segments before using them to build file paths.</li>
-            <li>Resolved files are checked to remain inside the page directory.</li>
-            <li>Direct web access to the <code>page/</code> directory is blocked by the supplied Apache rules.</li>
-            <li>Authentication is initialised before routed pages execute.</li>
-            <li>Individual pages must still enforce their own login, permission and ownership requirements.</li>
-            <li>POST handlers must perform their own CSRF validation where required.</li>
-        </ul>
-        <p>The router selects a page; it does not automatically decide whether a visitor is authorised to use that page.</p>
-    </section>
+<h2>Database interaction</h2>
 
-    <section id="adding-route">
-        <h2>Adding a new route</h2>
-        <ol>
-            <li>Create the PHP file under the appropriate directory in <code>page/</code>.</li>
-            <li>Use a matching URL based on the directory and filename.</li>
-            <li>Read any trailing path parameters using <code>router_param()</code>.</li>
-            <li>Read query filters from <code>$_GET</code> or the request helpers.</li>
-            <li>Check authentication and permissions inside the page.</li>
-            <li>Validate all input and use parameterised database queries.</li>
-            <li>Include CSRF verification for protected POST actions.</li>
-        </ol>
-        <p>Example: creating <code>page/example/view.php</code> makes the route <code>/example/view</code> available through the router.</p>
-        <p>No separate route registration table is required by this file-based routing system.</p>
-    </section>
-</article>
+<p>
+    None in the router itself. Settings and Auth may touch the database during bootstrap
+    before dispatch.
+</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>// Inside a matched page, e.g. page/torrent/view.php
+$id = router_param(0);
+$action = router_param(1, 'view');
+</code></pre>
+
+<p>
+    Adding a route: create the PHP file under <code>page/</code> with a path that matches the
+    desired URL; read trailing segments with <code>router_param()</code>; enforce login and
+    permissions inside the page; validate CSRF on POST where required.
+</p>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/00-start/project-structure.html</code></li>
+    <li><code>docs/01-core/request-lifecycle.html</code></li>
+    <li><code>docs/01-core/front-controller.html</code></li>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/01-core/web-routing.html</code></li>
+    <li><code>docs/02-functions/router-functions.html</code></li>
+</ul>
+
+<div class="callout">
+    <strong>Security:</strong>
+    The router selects a page file; it does not authorise the visitor. Sanitize path segments,
+    keep resolved files under <code>page/</code>, and enforce auth/CSRF in each page as needed.
+    Direct web access to <code>page/</code> is blocked by the supplied <code>.htaccess</code>.
+</div>

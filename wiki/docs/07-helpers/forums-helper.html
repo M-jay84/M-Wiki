@@ -1,128 +1,30 @@
 <div class="eyebrow">HELPER CLASSES</div>
-
 <h1>Forums Helper</h1>
-
-<p class="lead">
-    Forum access guard, admin category/forum data, reorder actions,
-    latest-topics block and forum header UI.
-</p>
-
+<p class="lead">Forum access guard, admin category/forum lists, sort reorder, and index UI blocks.</p>
 <h2>Purpose</h2>
-<p>
-    <code>ForumsHelper</code> centralises common forum checks and
-    admin/list helpers. Per-forum read/write rules beyond the global
-    guard may still need extra checks in page code.
-</p>
-
+<p>Central forum permission gate and staff maintenance helpers.</p>
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/Helpers/ForumsHelper.php</code></pre>
-
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/ForumsHelper.php">
-        Backend/Libs/Helpers/ForumsHelper.php
-    </a>
-</p>
-
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/ForumsHelper.php" target="_blank" rel="noopener">ForumsHelper.php</a></li></ul>
 <h2>How it works</h2>
-<p>
-    <code>forum_guard()</code> enforces site-level forum availability
-    and member rights, then returns the current user object.
-    Admin methods load categories, forums and groups.
-    Reorder methods swap <code>sort</code> values and always redirect.
-    UI methods print HTML directly.
-</p>
-
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>forum_guard(): object</code></td><td>Require FORUMS; guest read if configured; reject forumbanned / view_forum=no; return user.</td></tr>
+<tr><td><code>getCats(): array</code></td><td>All <code>forumcats</code>.</td></tr>
+<tr><td><code>getForums(int $id = 0): array</code></td><td>Categories, forums (filtered or all), groups for admin.</td></tr>
+<tr><td><code>reorder</code> / <code>reorderForum</code></td><td>Swap sort values; redirect.</td></tr>
+<tr><td><code>latestforumposts()</code></td><td>Print HTML table of latest readable topics.</td></tr>
+<tr><td><code>forumheader(string $location)</code></td><td>Controls + breadcrumb HTML.</td></tr>
+</tbody>
+</table>
 <h2>Dependencies</h2>
-<ul>
-    <li><code>CONFIG['FORUMS']</code>, <code>CONFIG['FORUMS_GUESTREAD']</code></li>
-    <li><code>Backend\Libs\Auth</code>, <code>Backend\Libs\DB</code></li>
-    <li><code>redirect()</code>, <code>url()</code>, <code>e()</code>, <code>__()</code>, <code>coloredname()</code>, <code>user_timezone_date()</code></li>
-</ul>
-
+<ul><li><code>Auth</code>, <code>DB</code>, <code>CONFIG</code>, <code>redirect</code>, <code>coloredname</code></li></ul>
 <h2>Database interaction</h2>
-<table>
-    <thead><tr><th>Table</th><th>Use</th></tr></thead>
-    <tbody>
-        <tr><td><code>forumcats</code></td><td>Categories list / reorder</td></tr>
-        <tr><td><code>forum_forums</code></td><td>Forums list / reorder / read rules</td></tr>
-        <tr><td><code>forum_topics</code></td><td>Latest topics block</td></tr>
-        <tr><td><code>forum_posts</code></td><td>Reply counts / last post</td></tr>
-        <tr><td><code>groups</code></td><td>Admin group list</td></tr>
-    </tbody>
-</table>
-
-<h2>Public API</h2>
-
-<h3>forum_guard</h3>
-<pre><code>public static function forum_guard(): object</code></pre>
-<ol>
-    <li><code>CONFIG['FORUMS']</code> must be truthy</li>
-    <li>Guests blocked unless <code>FORUMS_GUESTREAD</code></li>
-    <li><code>forumbanned !== 'yes'</code> and <code>view_forum !== 'no'</code></li>
-</ol>
-<p>On failure: redirect. On success: returns <code>Auth::user()</code>.</p>
-<pre><code>$user = ForumsHelper::forum_guard();</code></pre>
-
-<h3>getCats</h3>
-<pre><code>public static function getCats(): array</code></pre>
-<p><code>SELECT id, name, sort FROM forumcats ORDER BY sort, name</code></p>
-
-<h3>getForums</h3>
-<pre><code>public static function getForums(int $id = 0): array</code></pre>
-<table>
-    <thead><tr><th>Key</th><th>Description</th></tr></thead>
-    <tbody>
-        <tr><td><code>forumcat</code></td><td>All categories</td></tr>
-        <tr><td><code>forumforum</code></td><td>Forums for category, or all if <code>$id = 0</code></td></tr>
-        <tr><td><code>query</code></td><td>Alias of <code>forumforum</code></td></tr>
-        <tr><td><code>name</code></td><td>Category name or empty</td></tr>
-        <tr><td><code>groups</code></td><td>All groups</td></tr>
-    </tbody>
-</table>
-
-<h3>reorder</h3>
-<pre><code>public static function reorder(int $id, string $move): never</code></pre>
-<p><code>$move</code> is <code>up</code> or <code>down</code>. Swaps category <code>sort</code> values; always redirects to <code>forumcat/admin</code>.</p>
-
-<h3>reorderForum</h3>
-<pre><code>public static function reorderForum(int $catId, int $forumId, string $move): never</code></pre>
-<p>Same idea within one category. Forum must belong to <code>$catId</code>.</p>
-
-<h3>latestforumposts</h3>
-<pre><code>public static function latestforumposts(int $sub_id = 0): void</code></pre>
-<p>
-    Prints a table of up to 8 latest topics. Skips forums the visitor
-    cannot read (<code>minclassread</code> / <code>guest_read</code>).
-    <code>$sub_id</code> is reserved and currently unused.
-</p>
-
-<h3>forumheader</h3>
-<pre><code>public static function forumheader(string $location = ''): void</code></pre>
-<p>
-    Prints controls (Search, New posts, Mark unread) and breadcrumb.
-    <code>$location</code> is inserted as HTML — escape untrusted parts
-    before passing them in.
-</p>
-
+<p><code>forumcats</code>, <code>forum_forums</code>, <code>forum_topics</code>, <code>forum_posts</code>, <code>groups</code>.</p>
 <h2>Examples of use</h2>
-<pre><code>use Backend\Libs\Helpers\ForumsHelper;
-
-$user = ForumsHelper::forum_guard();
-$data = ForumsHelper::getForums($categoryId);
-ForumsHelper::forumheader(e($forumName));
-ForumsHelper::latestforumposts();</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>Reorder with bad ids/move → redirect with error message.</li>
-    <li>Latest topics runs extra queries per topic (possible optimisation target).</li>
-    <li>Admin reorder routes must still enforce staff permission.</li>
-</ul>
-
+<pre><code>$user = ForumsHelper::forum_guard();
+ForumsHelper::forumheader(e($forumName));</code></pre>
 <h2>Related files</h2>
-<ul>
-    <li>Forum page controllers under <code>page/</code></li>
-    <li><code>Backend/Libs/Auth.php</code>, <code>Backend/Libs/DB.php</code></li>
-    <li><code>Backend/Libs/Helpers/AttachmentsHelper.php</code></li>
-</ul>
+<ul><li><code>docs/06-configuration/settings-reference.html</code> (FORUMS flags)</li></ul>

@@ -1,0 +1,80 @@
+<div class="eyebrow">PAGES</div>
+<h1>Groups and Permission Sets</h1>
+<p class="lead">
+    Staff UI to manage user classes (<code>groups</code>) and named permission sets
+    (<code>permissions</code>) under <code>page/group/</code> (and related permissions routes).
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Bind every user to a group id (class). Each group points at a permission set that
+    drives flags such as <code>view_torrents</code>, <code>edit_users</code>, <code>control_panel</code>.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/group/
+  view.php submit.php delete.php</code></pre>
+<p>Permission set save/delete may route to <code>permissions/submit</code> and <code>permissions/delete</code> (see form actions in <code>view.php</code>).</p>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/group" target="_blank" rel="noopener">page/group/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/group/view.php" target="_blank" rel="noopener">view.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/group/view</code></td><td>Staff list of groups + permission sets</td></tr>
+        <tr><td><code>/group/submit</code></td><td>POST add/edit group</td></tr>
+        <tr><td><code>/group/delete/{id}</code></td><td>Delete group</td></tr>
+        <tr><td><code>/permissions/submit</code></td><td>POST add/edit permission set</td></tr>
+        <tr><td><code>/permissions/delete/{id}</code></td><td>Delete set (not id 1 “Standard”)</td></tr>
+    </tbody>
+</table>
+
+<h3>Access</h3>
+<p><code>Auth::isStaff()</code>; admin chrome.</p>
+
+<h3>Groups table UI</h3>
+<ul>
+    <li>Columns: id, coloured name (<code>level</code> + <code>Color</code>), permission set name, staff page/public flags, staff_sort, maxslots.</li>
+    <li>Modal fields: name, colour, permission_id, maxslots, staff_sort, staff_page, staff_public.</li>
+</ul>
+
+<h3>Permission sets UI</h3>
+<ul>
+    <li>Compact yes/no matrix for torrents, users, news, forum, upload, download, control panel.</li>
+    <li>Modal toggles each field in <code>$permFields</code> (view/edit/delete variants).</li>
+</ul>
+
+<div class="callout">
+    Changing a permission set affects every group that references it, and thus every user
+    in those groups on the next permission load. Coordinate with
+    <code>docs/14-guides/permissions-and-groups.html</code>.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, CSRF</li>
+    <li>CONFIG class thresholds (<code>_UPLOADER</code>, etc.) still used in places alongside DB flags</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>groups</code> — group_id, level, Color, permission_id, staff_*, maxslots</li>
+    <li><code>permissions</code> — permission_id, permission_name, view_*/edit_*/delete_*, can_upload, can_download, control_panel</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('group/view')</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/14-guides/permissions-and-groups.html</code></li>
+    <li><code>docs/08-pages/admin.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code></li>
+</ul>

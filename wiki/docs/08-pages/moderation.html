@@ -1,0 +1,127 @@
+<div class="eyebrow">PAGES</div>
+<h1>Bans, Warnings, Invites and Reports</h1>
+<p class="lead">
+    Staff moderation surfaces: IP/user bans, user warnings, invite system, and content reports.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Operational tools for keeping the tracker healthy: block abusers, formal warnings,
+    controlled membership growth, and triage of member reports.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/ban/       admin.php add.php edit.php delete.php
+M-BiTsy/page/warning/   view.php submit.php delete.php admin.php adminsubmit.php ban.php
+M-BiTsy/page/invite/    home.php submit.php pending.php tree.php admin.php adminsubmit.php
+M-BiTsy/page/report/    submit.php admin.php adminsubmit.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/ban" target="_blank" rel="noopener">page/ban/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/warning" target="_blank" rel="noopener">page/warning/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/invite" target="_blank" rel="noopener">page/invite/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/report" target="_blank" rel="noopener">page/report/</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Bans</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/ban/admin</code></td><td>List / manage bans</td></tr>
+        <tr><td><code>/ban/add</code></td><td>Create ban</td></tr>
+        <tr><td><code>/ban/edit</code> · <code>/ban/delete</code></td><td>Update / remove</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Staff-only; admin chrome on list UI.</li>
+    <li>Used with login and bootstrap checks that refuse banned IPs/accounts.</li>
+</ul>
+
+<h3>Warnings</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/warning/view/{userId}</code></td><td>User warning history (self/staff)</td></tr>
+        <tr><td><code>/warning/submit</code></td><td>Issue warning</td></tr>
+        <tr><td><code>/warning/admin</code></td><td>Staff overview</td></tr>
+        <tr><td><code>/warning/ban</code></td><td>Escalate / related ban action</td></tr>
+        <tr><td><code>/warning/delete</code></td><td>Remove warning</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Linked from profile toolbar for self and staff.</li>
+    <li>Interacts with <code>users.warned</code> / warning tables as implemented in submit handlers.</li>
+</ul>
+
+<h3>Invites</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/invite/home</code></td><td>Member invite UI</td></tr>
+        <tr><td><code>/invite/submit</code></td><td>Send invite</td></tr>
+        <tr><td><code>/invite/pending</code></td><td>Pending invites</td></tr>
+        <tr><td><code>/invite/tree</code></td><td>Invite tree</td></tr>
+        <tr><td><code>/invite/admin</code></td><td>Staff invite tools</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Tied to <code>users.invites</code>, <code>invited_by</code>, invite tables, and signup flow (<code>confirmreg</code>).</li>
+    <li>CONFIG invite system switches apply when enabled.</li>
+</ul>
+
+<h3>Reports</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/report/submit</code></td><td>Member submits report (POST)</td></tr>
+        <tr><td><code>/report/admin</code></td><td>Staff queue</td></tr>
+        <tr><td><code>/report/adminsubmit</code></td><td>Staff resolve / act</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Types: <code>user</code>, <code>torrent</code>, <code>comment</code>, <code>forum</code>, <code>req</code>, <code>other</code>.</li>
+    <li>Login + CSRF; type-specific permission checks (e.g. <code>view_users</code>, <code>view_torrents</code>, forum not banned).</li>
+    <li>Requires non-empty reason; blocks duplicate report of same target by same user.</li>
+    <li>Forum reports store post id in <code>votedfor_xtra</code>.</li>
+    <li>Insert into <code>reports</code> (addedby, votedfor, type, reason).</li>
+</ul>
+
+<div class="callout">
+    Report entry points are modal forms on profile, torrent, and forum post pages
+    posting to <code>report/submit</code> with hidden <code>type</code> and <code>id</code>.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, CSRF</li>
+    <li>Permission flags on the current user object</li>
+    <li>CONFIG members-only / invite-related keys</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li>Ban tables / IP lists</li>
+    <li>Warning tables + <code>users.warned</code></li>
+    <li>Invite tables + user invite fields</li>
+    <li><code>reports</code></li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>// Member report POST
+// type=torrent&amp;id={torrentId}&amp;reason=...
+
+url('warning/view/' . $userId)
+url('invite/home')
+url('ban/admin')
+url('report/admin')</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/profile.html</code></li>
+    <li><code>docs/08-pages/authorise.html</code></li>
+    <li><code>docs/08-pages/confirmreg.html</code></li>
+    <li><code>docs/14-guides/admin-map.html</code></li>
+</ul>

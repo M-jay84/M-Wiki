@@ -1,245 +1,42 @@
 <div class="eyebrow">DATABASE</div>
-
 <h1>Site Content, Requests and Moderation Tables</h1>
-
 <p class="lead">
-    News, rules, FAQ, staff inbox, requests, reports and IP bans.
+    Tables for news, requests, reports, warnings, logs, and staff moderation state.
 </p>
-
 <h2>Purpose</h2>
-<p>Editorial content plus moderation workflow tables.</p>
-
+<p>Document moderation and editorial storage separate from core tracker entities.</p>
 <h2>Location</h2>
-<pre><code>docs/12-database/content-requests-and-moderation.html</code></pre>
-
+<p>Same application database.</p>
 <h2>GitHub source</h2>
 <ul>
-    <li>Helpers / admin pages that write these tables (Reports, Bans, Requests, News, Rules, FAQ)</li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php">Auth.php</a> (ban / closed checks)</li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php" target="_blank" rel="noopener">CleanupHelper.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LogsHelper.php" target="_blank" rel="noopener">LogsHelper.php</a></li>
 </ul>
-
 <h2>How it works</h2>
-
 <table>
-    <thead><tr><th>Table</th><th>Purpose</th></tr></thead>
-    <tbody>
-        <tr><td><code>news</code></td><td>Homepage announcements (userid, title, body, added)</td></tr>
-        <tr><td><code>rules</code></td><td>Rules text; public flag + class visibility</td></tr>
-        <tr><td><code>faq</code></td><td>type = categ|item; categ + order</td></tr>
-        <tr><td><code>staffmessages</code></td><td>Contact staff: msg + answer fields</td></tr>
-        <tr><td><code>requests</code></td><td>Content requests; filledby / done</td></tr>
-        <tr><td><code>addedrequests</code></td><td>Extra members linked to a request</td></tr>
-        <tr><td><code>reports</code></td><td>type: torrent|user|forum|comment|news|other|req — interpret votedfor* by type</td></tr>
-        <tr><td><code>bans</code></td><td>IP / range: type, first, last, comment</td></tr>
-    </tbody>
+<thead><tr><th>Table / area</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>news</code></td><td>Site news items (when <code>NEWSON</code>).</td></tr>
+<tr><td>Requests tables</td><td>User requests feature when <code>REQUESTSON</code> (filled/votes as implemented in pages).</td></tr>
+<tr><td><code>warnings</code></td><td>Active/historical warnings (Poor Ratio, HnR, Manual, …); ladder in cleanup.</td></tr>
+<tr><td><code>log</code></td><td>Site activity log (<code>added</code>, <code>txt</code>); trimmed by <code>LOGCLEAN</code>.</td></tr>
+<tr><td>Reports</td><td>User reports on comments/content (report submit flow).</td></tr>
+<tr><td>Invite-related rows</td><td>Invite codes / counts on users; auto-invite rules in cleanup.</td></tr>
+</tbody>
 </table>
-
-<pre><code>users ──► news, staffmessages, requests, reports, bans.addedby
-requests ──► addedrequests.requestid
-reports.votedfor  meaning depends on reports.type</code></pre>
-
+<p>
+    Moderation outcomes often update <code>users</code> flags (<code>warned</code>,
+    <code>downloadbanned</code>, <code>enabled</code>) rather than living only in satellite tables.
+</p>
+<h2>Dependencies</h2>
+<ul><li><code>CONFIG</code> ratio/HnR/warning thresholds</li></ul>
+<h2>Database interaction</h2>
+<p>Cleanup and staff pages are the primary writers; always use transactions when applying multi-row discipline actions.</p>
 <h2>Examples of use</h2>
-<ul>
-    <li>Never treat <code>reports.votedfor</code> as a torrent id without checking <code>type</code></li>
-    <li>Deleting a request should clear <code>addedrequests</code> rows</li>
-    <li>Normalise IPs before ban insert/check</li>
-</ul>
-
+<pre><code>LogsHelper::write('Staff action …');
+// CleanupHelper::ratioWarn / hitAndRun maintain warnings + user flags</code></pre>
 <h2>Related files</h2>
 <ul>
-    <li>Wiki: Auth, IP library, Logs helper</li>
+<li><code>docs/07-helpers/cleanup-helper.html</code></li>
+<li><code>docs/06-configuration/settings-reference.html</code></li>
 </ul>
-    <section id="news">
-        <h2>news</h2>
-        <p><strong>Purpose:</strong> stores news announcements displayed on the site.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>News record ID.</td></tr>
-                <tr><td><code>userid</code></td><td>Member who posted the news.</td></tr>
-                <tr><td><code>added</code></td><td>Publication date.</td></tr>
-                <tr><td><code>title</code></td><td>News headline.</td></tr>
-                <tr><td><code>body</code></td><td>News content.</td></tr>
-            </tbody>
-        </table>
-        <p>Index: <code>added</code>.</p>
-    </section>
-
-    <section id="rules">
-        <h2>rules</h2>
-        <p><strong>Purpose:</strong> stores site rules and the member-class visibility level for each rule.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Rule ID.</td></tr>
-                <tr><td><code>title</code></td><td>Rule heading.</td></tr>
-                <tr><td><code>text</code></td><td>Rule content.</td></tr>
-                <tr><td><code>public</code></td><td>Whether the rule is publicly visible: <code>yes</code> or <code>no</code>.</td></tr>
-                <tr><td><code>class</code></td><td>Member class associated with the rule.</td></tr>
-            </tbody>
-        </table>
-    </section>
-
-    <section id="faq">
-        <h2>faq</h2>
-        <p><strong>Purpose:</strong> stores FAQ categories and individual questions and answers.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>FAQ record ID.</td></tr>
-                <tr><td><code>type</code></td><td>Record type: <code>categ</code> or <code>item</code>.</td></tr>
-                <tr><td><code>question</code></td><td>Question or category heading.</td></tr>
-                <tr><td><code>answer</code></td><td>Answer content.</td></tr>
-                <tr><td><code>flag</code></td><td>Stored display/status value: <code>0</code>, <code>1</code>, <code>2</code> or <code>3</code>.</td></tr>
-                <tr><td><code>categ</code></td><td>Associated category ID.</td></tr>
-                <tr><td><code>order</code></td><td>Display ordering.</td></tr>
-            </tbody>
-        </table>
-        <p>The <code>type</code> column distinguishes category records from FAQ items. The <code>categ</code> column associates an item with its category.</p>
-    </section>
-
-    <section id="staffmessages">
-        <h2>staffmessages</h2>
-        <p><strong>Purpose:</strong> stores messages sent to staff and the associated staff response.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Staff message ID.</td></tr>
-                <tr><td><code>sender</code></td><td>Member who submitted the message.</td></tr>
-                <tr><td><code>added</code></td><td>Submission date.</td></tr>
-                <tr><td><code>msg</code></td><td>Original message.</td></tr>
-                <tr><td><code>subject</code></td><td>Message subject.</td></tr>
-                <tr><td><code>answeredby</code></td><td>Staff member who answered.</td></tr>
-                <tr><td><code>answered</code></td><td>Whether the message has been answered.</td></tr>
-                <tr><td><code>answer</code></td><td>Staff response.</td></tr>
-            </tbody>
-        </table>
-        <p>This table keeps the original message and staff response together in one record.</p>
-    </section>
-
-    <section id="requests">
-        <h2>requests</h2>
-        <p><strong>Purpose:</strong> stores member requests for content that is not currently available on the tracker.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Request ID.</td></tr>
-                <tr><td><code>userid</code></td><td>Member who created the request.</td></tr>
-                <tr><td><code>request</code></td><td>Request title.</td></tr>
-                <tr><td><code>descr</code></td><td>Request description.</td></tr>
-                <tr><td><code>added</code></td><td>Request creation date.</td></tr>
-                <tr><td><code>hits</code></td><td>Request view count.</td></tr>
-                <tr><td><code>cat</code></td><td>Category ID.</td></tr>
-                <tr><td><code>filled</code></td><td>Stored filled status/value.</td></tr>
-                <tr><td><code>filledby</code></td><td>Member ID associated with the fill.</td></tr>
-                <tr><td><code>comments</code></td><td>Stored comment count.</td></tr>
-                <tr><td><code>profilled</code></td><td>Stored fill-related value.</td></tr>
-                <tr><td><code>done</code></td><td>Completion date.</td></tr>
-                <tr><td><code>poster</code></td><td>Poster reference or value.</td></tr>
-            </tbody>
-        </table>
-        <p>Index: <code>userid</code>.</p>
-        <p>The request creator and the member who fills a request are separate fields.</p>
-    </section>
-
-    <section id="addedrequests">
-        <h2>addedrequests</h2>
-        <p><strong>Purpose:</strong> records members associated with a request.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Record ID.</td></tr>
-                <tr><td><code>requestid</code></td><td>Associated request ID.</td></tr>
-                <tr><td><code>userid</code></td><td>Associated member ID.</td></tr>
-            </tbody>
-        </table>
-        <p>Index: <code>userid</code>.</p>
-        <p>This table separates additional member/request associations from the main request record.</p>
-    </section>
-
-    <section id="reports">
-        <h2>reports</h2>
-        <p><strong>Purpose:</strong> stores member-submitted reports and their moderation status.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Report ID.</td></tr>
-                <tr><td><code>addedby</code></td><td>Member who submitted the report.</td></tr>
-                <tr><td><code>votedfor</code></td><td>Primary reported object ID.</td></tr>
-                <tr><td><code>votedfor_xtra</code></td><td>Additional reported object/reference ID.</td></tr>
-                <tr><td><code>type</code></td><td>Report category: torrent, user, forum, comment, news, other or req.</td></tr>
-                <tr><td><code>reason</code></td><td>Reason for the report.</td></tr>
-                <tr><td><code>dealtby</code></td><td>Staff member who handled the report.</td></tr>
-                <tr><td><code>dealtwith</code></td><td>Whether the report has been handled.</td></tr>
-                <tr><td><code>complete</code></td><td>Completion status.</td></tr>
-            </tbody>
-        </table>
-        <p>The report type determines how the application interprets the reported object ID fields.</p>
-    </section>
-
-    <section id="bans">
-        <h2>bans</h2>
-        <p><strong>Purpose:</strong> stores IP or range-based bans.</p>
-        <p>Primary key: <code>id</code>.</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Ban record ID.</td></tr>
-                <tr><td><code>added</code></td><td>Date the ban was created.</td></tr>
-                <tr><td><code>addedby</code></td><td>Member/staff ID that created the ban.</td></tr>
-                <tr><td><code>comment</code></td><td>Reason or staff note.</td></tr>
-                <tr><td><code>type</code></td><td>Ban type, defaulting to <code>ip</code>.</td></tr>
-                <tr><td><code>first</code></td><td>First IP/address value.</td></tr>
-                <tr><td><code>last</code></td><td>Optional last IP/address value for a range.</td></tr>
-            </tbody>
-        </table>
-        <p>Indexes:</p>
-        <ul>
-            <li><code>type, first</code> — supports lookup by ban type and starting value.</li>
-            <li><code>added</code> — supports date-based lookups.</li>
-            <li><code>addedby</code> — supports staff-based lookups.</li>
-        </ul>
-        <p>The table supports a single address through <code>first</code> and a range through <code>first</code> and <code>last</code>. The application must interpret the type and values correctly when checking an address.</p>
-    </section>
-
-    <section id="relationships">
-        <h2>Logical relationships</h2>
-        <pre><code>users
- ├── news.userid
- ├── staffmessages.sender
- ├── staffmessages.answeredby
- ├── requests.userid
- ├── requests.filledby
- ├── addedrequests.userid
- ├── reports.addedby
- ├── reports.dealtby
- └── bans.addedby
-
-requests
- └── addedrequests.requestid
-
-reports
- └── votedfor / votedfor_xtra
-     (meaning depends on reports.type)</code></pre>
-        <p>These relationships are managed by application code. The database does not enforce them through foreign keys.</p>
-    </section>
-
-    <section id="maintenance">
-        <h2>Maintenance considerations</h2>
-        <ul>
-            <li>When deleting a request, check its associated <code>addedrequests</code> rows.</li>
-            <li>Keep report records available for moderation history and auditing.</li>
-            <li>Staff messages retain both the original message and the response.</li>
-            <li>Do not interpret <code>reports.votedfor</code> as a torrent ID without checking the report type.</li>
-            <li>Validate and normalise IP addresses before storing or checking ban records.</li>
-            <li>Escape news, FAQ, rule and request content appropriately when displaying it.</li>
-        </ul>
-    </section>
-</article>

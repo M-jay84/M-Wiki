@@ -1,201 +1,122 @@
-
 <div class="eyebrow">GLOBAL FUNCTIONS</div>
-        <h1>Error Functions</h1>
-        <p class="lead">Registers global PHP error, exception and shutdown handlers, writes application logs and displays themed error pages.</p>
+
+<h1>Error Functions</h1>
+
+<p class="lead">
+    Global PHP error, exception and shutdown handlers: logging under <code>LOG_PATH</code>
+    and a red themed (or plain HTML) error page for fatals.
+</p>
+
 <h2>Purpose</h2>
+
 <p>
-    Registers global PHP error, exception and shutdown handlers;
-    writes application logs under <code>LOG_PATH</code>; shows a controlled error page.
+    Register handlers from bootstrap, control on-screen detail with testing mode, and keep
+    exception/database logs size-capped so the newest entry is retained.
 </p>
 
 <h2>Location</h2>
+
 <pre><code>M-BiTsy/Backend/functions/error_functions.php</code></pre>
 
-<h2>GitHub source</h2>
 <p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/error_functions.php">
-        Backend/functions/error_functions.php
-    </a>
+    Loaded early in <code>init.php</code> after <code>paths.php</code>.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/error_functions.php" target="_blank" rel="noopener">error_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    Constant <code>MAX_ERROR_LOG_BYTES</code> = 262144 (256 KB). Logs written under
+    <code>LOG_PATH</code>: <code>error_php.log</code>, <code>error_exceptions.log</code>,
+    <code>error_database.log</code> (PDOException).
+</p>
+
+<table>
+    <thead>
+        <tr><th>Function</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>error_register_handlers(bool $testing = false): void</code></td>
+            <td>Sets <code>$GLOBALS['MBITSY_ERROR_TESTING']</code>; <code>error_reporting(E_ALL)</code>; hides PHP display_errors; points PHP <code>error_log</code> at <code>LOG_PATH/error_php.log</code>; registers exception, error and shutdown handlers.</td>
+        </tr>
+        <tr>
+            <td><code>error_log_message(string $message, string $fileName = 'error_php.log', bool $limitSize = false): void</code></td>
+            <td>Append under <code>LOG_PATH</code>; create directory if needed; optional truncate when over max size; fall back to system log.</td>
+        </tr>
+        <tr>
+            <td><code>error_log_throwable(Throwable $exception): void</code></td>
+            <td>PDO → <code>error_database.log</code>; else <code>error_exceptions.log</code> (size-limited).</td>
+        </tr>
+        <tr>
+            <td><code>error_handle_php(…): bool</code></td>
+            <td>Respects <code>@</code> / reporting mask. <code>E_USER_ERROR</code> / <code>E_RECOVERABLE_ERROR</code> → <code>ErrorException</code>. Other levels: log if <code>LOG_PHP_ERRORS</code>; screen via <code>alert()</code> or plain HTML when testing.</td>
+        </tr>
+        <tr>
+            <td><code>__error(string $text): string</code></td>
+            <td>Emergency translate via <code>__('ERROR_…')</code> when language is available; else return <code>$text</code>.</td>
+        </tr>
+        <tr>
+            <td><code>error_handle_exception(Throwable $exception): void</code></td>
+            <td>Recursion guard; log; HTTP 500; themed page (<code>theme_header</code> / <code>alert</code> / optional full exception when testing); on theme failure → <code>error_display_fallback()</code>.</td>
+        </tr>
+        <tr>
+            <td><code>error_handle_shutdown(): void</code></td>
+            <td>Converts fatal <code>error_get_last()</code> types into <code>ErrorException</code> and reuses the exception handler.</td>
+        </tr>
+        <tr>
+            <td><code>error_display_fallback(): void</code></td>
+            <td>Minimal HTML error document.</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    Bootstrap defines <code>APP_TESTING</code> and <code>LOG_PHP_ERRORS</code> (both
+    <code>false</code> in shipped source) before calling
+    <code>error_register_handlers(APP_TESTING)</code>.
+</p>
+
+<p>
+    Application-level stop pages (404, validation messages) use <code>error()</code> in
+    <code>helper_functions.php</code>, not these handlers.
 </p>
 
 <h2>Dependencies</h2>
+
 <ul>
-    <li><code>LOG_PATH</code></li>
-    <li><code>APP_TESTING</code> / <code>LOG_PHP_ERRORS</code> (from bootstrap)</li>
-    <li>Optional theme helpers for the themed error page</li>
+    <li><code>RUNAPP</code>, <code>LOG_PATH</code></li>
+    <li>Optional <code>alert</code>, <code>theme_header</code>, <code>theme_footer</code>, <code>block_*</code>, <code>e</code>, <code>__</code> when rendering the themed fatal page</li>
 </ul>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p>Source: <code>Backend/functions/error_functions.php</code>.</p>
-        <p>This file centralises error handling for the application. Instead of allowing PHP to display raw errors, it records errors in the application log directory and displays a controlled error page.</p>
-        <h3>General behaviour</h3>
-        <table>
-            <thead><tr><th>Event</th><th>Behaviour</th></tr></thead>
-            <tbody>
-                <tr><td>Uncaught exception</td><td>Logged and displayed using the themed error page.</td></tr>
-                <tr><td>PDO exception</td><td>Logged to <code>error_database.log</code>.</td></tr>
-                <tr><td>Other exception</td><td>Logged to <code>error_exceptions.log</code>.</td></tr>
-                <tr><td>PHP notice or warning</td><td>Optionally logged when <code>LOG_PHP_ERRORS</code> is enabled.</td></tr>
-                <tr><td>PHP fatal error</td><td>Detected by the shutdown handler and logged.</td></tr>
-                <tr><td>Testing mode</td><td>Displays additional error details on the page.</td></tr>
-            </tbody>
-        </table>
-    </section>
+<h2>Database interaction</h2>
 
-    <section id="constant">
-        <h2>Log size constant</h2>
-        <h3><code>MAX_ERROR_LOG_BYTES</code></h3>
-        <p>Defines the maximum size for the exception and database log files.</p>
-        <p>The value is <code>262144</code> bytes (256 KB). When a size-limited log exceeds this value, it is cleared before the newest entry is written.</p>
-    </section>
+<p>
+    None directly. PDO failures are logged to <code>error_database.log</code> when they surface as exceptions.
+</p>
 
-    <section id="register">
-        <h2>Register error handlers</h2>
-        <h3><code>error_register_handlers(bool $testing = false): void</code></h3>
-        <p>Registers the application's global error handling callbacks. Call this once during application initialisation.</p>
-        <p><code>$testing</code> controls whether detailed PHP and exception information is displayed on the page. It defaults to <code>false</code>.</p>
-        <p>The function:</p>
-        <ul>
-            <li>Stores testing mode in <code>$GLOBALS['MBITSY_ERROR_TESTING']</code>.</li>
-            <li>Sets PHP error reporting to <code>E_ALL</code>.</li>
-            <li>Disables PHP's direct error display.</li>
-            <li>Enables PHP error logging.</li>
-            <li>Sets PHP's fallback log file to <code>LOG_PATH/error_php.log</code>.</li>
-            <li>Registers <code>error_handle_exception()</code> as the exception handler.</li>
-            <li>Registers <code>error_handle_php()</code> as the PHP error handler.</li>
-            <li>Registers <code>error_handle_shutdown()</code> as the shutdown handler.</li>
-        </ul>
-        <pre><code>// Normal production mode.
-error_register_handlers(false);
+<h2>Examples of use</h2>
 
-// Development/testing mode.
-error_register_handlers(true);</code></pre>
-        <p><strong>Returns:</strong> nothing.</p>
-    </section>
+<pre><code>// init.php
+define('APP_TESTING', false);
+define('LOG_PHP_ERRORS', false);
+error_register_handlers(APP_TESTING);
+</code></pre>
 
-    <section id="log-message">
-        <h2>Write a log message</h2>
-        <h3><code>error_log_message(string $message, string $fileName = 'error_php.log', bool $limitSize = false): void</code></h3>
-        <p>Appends a message to a file inside <code>LOG_PATH</code>.</p>
-        <table>
-            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>$message</code></td><td>Text to write to the log.</td></tr>
-                <tr><td><code>$fileName</code></td><td>Log filename. Defaults to <code>error_php.log</code>.</td></tr>
-                <tr><td><code>$limitSize</code></td><td>Whether to clear the file when it exceeds the configured maximum size.</td></tr>
-            </tbody>
-        </table>
-        <p>The filename is reduced to its basename before being combined with <code>LOG_PATH</code>, preventing the caller from selecting a directory outside the log folder.</p>
-        <p>If the directory cannot be created or the file cannot be written, the function falls back to PHP's system <code>error_log()</code>.</p>
-        <p><strong>Returns:</strong> nothing.</p>
-        <pre><code>error_log_message(
-    'A background task failed.',
-    'error_php.log'
-);</code></pre>
-    </section>
+<div class="callout">
+    <strong>Production:</strong>
+    Keep <code>APP_TESTING</code> false so full exception text is not shown to visitors.
+</div>
 
-    <section id="log-throwable">
-        <h2>Log an exception or throwable</h2>
-        <h3><code>error_log_throwable(Throwable $exception): void</code></h3>
-        <p>Formats and records a throwable, including its timestamp, message, source file, line number and stack trace.</p>
-        <p>Log destination is selected by exception type:</p>
-        <ul>
-            <li><code>PDOException</code> → <code>error_database.log</code>.</li>
-            <li>All other throwables → <code>error_exceptions.log</code>.</li>
-        </ul>
-        <p>Both logs use the configured size limit.</p>
-        <pre><code>try {
-    // Application operation.
-} catch (Throwable $exception) {
-    error_log_throwable($exception);
-}</code></pre>
-        <p><strong>Returns:</strong> nothing.</p>
-    </section>
+<h2>Related files</h2>
 
-    <section id="php-handler">
-        <h2>Handle PHP errors</h2>
-        <h3><code>error_handle_php(int $number, string $message, string $file, int $line): bool</code></h3>
-        <p>Receives PHP errors raised while the custom handler is registered.</p>
-        <p>The function first checks the active <code>error_reporting()</code> mask. Suppressed errors are not handled by the custom callback.</p>
-        <h3>Hard errors</h3>
-        <p><code>E_USER_ERROR</code> and <code>E_RECOVERABLE_ERROR</code> are converted into <code>ErrorException</code> objects and thrown. They then follow the normal exception handling path.</p>
-        <h3>Other PHP errors</h3>
-        <p>Notices, warnings and deprecated messages are not promoted to exceptions.</p>
-        <ul>
-            <li>They are logged to <code>error_php.log</code> only when <code>LOG_PHP_ERRORS</code> is enabled.</li>
-            <li>When testing mode is enabled, their details are displayed using <code>alert()</code> when available.</li>
-            <li>If the theme helper is unavailable, a plain HTML fallback is printed.</li>
-        </ul>
-        <p><strong>Returns:</strong> <code>true</code> when handled; <code>false</code> when the error was suppressed by the current reporting level.</p>
-    </section>
-
-    <section id="translation">
-        <h2>Emergency error translation</h2>
-        <h3><code>__error(string $text): string</code></h3>
-        <p>Provides a translation fallback for error pages, including situations where the normal language system is not yet available or has failed.</p>
-        <p>It attempts to translate a key constructed from the supplied text:</p>
-        <pre><code>ERROR_{UPPERCASE_TEXT_WITH_UNDERSCORES}</code></pre>
-        <p>For example, <code>Something Went Wrong</code> becomes <code>ERROR_SOMETHING_WENT_WRONG</code>.</p>
-        <p>If the normal <code>__()</code> function is unavailable or throws an exception, the original supplied text is returned.</p>
-        <p><strong>Returns:</strong> translated or fallback text.</p>
-    </section>
-
-    <section id="exception-handler">
-        <h2>Handle uncaught exceptions</h2>
-        <h3><code>error_handle_exception(Throwable $exception): void</code></h3>
-        <p>Handles uncaught exceptions and converted hard PHP errors.</p>
-        <p>The function:</p>
-        <ol>
-            <li>Prevents recursive execution of the exception handler.</li>
-            <li>Logs the throwable using <code>error_log_throwable()</code>.</li>
-            <li>Sets the HTTP response code to 500.</li>
-            <li>Sets the HTML content type when headers have not already been sent.</li>
-            <li>Displays a themed error page using the theme header, block and alert helpers.</li>
-            <li>Displays the full exception details when testing mode is enabled.</li>
-            <li>Falls back to plain HTML if the themed error page itself fails.</li>
-            <li>Terminates the request with exit status 1.</li>
-        </ol>
-        <p>Database exceptions display a database error message and the short label <code>DB</code>. Other exceptions display a general application error and the label <code>APP</code>.</p>
-        <p><strong>Returns:</strong> nothing. The handler terminates the request.</p>
-    </section>
-
-    <section id="shutdown">
-        <h2>Handle fatal shutdown errors</h2>
-        <h3><code>error_handle_shutdown(): void</code></h3>
-        <p>Runs at the end of the PHP request and checks <code>error_get_last()</code>.</p>
-        <p>It acts only on fatal error types:</p>
-        <ul>
-            <li><code>E_ERROR</code></li>
-            <li><code>E_PARSE</code></li>
-            <li><code>E_CORE_ERROR</code></li>
-            <li><code>E_COMPILE_ERROR</code></li>
-            <li><code>E_USER_ERROR</code></li>
-        </ul>
-        <p>Non-fatal errors left in PHP's last-error state are ignored.</p>
-        <p>When a fatal error is detected, the function builds an <code>ErrorException</code> from the recorded error details and passes it to the exception handler.</p>
-        <p><strong>Returns:</strong> nothing.</p>
-    </section>
-
-    <section id="fallback">
-        <h2>Display plain HTML fallback</h2>
-        <h3><code>error_display_fallback(): void</code></h3>
-        <p>Displays a minimal standalone HTML error page without relying on the normal theme system.</p>
-        <p>This is used when the exception handler cannot safely render the themed error page, or when the handler itself encounters a recursive failure.</p>
-        <p>The function sets the HTML UTF-8 content type when headers have not already been sent. It uses <code>__error()</code> for its title and message and escapes both before output.</p>
-        <p><strong>Returns:</strong> nothing.</p>
-    </section>
-
-    <section id="notes">
-        <h2>Implementation notes</h2>
-        <ul>
-            <li>Register handlers after <code>LOG_PATH</code> is defined and the log directory is available.</li>
-            <li>Register handlers early enough to catch application errors, but ensure the basic constants and paths they require already exist.</li>
-            <li>Production mode should normally use <code>false</code> for testing mode.</li>
-            <li>Do not expose full exception traces to ordinary visitors.</li>
-            <li>The themed exception page depends on theme helpers, so the plain HTML fallback is important during bootstrap failures.</li>
-            <li>Non-fatal PHP errors are not automatically converted into exceptions.</li>
-            <li>Keep log files outside publicly accessible directories and restrict access to them.</li>
-        </ul>
-    </section>
-</article>
+<ul>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/02-functions/helper-functions.html</code> (<code>error()</code>, <code>alert()</code>)</li>
+    <li><code>docs/09-storage/storage-directories.html</code></li>
+</ul>

@@ -1,0 +1,84 @@
+<div class="eyebrow">PAGES</div>
+<h1>Snatch Lists and Peers</h1>
+<p class="lead">
+    Who completed or is downloading a torrent, HnR trade tools, and staff peer administration.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Surface swarm and history data from <code>snatched</code> and <code>peers</code> for members and staff.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/snatch/
+  view.php
+  trade.php
+  tradeok.php
+  admin.php
+  adminsubmit.php
+M-BiTsy/page/peers/
+  view.php
+  admin.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/snatch" target="_blank" rel="noopener">page/snatch/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/peers" target="_blank" rel="noopener">page/peers/</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Snatch routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/snatch/view/{id}/{mode?}</code></td><td><code>view.php</code></td><td>List snatches for a torrent (e.g. complete)</td></tr>
+        <tr><td><code>/snatch/trade</code> / related</td><td><code>trade.php</code></td><td>HnR / bonus trade UI</td></tr>
+        <tr><td><code>/snatch/tradeok</code></td><td><code>tradeok.php</code></td><td>Confirm trade action</td></tr>
+        <tr><td><code>/snatch/admin</code></td><td><code>admin.php</code></td><td>Staff snatch tools</td></tr>
+        <tr><td><code>/snatch/adminsubmit</code></td><td><code>adminsubmit.php</code></td><td>Staff POST handler</td></tr>
+    </tbody>
+</table>
+
+<h3>Peers routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/peers/view/…</code></td><td><code>view.php</code></td><td>Peer list for a torrent / context</td></tr>
+        <tr><td><code>/peers/admin</code></td><td><code>admin.php</code></td><td>Staff peer overview (sidebar Tracker menu)</td></tr>
+    </tbody>
+</table>
+
+<h3>Behaviour notes</h3>
+<ul>
+    <li>Detail page links to <code>snatch/view/{id}/complete</code> for internal torrents with completions.</li>
+    <li>Prefer <code>SnatchedHelper</code> / <code>PeersHelper</code> for query shapes when extending lists.</li>
+    <li>Trade flow supports clearing HnR debt with bonus (see ratio/HnR guide and helper costs).</li>
+    <li>Staff admin pages should use staff/admin chrome and re-check <code>Auth::isStaff()</code>.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>SnatchedHelper</code>, <code>PeersHelper</code> (where used)</li>
+    <li><code>Auth</code>, <code>DB</code>, pagination helpers</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>snatched</code> — history, seed time, completed flags</li>
+    <li><code>peers</code> — live swarm rows</li>
+    <li><code>torrents</code>, <code>users</code> joins for display</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('snatch/view/' . $torrentId . '/complete')
+url('peers/admin')</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/torrent-detail.html</code></li>
+    <li><code>docs/07-helpers/snatched-helper.html</code></li>
+    <li><code>docs/07-helpers/peers-helper.html</code></li>
+    <li><code>docs/14-guides/ratio-hnr-freeleech.html</code></li>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+</ul>

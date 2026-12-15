@@ -1,100 +1,25 @@
-
 <div class="eyebrow">HELPER CLASSES</div>
-
 <h1>Groups Helper</h1>
-
-<p class="lead">
-    Looks up member class display names and levels from the
-    <code>groups</code> table.
-</p>
-
+<p class="lead">Look up group level names by id or CSV list.</p>
 <h2>Purpose</h2>
-<p>
-    <code>GroupsHelper</code> provides read-only lookups for group /
-    rank display names. It does not create groups, change a member’s
-    class, or evaluate permissions.
-</p>
-
+<p>Display ranks without joining groups in every query.</p>
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/Helpers/GroupsHelper.php</code></pre>
-
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/GroupsHelper.php">
-        Backend/Libs/Helpers/GroupsHelper.php
-    </a>
-</p>
-
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/GroupsHelper.php" target="_blank" rel="noopener">GroupsHelper.php</a></li></ul>
 <h2>How it works</h2>
-<p>
-    Group rows use <code>group_id</code> as the primary identifier and
-    <code>level</code> as the human-readable rank name.
-    <code>fetchlevel()</code> accepts a CSV of ids, sanitises them to
-    positive integers, and returns distinct level names.
-    <code>GetUserClassName()</code> resolves a single id.
-</p>
-
-<h2>Dependencies</h2>
-<ul>
-    <li><code>Backend\Libs\DB</code></li>
-    <li><code>PDO</code></li>
-</ul>
-
-<h2>Database interaction</h2>
 <table>
-    <thead><tr><th>Table</th><th>Fields</th><th>Operation</th></tr></thead>
-    <tbody>
-        <tr>
-            <td><code>groups</code></td>
-            <td><code>group_id</code>, <code>level</code></td>
-            <td>SELECT only</td>
-        </tr>
-    </tbody>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>fetchlevel(string $idsCsv): array</code></td><td>Distinct <code>level</code> for positive group_ids in CSV.</td></tr>
+<tr><td><code>GetUserClassName(int $groupId): string</code></td><td>Single rank name.</td></tr>
+</tbody>
 </table>
-<pre><code>SELECT DISTINCT level FROM `groups` WHERE group_id IN (?, ?, …)
-SELECT level FROM `groups` WHERE group_id = ? LIMIT 1</code></pre>
-
-<h2>Public API</h2>
-
-<h3>fetchlevel</h3>
-<pre><code>public static function fetchlevel(string $idsCsv): array</code></pre>
-<p>
-    <strong>Parameter:</strong> comma-separated group ids, e.g.
-    <code>"1,5,7"</code>. Non-positive values are discarded.
-</p>
-<p>
-    <strong>Returns:</strong> list of associative rows
-    <code>[['level' =&gt; 'Member'], …]</code>, or empty array when no
-    valid ids remain.
-</p>
-
-<h3>GetUserClassName</h3>
-<pre><code>public static function GetUserClassName(int $groupId): string</code></pre>
-<p>
-    <strong>Returns:</strong> the <code>level</code> string, or empty
-    string when the id is invalid or no row exists.
-</p>
-
+<h2>Dependencies</h2>
+<ul><li><code>DB</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>groups</code> — <code>group_id</code>, <code>level</code>.</p>
 <h2>Examples of use</h2>
-<pre><code>use Backend\Libs\Helpers\GroupsHelper;
-
-$levels = GroupsHelper::fetchlevel('1,5,7');
-foreach ($levels as $row) {
-    echo e($row['level']);
-}
-
-$className = GroupsHelper::GetUserClassName((int) $user->class);</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>Empty or invalid CSV → empty array.</li>
-    <li><code>$groupId &lt; 1</code> → empty string.</li>
-    <li>Table name is quoted as <code>`groups`</code> because it is a reserved word.</li>
-</ul>
-
+<pre><code>echo GroupsHelper::GetUserClassName((int)$user-&gt;class);</code></pre>
 <h2>Related files</h2>
-<ul>
-    <li><code>Backend/Libs/DB.php</code></li>
-    <li><code>Backend/Libs/Auth.php</code> (uses group / class data)</li>
-    <li>Database table <code>groups</code></li>
-</ul>
+<ul><li><code>docs/03-libraries/auth.html</code></li></ul>

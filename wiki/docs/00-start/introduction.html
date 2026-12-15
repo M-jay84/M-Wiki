@@ -1,124 +1,100 @@
-
 <div class="eyebrow">GETTING STARTED</div>
 
 <h1>Introduction</h1>
 
 <p class="lead">
-    M-BiTsy is a PHP-based private BitTorrent tracker application.
-    It provides the website, user management, torrent management,
-    tracker announce and scrape endpoints, and supporting administration
-    functionality.
+    M-BiTsy is a community-focused BitTorrent tracker built with plain PHP, HTML and CSS.
+    It implements tracker protocol handling (announce, scrape, bencoding, v1/v2/hybrid hashes)
+    together with community features such as forums, shoutbox, private messaging and a staff panel.
 </p>
 
-<h2>About the Project</h2>
+<h2>Purpose</h2>
 
 <p>
-    M-BiTsy is organised around a central PHP application with a
-    front controller, a backend containing shared functionality,
-    individual page files, and a storage directory for application
-    data and resources.
+    This wiki is a developer manual for the actual M-BiTsy source code. It explains what each
+    component does, how it works internally, what it depends on, how data is stored, and how
+    to use or extend it correctly. Descriptions are checked against the public repository;
+    anything not verified in source is called out as such.
 </p>
+
+<h2>Location</h2>
 
 <p>
-    The tracker functionality is provided through dedicated
-    announce and scrape scripts. These operate separately from
-    the normal website bootstrap.
+    Application code lives in the <code>M-BiTsy/</code> directory of the repository.
+    Documentation lives in the separate M-Wiki repository under <code>wiki/docs/</code>.
 </p>
 
-<h2>Main Components</h2>
+<h2>GitHub source</h2>
 
 <ul>
-    <li>
-        <strong>Front Controller:</strong>
-        Receives normal website requests and passes them into
-        the application.
-    </li>
-    <li>
-        <strong>Backend:</strong>
-        Contains application initialisation, configuration,
-        functions, libraries and helpers.
-    </li>
-    <li>
-        <strong>Page System:</strong>
-        Contains the PHP files used to provide individual
-        website pages and actions.
-    </li>
-    <li>
-        <strong>Storage:</strong>
-        Holds application data such as cache files, attachments,
-        avatars, logs, themes and torrent files.
-    </li>
-    <li>
-        <strong>Tracker Endpoints:</strong>
-        The standalone announce and scrape scripts handle
-        BitTorrent client requests.
-    </li>
+    <li>Project: <a href="https://github.com/M-jay84/M-BiTsy" target="_blank" rel="noopener">https://github.com/M-jay84/M-BiTsy</a></li>
+    <li>Wiki: <a href="https://github.com/M-jay84/M-Wiki" target="_blank" rel="noopener">https://github.com/M-jay84/M-Wiki</a></li>
+    <li>Front controller: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">M-BiTsy/index.php</a></li>
+    <li>Bootstrap: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">M-BiTsy/Backend/init.php</a></li>
 </ul>
 
-<h2>How the Application Is Organised</h2>
+<h2>How it works</h2>
 
 <p>
-    Normal website requests enter through <code>index.php</code>.
-    The front controller defines the application root and loads
-    <code>Backend/init.php</code>.
+    Normal website requests enter through <code>index.php</code>. That file defines
+    <code>BASEROOT</code>, loads <code>Backend/init.php</code>, then calls
+    <code>router_dispatch()</code> to map the URL to a PHP file under <code>page/</code>.
 </p>
 
 <p>
-    The bootstrap loads the paths, error handling, class autoloader,
-    configuration, session, language, shared helpers, router and
-    authentication system.
+    The bootstrap loads paths, error handlers, the class autoloader, configuration and site
+    settings, session, language, helpers, router functions and authentication — in a fixed order.
 </p>
 
 <p>
-    Once initialisation is complete, the front controller calls
-    <code>router_dispatch()</code> to dispatch the requested URL.
+    BitTorrent clients use separate entry points: <code>announce.php</code> and
+    <code>scrape.php</code>. Those scripts do not run the full website bootstrap.
 </p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li>PHP 8.2 or newer (target 8.6 per project README)</li>
+    <li>PDO with the MySQL driver</li>
+    <li>MySQL 8 or MariaDB 10+</li>
+    <li>Web server with URL rewriting (Apache + mod_rewrite supported via supplied <code>.htaccess</code>)</li>
+    <li>Writable storage directories for cache, logs, attachments, torrents, etc.</li>
+</ul>
+
+<h2>Database interaction</h2>
 
 <p>
-    The announce and scrape endpoints are separate entry points.
-    They load the database configuration and cached site settings
-    without loading the full website bootstrap.
+    Site behaviour settings are loaded from the database (and cached) via
+    <code>Backend\Libs\DB::loadSettings()</code> during bootstrap. Connection credentials
+    and public URL constants are defined in <code>Backend/config/config.php</code>.
+    Schema and seed data are supplied in the repository root as
+    <code>Full Database.sql</code>.
 </p>
 
-<h2>Documentation Approach</h2>
+<h2>Examples of use</h2>
 
 <p>
-    This wiki documents the actual implementation in the M-BiTsy
-    source code. It is intended to explain what each component does,
-    how it is used, what it depends on and how developers can safely
-    extend it.
+    Typical development path:
 </p>
+
+<ol>
+    <li>Read Installation and Requirements, then Project Structure.</li>
+    <li>Follow a request through Front Controller and Routing and the Core Application articles.</li>
+    <li>When changing behaviour, open the relevant library, helper or page file and its
+        dependencies before editing.</li>
+</ol>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/00-start/installation.html</code> — setup and requirements</li>
+    <li><code>docs/00-start/project-structure.html</code> — directory layout</li>
+    <li><code>docs/00-start/front-controller-and-routing.html</code> — request flow and router</li>
+    <li><code>docs/01-core/</code> — deeper core application topics</li>
+</ul>
 
 <div class="callout">
     <strong>Important:</strong>
-    The documentation should always be checked against the current
-    source code. If the implementation changes, the relevant wiki
-    article should be updated as well.
+    Always verify behaviour against the current source. If the code changes, update the matching
+    wiki article. The <code>page/</code> directory is documented separately later.
 </div>
-
-<h2>Where to Start</h2>
-
-<p>
-    Developers new to the project should read the installation
-    requirements first, followed by the project structure and
-    request lifecycle articles.
-</p>
-
-<p>
-    Developers changing existing functionality should locate the
-    relevant library, helper or page and review its dependencies
-    before making changes.
-</p>
-<h2>GitHub source</h2>
-<ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy">Application: M-jay84/M-BiTsy</a></li>
-    <li><a href="https://github.com/M-jay84/M-Wiki">Wiki source: M-jay84/M-Wiki</a></li>
-</ul>
-
-<h2>Related files</h2>
-<ul>
-    <li>Installation and Requirements</li>
-    <li>Project Structure</li>
-    <li>Request Lifecycle / Front Controller and Routing</li>
-    <li>Application Bootstrap (configuration section)</li>
-</ul>

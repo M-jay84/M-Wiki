@@ -1,180 +1,111 @@
 <div class="eyebrow">GLOBAL FUNCTIONS</div>
-        <h1>BBCode Functions</h1>
-        <p class="lead">Provides BBCode editors, emoji insertion and safe conversion of stored BBCode into HTML.</p>
+
+<h1>BBCode Functions</h1>
+
+<p class="lead">
+    BBCode toolbar output, shared editor JavaScript, and safe conversion of stored BBCode to HTML for display.
+</p>
 
 <h2>Purpose</h2>
+
 <p>
-    BBCode toolbar UI, emoji map, and safe conversion of stored BBCode to HTML via <code>format_comment()</code>.
+    Provide the full post editor (<code>textbbcode</code>), the compact shoutbox editor
+    (<code>shoutbbcode</code>), and <code>format_comment()</code> for rendering user content
+    without allowing arbitrary HTML.
 </p>
 
 <h2>Location</h2>
+
 <pre><code>M-BiTsy/Backend/functions/bbcode_functions.php</code></pre>
 
-<h2>GitHub source</h2>
 <p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/bbcode_functions.php">
-        Backend/functions/bbcode_functions.php
-    </a>
+    Loaded during bootstrap after tracker functions.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/bbcode_functions.php" target="_blank" rel="noopener">bbcode_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    A file-level <code>$emoji</code> map (character → tooltip title) drives emoji pickers.
+    Editors call <code>bbcode_js_once()</code> so insert/smile helpers are printed only once per request.
+</p>
+
+<h3><code>bbcode_js_once(): void</code></h3>
+
+<p>
+    Prints JavaScript defining <code>bbGetField</code>, <code>bbInsert</code>, <code>bbSmile</code>
+    and legacy <code>SmileIT</code>. Field resolution order: element id →
+    <code>document.forms[formName].elements[fieldName]</code> → first
+    <code>[name="…"]</code>.
+</p>
+
+<h3><code>format_comment(string $text): string</code></h3>
+
+<ol>
+    <li>Escape the entire string with <code>htmlspecialchars</code> (UTF-8, ENT_QUOTES | ENT_SUBSTITUTE).</li>
+    <li>Auto-link bare <code>http(s)</code>/<code>ftp</code> URLs (with <code>rel="nofollow noopener"</code>).</li>
+    <li>Replace allowed BBCode via regex: <code>b</code>, <code>i</code>, <code>u</code>, <code>s</code>,
+        <code>center</code>, <code>list</code>/<code>*</code>, <code>hr</code>, <code>code</code>,
+        <code>df</code> (marquee), <code>align</code>, named/hex <code>color</code>, <code>size</code> 1–7,
+        <code>font</code>, <code>url</code>, <code>img</code> (gif/jpg/png/webp/bmp over http/https).</li>
+    <li>Expand nested <code>[quote]</code> / <code>[quote=Name]</code> up to 20 passes each.</li>
+    <li><code>nl2br</code> and convert double spaces to space + <code>&amp;nbsp;</code>.</li>
+</ol>
+
+<h3><code>textbbcode(string $form, string $name, string $content = '', string $id = ''): void</code></h3>
+
+<p>
+    Echoes full toolbar (bold/italic/underline/strike, list, quote, code, url, img, align,
+    scroll <code>[df]</code>, Imgur/YouTube links, emoji panel, colour and size selects)
+    plus a 12-row <code>textarea</code>. HTML id defaults to <code>$name</code> when
+    <code>$id</code> is empty — pass a unique id for modals.
+</p>
+
+<h3><code>shoutbbcode(string $form, string $name, string $content = '', string $id = ''): void</code></h3>
+
+<p>
+    Compact toolbar (subset of tags), emoji panel, single-line input and submit button,
+    plus a link to shoutbox history.
 </p>
 
 <h2>Dependencies</h2>
+
 <ul>
-    <li><code>e()</code>, <code>url()</code>, <code>__()</code></li>
-    <li>Global <code>$emoji</code> map for pickers</li>
+    <li><code>RUNAPP</code></li>
+    <li><code>e()</code>, <code>url()</code>, <code>__()</code> for safe attribute/label output</li>
+    <li>Theme CSS classes such as <code>bbcode-wrap</code>, <code>bb-btn</code>, <code>bb-quote</code></li>
 </ul>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p>Source: <code>Backend/functions/bbcode_functions.php</code>.</p>
-        <p>This file provides the global BBCode functions used by comments, forum posts, shoutbox messages and other text-entry areas.</p>
-        <p>It contains three main areas:</p>
-        <ul>
-            <li>JavaScript helpers for inserting BBCode and emoji.</li>
-            <li><code>format_comment()</code> for converting stored BBCode into display HTML.</li>
-            <li><code>textbbcode()</code> and <code>shoutbbcode()</code> for rendering input controls.</li>
-        </ul>
-        <p>The file also defines a global <code>$emoji</code> array mapping emoji characters to their tooltip names.</p>
-    </section>
+<h2>Database interaction</h2>
 
-    <section id="javascript">
-        <h2>BBCode JavaScript</h2>
-        <h3><code>bbcode_js_once(): void</code></h3>
-        <p>Prints the shared JavaScript functions used by the BBCode editor. A static request-level flag ensures the script is printed only once, even when several editors appear on the same page.</p>
-        <p>The generated JavaScript provides:</p>
-        <table>
-            <thead><tr><th>Function</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>bbGetField(fieldName, formName)</code></td><td>Finds the target input or textarea by ID, form field name or general name selector.</td></tr>
-                <tr><td><code>bbInsert(fieldName, open, close, formName)</code></td><td>Wraps the current text selection in opening and closing BBCode tags.</td></tr>
-                <tr><td><code>bbSmile(fieldName, code, formName)</code></td><td>Inserts an emoji or text code at the current cursor position.</td></tr>
-                <tr><td><code>SmileIT(smile, form, text)</code></td><td>Legacy alias that calls <code>bbSmile()</code>.</td></tr>
-            </tbody>
-        </table>
-        <p>When text is selected, <code>bbInsert()</code> wraps that selection. When no text is selected, it places the cursor between the inserted tags.</p>
-        <p><code>bbSmile()</code> inserts the supplied value with a space on either side and moves the cursor after it.</p>
-        <p><strong>Returns:</strong> nothing. JavaScript is printed directly into the page.</p>
-    </section>
+<p>None. Callers store and load plain BBCode text themselves.</p>
 
-    <section id="format-comment">
-        <h2>Format a comment</h2>
-        <h3><code>format_comment(string $text): string</code></h3>
-        <p>Converts stored BBCode into HTML suitable for display.</p>
-        <p>The function first escapes the original text using <code>htmlspecialchars()</code>. It then replaces recognised BBCode patterns with their corresponding HTML elements.</p>
+<h2>Examples of use</h2>
 
-        <h3>Supported tags</h3>
-        <table>
-            <thead><tr><th>BBCode</th><th>Output behaviour</th></tr></thead>
-            <tbody>
-                <tr><td><code>[b]...[/b]</code></td><td>Bold text.</td></tr>
-                <tr><td><code>[i]...[/i]</code></td><td>Italic text.</td></tr>
-                <tr><td><code>[u]...[/u]</code></td><td>Underlined text.</td></tr>
-                <tr><td><code>[s]...[/s]</code></td><td>Strikethrough text.</td></tr>
-                <tr><td><code>[center]...[/center]</code></td><td>Centred content.</td></tr>
-                <tr><td><code>[list]...[/list]</code></td><td>Unordered list container.</td></tr>
-                <tr><td><code>[*]</code></td><td>List item opening element.</td></tr>
-                <tr><td><code>[hr]</code></td><td>Horizontal rule.</td></tr>
-                <tr><td><code>[code]...[/code]</code></td><td>Preformatted code block.</td></tr>
-                <tr><td><code>[df]...[/df]</code></td><td>Marquee-style container.</td></tr>
-                <tr><td><code>[align=left|center|right]...[/align]</code></td><td>Text alignment.</td></tr>
-                <tr><td><code>[color=red]...[/color]</code></td><td>Named text colour.</td></tr>
-                <tr><td><code>[color=#fff]...[/color]</code></td><td>Three- or six-digit hexadecimal colour.</td></tr>
-                <tr><td><code>[size=1]...[/size]</code> to <code>[size=7]...[/size]</code></td><td>Text size.</td></tr>
-                <tr><td><code>[font=Arial]...[/font]</code></td><td>Font family.</td></tr>
-                <tr><td><code>[url]https://...[/url]</code></td><td>Clickable URL using the URL as its label.</td></tr>
-                <tr><td><code>[url=https://...]label[/url]</code></td><td>Clickable URL with custom label.</td></tr>
-                <tr><td><code>[img]https://...[/img]</code></td><td>Remote image for supported image extensions.</td></tr>
-                <tr><td><code>[quote]...[/quote]</code></td><td>Quoted content.</td></tr>
-                <tr><td><code>[quote=Name]...[/quote]</code></td><td>Named quote.</td></tr>
-            </tbody>
-        </table>
+<pre><code>&lt;form name="postForm" method="post"&gt;
+    &lt;?= csrf_field() ?&gt;
+    &lt;?php textbbcode('postForm', 'body', $existing, 'reply_body'); ?&gt;
+&lt;/form&gt;
 
-        <h3>Additional formatting</h3>
-        <ul>
-            <li>Plain HTTP, HTTPS and FTP URLs are automatically linked.</li>
-            <li>Generated links use <code>rel="nofollow noopener"</code> and open in a new tab.</li>
-            <li>Image tags accept GIF, JPG, JPEG, PNG, WebP and BMP extensions.</li>
-            <li>Quote replacement loops are limited to 20 iterations to avoid endless processing.</li>
-            <li>Newlines are converted using <code>nl2br()</code>.</li>
-            <li>Double spaces are converted to a non-breaking space representation.</li>
-        </ul>
-        <p><strong>Returns:</strong> formatted HTML string.</p>
-        <pre><code>$html = format_comment(
-    '[b]Welcome[/b] to the tracker!'
-);
+&lt;!-- Display stored body --&gt;
+&lt;div class="comment"&gt;&lt;?= format_comment($row['body']) ?&gt;&lt;/div&gt;
+</code></pre>
 
-echo $html;</code></pre>
-        <p><strong>Security note:</strong> escaping the original input before applying replacements is an important part of this function's safety. Do not remove that step or output unescaped user-supplied BBCode directly.</p>
-    </section>
+<div class="callout">
+    <strong>Security:</strong>
+    Always run user content through <code>format_comment()</code> (or equivalent) before HTML output.
+    Do not echo raw BBCode into pages.
+</div>
 
-    <section id="textbbcode">
-        <h2>Full BBCode editor</h2>
-        <h3><code>textbbcode(string $form, string $name, string $content = '', string $id = ''): void</code></h3>
-        <p>Prints a full BBCode toolbar and textarea.</p>
-        <table>
-            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>$form</code></td><td>HTML form name containing the editor.</td></tr>
-                <tr><td><code>$name</code></td><td>Textarea name submitted to PHP.</td></tr>
-                <tr><td><code>$content</code></td><td>Initial textarea content. Defaults to an empty string.</td></tr>
-                <tr><td><code>$id</code></td><td>Optional unique HTML ID. Defaults to <code>$name</code>.</td></tr>
-            </tbody>
-        </table>
-        <p>The toolbar includes bold, italic, underline, strike, lists, quotes, code, links, images, alignment, scrolling text, colour selection, text size and an emoji panel. It also includes external links for image uploading and YouTube.</p>
-        <p>The content is escaped before being placed in the textarea. The form name, field name and field ID are also escaped for their HTML attributes.</p>
-        <p><strong>Returns:</strong> nothing. The editor HTML is printed directly.</p>
-        <pre><code>&lt;form name="postForm" method="post"&gt;
-    &lt;?php
-    textbbcode(
-        'postForm',
-        'body',
-        $existingText,
-        'post_body'
-    );
-    ?&gt;
-&lt;/form&gt;</code></pre>
-        <p>Use a unique ID when a page contains multiple editors, particularly when editors appear inside modals.</p>
-    </section>
+<h2>Related files</h2>
 
-    <section id="shoutbbcode">
-        <h2>Compact shoutbox editor</h2>
-        <h3><code>shoutbbcode(string $form, string $name, string $content = '', string $id = ''): void</code></h3>
-        <p>Prints a compact BBCode toolbar and a single-line text input intended for shoutbox messages.</p>
-        <p>Parameters are the same as <code>textbbcode()</code>:</p>
-        <ul>
-            <li><code>$form</code> — containing form name.</li>
-            <li><code>$name</code> — submitted field name.</li>
-            <li><code>$content</code> — initial input value.</li>
-            <li><code>$id</code> — optional unique HTML ID.</li>
-        </ul>
-        <p>The compact toolbar includes bold, italic, underline, strike, URL, image, emoji and colour controls. It also includes a link to shoutbox history and a submit button.</p>
-        <p><strong>Returns:</strong> nothing. HTML is printed directly.</p>
-        <pre><code>&lt;form name="shoutForm" method="post"&gt;
-    &lt;?php
-    shoutbbcode(
-        'shoutForm',
-        'message',
-        '',
-        'shout_message'
-    );
-    ?&gt;
-&lt;/form&gt;</code></pre>
-    </section>
-
-    <section id="emoji">
-        <h2>Emoji map</h2>
-        <p>The file defines a global <code>$emoji</code> associative array.</p>
-        <p>Each key is the emoji character inserted into the editor. Its value is the tooltip/title text used by the picker.</p>
-        <p>Both editor functions read this array through <code>$GLOBALS['emoji']</code>.</p>
-    </section>
-
-    <section id="notes">
-        <h2>Implementation notes</h2>
-        <ul>
-            <li>The file requires <code>RUNAPP</code> to be defined before it can be included.</li>
-            <li>The editor functions depend on <code>e()</code>, <code>url()</code> and <code>__()</code>.</li>
-            <li>The display function is <code>format_comment()</code>; the editor functions do not validate or save submitted content.</li>
-            <li>Always validate and sanitise data on the server when processing a submitted form.</li>
-            <li>Use a unique editor ID for each editor instance on the same page.</li>
-        </ul>
-    </section>
-</article>
+<ul>
+    <li><code>docs/02-functions/helper-functions.html</code> (<code>e</code>, <code>url</code>)</li>
+    <li><code>docs/02-functions/language-functions.html</code></li>
+    <li>Forum / comments / shoutbox pages under <code>page/</code> (documented later)</li>
+</ul>

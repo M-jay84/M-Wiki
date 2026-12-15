@@ -1,98 +1,130 @@
-<div class="eyebrow">TRACKER</div>
+<div class="eyebrow">TRACKER ENDPOINTS</div>
 
 <h1>Scrape Endpoint</h1>
 
 <p class="lead">
-    Standalone BitTorrent scrape script returning seeder, leecher and
-    completed counts for one or more info-hashes.
+    Standalone BitTorrent scrape handler. Returns seeders, leechers and completed counts
+    for one or more info hashes without maintaining peer state.
 </p>
 
 <h2>Purpose</h2>
+
 <p>
-    Read-only swarm statistics. No peer list, no ratio updates.
-    Independent of the main bootstrap (same pattern as announce).
-</p>
-<p>
-    Supports v1, v2-only (20-byte truncated SHA-256 as tracker hash), and
-    hybrid torrents via <code>info_hash</code> / <code>info_hash2</code>.
+    Answer client scrape requests for torrents registered on this tracker. Supports v1,
+    truncated v2 (20-byte tracker hash), and hybrid rows matched on either
+    <code>info_hash</code> or <code>info_hash2</code>.
 </p>
 
 <h2>Location</h2>
+
 <pre><code>M-BiTsy/scrape.php</code></pre>
 
-<h2>GitHub source</h2>
 <p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/scrape.php">
-        scrape.php
-    </a>
+    Document-root sibling of <code>announce.php</code>. Typical URL:
+    <code>{site}/scrape.php</code>.
 </p>
 
-<h2>How it works</h2>
-<ol>
-    <li>Bootstrap limits + config + <code>CONFIG</code> cache</li>
-    <li>Parse all <code>info_hash=</code> values from raw <code>QUERY_STRING</code></li>
-    <li>Accept binary 20-byte or 40-char hex (max 50 unique hashes)</li>
-    <li>Select matching non-banned, visible torrents</li>
-    <li>Map requested hashes to stats (both hash columns)</li>
-    <li>Bencoded <code>files</code> dictionary response</li>
-</ol>
+<h2>GitHub source</h2>
 
-<h2>Dependencies</h2>
 <ul>
-    <li><code>Backend/config/config.php</code>, <code>Backend/config/cache.php</code></li>
-    <li><code>LOG_PATH</code> → <code>storage/logs/scrape_error.log</code></li>
-    <li>PDO / MySQL</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/scrape.php" target="_blank" rel="noopener">scrape.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php" target="_blank" rel="noopener">Backend/config/config.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/cache.php" target="_blank" rel="noopener">Backend/config/cache.php</a></li>
 </ul>
 
-<h2>Database interaction</h2>
+<h2>How it works</h2>
+
+<h3>Bootstrap</h3>
+
+<p>
+    Same pattern as announce: no full app bootstrap; config + cached settings; plain-text
+    headers; logs to <code>storage/logs/scrape_error.log</code>; own persistent PDO connection;
+    <code>scrape_fail()</code> emits a bencoded failure reason and exits.
+</p>
+
+<h3>Hash list parsing</h3>
+
+<ul>
+    <li>Read raw <code>QUERY_STRING</code> (not <code>$_GET</code>) so binary hashes survive.</li>
+    <li>Reject empty query or length &gt; 16384.</li>
+    <li>Collect every <code>info_hash=</code> parameter:
+        <ul>
+            <li>20-byte binary → hex</li>
+            <li>or 40-character hex digits → lowercased</li>
+            <li>anything else → “Invalid info_hash”</li>
+        </ul>
+    </li>
+    <li>Deduplicate; require at least one hash; hard cap of 50 hashes per request.</li>
+</ul>
+
+<h3>Lookup</h3>
+
 <pre><code>SELECT info_hash, info_hash2, seeders, leechers, times_completed
 FROM torrents
 WHERE (info_hash IN (…) OR info_hash2 IN (…))
   AND banned = 'no'
   AND visible = 'yes'</code></pre>
-<p>No writes.</p>
 
-<h2>Request rules</h2>
+<p>
+    The same placeholder list is bound twice (once per column). Stats for each matching
+    requested hex key are mapped to <code>complete</code> / <code>downloaded</code> /
+    <code>incomplete</code>.
+</p>
+
+<h3>Response</h3>
+
+<p>
+    Bencoded <code>files</code> dictionary: keys are the raw 20-byte hashes; values are
+    dictionaries with integer <code>complete</code>, <code>downloaded</code>,
+    <code>incomplete</code>. Keys are sorted as strings before emission. Unknown hashes
+    are simply omitted (no zero-filled entries).
+</p>
+
+<h2>Dependencies</h2>
+
 <ul>
-    <li>Query string required; max length 16384</li>
-    <li>At least one valid <code>info_hash</code></li>
-    <li>At most 50 unique hashes per request</li>
-    <li>Invalid length/format → failure reason</li>
+    <li><code>Backend/config/config.php</code>, <code>Backend/config/cache.php</code></li>
+    <li>Writable <code>storage/logs</code></li>
+    <li>PDO MySQL</li>
 </ul>
 
-<h2>Internal helpers</h2>
-<pre><code>scrape_fail(string $message): never
-scrape_log(string $message): void
-scrape_debug(string $message): void   // only when DEBUG is true</code></pre>
+<p>
+    Does not use Auth, passkeys, or the peers table. Counts come from the torrent row
+    (maintained by announce and external scraper updates).
+</p>
 
-<h2>Response</h2>
-<p>Bencoded structure:</p>
-<pre><code>d5:filesd
-  20:&lt;binary hash&gt;d
-    8:completei&lt;seeders&gt;e
-    10:downloadedi&lt;times_completed&gt;e
-    10:incompletei&lt;leechers&gt;e
-  e
-  …
-ee</code></pre>
-<p>Keys in <code>files</code> are the raw 20-byte hashes. Dictionary is sorted by hex key before emit. Unknown hashes are simply omitted.</p>
+<h2>Database interaction</h2>
+
+<ul>
+    <li><code>torrents</code> — read-only filter on hashes, <code>banned</code>, <code>visible</code></li>
+</ul>
 
 <h2>Examples of use</h2>
-<pre><code># Single hash (hex form shown conceptually; clients send binary)
-https://example.com/scrape.php?info_hash=%xx%xx…
 
-# Multiple info_hash parameters in one query string (max 50)</code></pre>
+<pre><code># Single binary hash (clients)
+scrape.php?info_hash=&lt;20-byte-url-encoded&gt;
 
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>Always parse <code>QUERY_STRING</code> for binary hashes — not <code>$_GET</code></li>
-    <li>Banned or invisible torrents never appear in the response</li>
-    <li>Execution limits: 5s, 64M memory (same class as announce)</li>
-</ul>
+# Multiple hashes
+scrape.php?info_hash=&lt;h1&gt;&amp;info_hash=&lt;h2&gt;
+</code></pre>
+
+<p>
+    Success shape (conceptual):
+</p>
+
+<pre><code>d5:filesd20:&lt;hash&gt;d8:completeiNe10:downloadediNe10:incompleteiNee…ee</code></pre>
+
+<div class="callout">
+    <strong>vs external Scraper library:</strong>
+    This endpoint is what <em>other</em> clients call against <em>this</em> tracker.
+    <code>Backend\Libs\Torrents\Scraper</code> is the opposite direction: this site querying
+    remote trackers for external torrents.
+</div>
 
 <h2>Related files</h2>
+
 <ul>
-    <li><code>announce.php</code></li>
-    <li><code>Backend/Libs/Torrents/Scraper.php</code> (external tracker scrape — different purpose)</li>
-    <li><code>torrents</code> table swarm fields maintained by announce / cleanup</li>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/04-torrents/scraper.html</code></li>
+    <li><code>docs/01-core/request-lifecycle.html</code> (tracker bypass of website bootstrap)</li>
 </ul>

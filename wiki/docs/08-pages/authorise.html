@@ -1,0 +1,127 @@
+<div class="eyebrow">PAGES</div>
+<h1>Authorise (Login, Signup, Logout)</h1>
+<p class="lead">
+    Public authentication pages under <code>page/authorise/</code>: login form and handler,
+    logout, free and invite signup, and e-mail activation of pending accounts.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Let guests create accounts (subject to site policy), log in with session/remember-me cookies,
+    log out, and confirm e-mail when <code>CONFIRMEMAIL</code> is enabled.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/authorise/
+  login.php
+  takelogin.php
+  logout.php
+  signup.php
+  takesignup.php
+  signupemail.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/authorise" target="_blank" rel="noopener">page/authorise/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/authorise/login.php" target="_blank" rel="noopener">login.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/authorise/takelogin.php" target="_blank" rel="noopener">takelogin.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/authorise/logout.php" target="_blank" rel="noopener">logout.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/authorise/signup.php" target="_blank" rel="noopener">signup.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/authorise/takesignup.php" target="_blank" rel="noopener">takesignup.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/authorise/signupemail.php" target="_blank" rel="noopener">signupemail.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/authorise/login</code></td><td><code>login.php</code></td><td>GET form; redirects if already logged in</td></tr>
+        <tr><td><code>/authorise/takelogin</code></td><td><code>takelogin.php</code></td><td>POST login handler</td></tr>
+        <tr><td><code>/authorise/logout</code></td><td><code>logout.php</code></td><td>Destroy cookies → home</td></tr>
+        <tr><td><code>/authorise/signup</code></td><td><code>signup.php</code></td><td>GET form; invite URL may include id + secret params</td></tr>
+        <tr><td><code>/authorise/signup/{id}/{secret}</code></td><td><code>signup.php</code></td><td>Invite completion form</td></tr>
+        <tr><td><code>/authorise/takesignup</code></td><td><code>takesignup.php</code></td><td>POST registration</td></tr>
+        <tr><td><code>/authorise/signupemail/{id}/{secret}</code></td><td><code>signupemail.php</code></td><td>Confirm pending account from e-mail link</td></tr>
+    </tbody>
+</table>
+
+<h3>Login</h3>
+<ul>
+    <li><code>login.php</code> posts to <code>authorise/takelogin</code> with CSRF, optional captcha, username, password, remember checkbox.</li>
+    <li><code>takelogin.php</code> requires POST + CSRF + captcha; looks up user by username; <code>password_verify</code>; rejects <code>status = pending</code> and <code>enabled = no</code>.</li>
+    <li>On success: <code>session_regenerate_id(true)</code>, <code>Auth::loginUser($user, $remember ? 90 : 0)</code>, updates <code>last_login</code>, redirects home.</li>
+</ul>
+
+<h3>Logout</h3>
+<ul>
+    <li><code>Auth::destroyCookies()</code>; ensures session active for flash; redirect home with success message.</li>
+</ul>
+
+<h3>Signup (view)</h3>
+<ul>
+    <li>Optional IP check via <code>Ip::checkIP()</code> when <code>IPCHECK</code> is on.</li>
+    <li>Invite mode: <code>router_param(0)</code> = inviter/pending user id, <code>router_param(1)</code> = 20-char <code>secret</code>; validated against <code>users</code>.</li>
+    <li>Without invite: if <code>INVITEONLY</code>, redirect home; else free signup form includes e-mail field.</li>
+    <li>Loads <code>countries</code> for select; fields include age, gender, preferred client, captcha.</li>
+</ul>
+
+<h3>Signup (handler)</h3>
+<ul>
+    <li>CSRF + captcha; validates password match, min length 8, username pattern, e-mail (free path).</li>
+    <li>Free path: enforces <code>MAXUSERS</code>, <code>BansHelper::isEmailBanned</code>, username unique.</li>
+    <li>Hashes with <code>password_hash(…, PASSWORD_BCRYPT)</code>; generates <code>secret</code> and <code>passkey</code>.</li>
+    <li><strong>Invite path:</strong> UPDATE existing row → <code>confirmed</code>, class 1; welcome PM + shoutbox; redirect login.</li>
+    <li><strong>Free path:</strong> INSERT; first site user gets class 7 (admin), others class 1; status <code>pending</code> if <code>CONFIRMEMAIL</code> or <code>ACONFIRM</code>, else <code>confirmed</code>.</li>
+    <li>Optional mail: template <code>signup_wait</code> (admin confirm) or <code>signup_confirm</code> (with id + secret).</li>
+</ul>
+
+<h3>E-mail activation (<code>signupemail.php</code>)</h3>
+<ul>
+    <li>Params: id + secret (min length 10).</li>
+    <li>Requires row <code>status = pending</code> and <code>hash_equals</code> on secret.</li>
+    <li>Sets status <code>confirmed</code> and rotates secret.</li>
+</ul>
+
+<div class="callout">
+    <strong>Policy knobs:</strong> <code>MEMBERSONLY</code>, <code>INVITEONLY</code>, <code>MAXUSERS</code>,
+    <code>CONFIRMEMAIL</code>, <code>ACONFIRM</code>, <code>IPCHECK</code>, <code>WELCOMEPM_MSG</code>,
+    captcha settings, default theme/language.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, <code>Ip</code>, <code>TTMail</code></li>
+    <li><code>BansHelper</code>, <code>MessagesHelper</code></li>
+    <li>Helpers: <code>csrf_*</code>, <code>captcha_*</code>, <code>input_*</code>, <code>redirect</code>, <code>mksecret</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>users</code> — credentials, status, enabled, secret, passkey, class, profile fields, last_login</li>
+    <li><code>countries</code> — signup select list</li>
+    <li><code>shoutbox</code> — system join line</li>
+    <li><code>messages</code> — welcome PM via <code>MessagesHelper</code></li>
+    <li><code>bans</code> — e-mail/domain bans on free signup</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>// Login form action
+url('authorise/takelogin')
+
+// Invite signup link shape
+url('authorise/signup/' . $userId . '/' . $secret)
+
+// Confirmation link (mail template tokens)
+url('authorise/signupemail/' . $id . '/' . $secret)</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/page-builder.html</code></li>
+    <li><code>docs/08-pages/recover.html</code></li>
+    <li><code>docs/08-pages/confirmreg.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code></li>
+    <li><code>docs/07-helpers/bans-helper.html</code></li>
+    <li><code>docs/13-mail/email-system.html</code></li>
+</ul>

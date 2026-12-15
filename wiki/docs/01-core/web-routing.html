@@ -1,202 +1,137 @@
-
 <div class="eyebrow">CORE APPLICATION</div>
 
 <h1>URL Rewriting and Routing</h1>
 
 <p class="lead">
-    M-BiTsy uses Apache rewrite rules to send normal website
-    requests through a central PHP front controller.
+    How clean URLs become a PHP file under <code>page/</code>, including rewrite rules,
+    segment parsing, hyphen shortcuts, parameters and containment checks.
 </p>
-
-<h2>File Location</h2>
-
-<pre><code>M-BiTsy/.htaccess</code></pre>
 
 <h2>Purpose</h2>
 
 <p>
-    The root <code>.htaccess</code> file performs two main tasks:
+    Document Apache rewrite into the front controller and the file-based router API used after bootstrap.
 </p>
+
+<h2>Location</h2>
 
 <ul>
-    <li>Blocks direct web access to selected application directories.</li>
-    <li>Rewrites website requests to <code>index.php</code>.</li>
+    <li><code>M-BiTsy/.htaccess</code></li>
+    <li><code>M-BiTsy/Backend/functions/router_functions.php</code></li>
 </ul>
 
-<h2>Apache Configuration</h2>
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">.htaccess</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">router_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Apache rewrite</h3>
 
 <p>
-    The rewrite rules are enclosed in an
-    <code>IfModule mod_rewrite.c</code> block.
+    When the request is not an existing file or directory:
 </p>
-
-<pre><code>&lt;IfModule mod_rewrite.c&gt;
-    Options -MultiViews -Indexes
-    RewriteEngine On
-
-    # Block sensitive directories
-    RewriteRule ^Backend(/|$) - [F,L]
-    RewriteRule ^page(/|$) - [F,L]
-    RewriteRule ^storage/(attachments|avatars|cache|images|language|logs|nfos|tmdb|torrents)(/|$) - [F,L]
-
-    # Block hidden files and folders
-    RewriteRule (^|/)\. - [F,L]
-
-    # Front controller
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteRule ^(.+)$ index.php?url=$1 [QSA,L]
-&lt;/IfModule&gt;</code></pre>
-
-<h2>1. Disable Directory Listing</h2>
-
-<pre><code>Options -MultiViews -Indexes</code></pre>
-
-<p>
-    Disables Apache MultiViews and directory indexes for
-    this directory.
-</p>
-
-<h2>2. Enable Rewrite Processing</h2>
-
-<pre><code>RewriteEngine On</code></pre>
-
-<p>
-    Enables the rewrite engine for the rules that follow.
-</p>
-
-<h2>3. Block Backend Access</h2>
-
-<pre><code>RewriteRule ^Backend(/|$) - [F,L]</code></pre>
-
-<p>
-    Blocks direct web requests to the Backend directory.
-</p>
-
-<p>
-    The <code>F</code> flag returns a forbidden response.
-    The <code>L</code> flag stops processing further rewrite rules.
-</p>
-
-<h2>4. Block Direct Page Access</h2>
-
-<pre><code>RewriteRule ^page(/|$) - [F,L]</code></pre>
-
-<p>
-    Prevents visitors from requesting page PHP files directly.
-    Website page handling is intended to go through the router.
-</p>
-
-<h2>5. Restrict Storage Directories</h2>
-
-<pre><code>RewriteRule ^storage/(attachments|avatars|cache|images|language|logs|nfos|tmdb|torrents)(/|$) - [F,L]</code></pre>
-
-<p>
-    Blocks direct web access to the listed storage directories.
-</p>
-
-<p>
-    Notice that <code>theme</code> is not included in this
-    blocked-directory expression. The source comment explicitly
-    identifies the theme directory as an exception.
-</p>
-
-<h2>6. Block Hidden Files</h2>
-
-<pre><code>RewriteRule (^|/)\. - [F,L]</code></pre>
-
-<p>
-    Blocks requests for paths containing a hidden filename
-    or directory beginning with a dot.
-</p>
-
-<h2>7. Preserve Existing Files and Directories</h2>
-
-<pre><code>RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d</code></pre>
-
-<p>
-    These conditions check that the requested path is not
-    an existing file and is not an existing directory.
-</p>
-
-<p>
-    Existing files and directories are therefore not rewritten
-    by the front-controller rule that follows.
-</p>
-
-<h2>8. Rewrite to index.php</h2>
 
 <pre><code>RewriteRule ^(.+)$ index.php?url=$1 [QSA,L]</code></pre>
 
 <p>
-    Requests that pass the preceding conditions are rewritten
-    to <code>index.php</code>.
+    Example: <code>/torrents/browse?keyword=linux</code> →
+    <code>index.php?url=torrents/browse&amp;keyword=linux</code>.
 </p>
 
+<h3><code>router_dispatch(): void</code></h3>
+
+<ol>
+    <li>Read segments via <code>router_get_url()</code>.</li>
+    <li>If there is exactly one segment containing <code>-</code>, explode on hyphens and sanitise
+        (e.g. <code>account-signup</code> → <code>account</code>, <code>signup</code>).</li>
+    <li>Empty URL → <code>['home']</code>.</li>
+    <li><code>router_resolve_file()</code>; on failure <code>error(__('No route found'), 404)</code>.</li>
+    <li>Set <code>$GLOBALS['params']</code> to leftover segments; <code>require</code> the page file.</li>
+</ol>
+
+<h3><code>router_get_url(): array</code></h3>
+
 <p>
-    The requested path is passed through the <code>url</code>
-    query parameter.
+    Reads string <code>$_GET['url']</code>, trims, URL-decodes, normalises slashes, strips
+    control characters / null bytes, splits on <code>/</code>, drops empty parts.
+</p>
+
+<h3><code>router_sanitize(string $value): string</code></h3>
+
+<p>
+    Keeps only <code>[a-z0-9_-]</code> (case-insensitive match then lowercased).
+</p>
+
+<h3><code>router_resolve_file(array $segments, array &amp;$params): ?string</code></h3>
+
+<p>
+    Base directory: <code>BASEROOT/page</code>. Walks segments, building a path; on each step
+    tests <code>{built}.php</code>. Rejects <code>.</code> / <code>..</code>. Leftover segments
+    become <code>$params</code>. Falls back to <code>{built}/index.php</code>. Returns absolute
+    path or <code>null</code>.
+</p>
+
+<h3><code>router_is_under_base(string $path, string $base): bool</code></h3>
+
+<p>
+    Uses <code>realpath()</code> on both paths; requires the file path to start with the base
+    directory plus separator (blocks traversal / symlink escape).
+</p>
+
+<h3><code>router_param(int $index, mixed $default = null): mixed</code></h3>
+
+<p>
+    Returns <code>$GLOBALS['params'][$index]</code> or <code>$default</code>. Values are strings.
 </p>
 
 <table>
     <thead>
-        <tr>
-            <th>Flag</th>
-            <th>Meaning</th>
-        </tr>
+        <tr><th>URL</th><th>File</th><th>Params</th></tr>
     </thead>
     <tbody>
-        <tr>
-            <td><code>QSA</code></td>
-            <td>Appends the original query string to the rewritten URL.</td>
-        </tr>
-        <tr>
-            <td><code>L</code></td>
-            <td>Stops processing further rewrite rules.</td>
-        </tr>
+        <tr><td><code>/</code></td><td><code>page/home.php</code></td><td>—</td></tr>
+        <tr><td><code>/authorise/login</code></td><td><code>page/authorise/login.php</code></td><td>—</td></tr>
+        <tr><td><code>/torrent/view/123</code></td><td><code>page/torrent/view.php</code></td><td><code>0</code> → <code>123</code></td></tr>
+        <tr><td><code>/account-signup</code></td><td><code>page/account/signup.php</code> if present</td><td>—</td></tr>
     </tbody>
 </table>
 
-<h2>Example Request</h2>
-
 <p>
-    A request such as:
+    Query parameters remain in <code>$_GET</code>; they are not route params.
 </p>
 
-<pre><code>https://example.com/torrent/view/123</code></pre>
-
-<p>
-    Is rewritten internally to a request using:
-</p>
-
-<pre><code>index.php?url=torrent/view/123</code></pre>
-
-<p>
-    The front controller then loads the application bootstrap
-    and calls the router.
-</p>
-
-<h2>Important Server Requirements</h2>
+<h2>Dependencies</h2>
 
 <ul>
-    <li>Apache must have mod_rewrite enabled.</li>
-    <li>The server must permit the required .htaccess overrides.</li>
-    <li>The root .htaccess file must be in the application web root.</li>
-    <li>Alternative web servers need equivalent rewrite and access rules.</li>
+    <li><code>RUNAPP</code> (file guard)</li>
+    <li><code>BASEROOT</code> and an existing <code>page/</code> directory</li>
+    <li><code>error()</code> for 404 responses</li>
 </ul>
 
-<div class="callout">
-    <strong>Security note:</strong>
-    Rewrite rules are one layer of protection. Sensitive files
-    should also be protected by correct server permissions and
-    application-level access controls.
-</div>
+<h2>Database interaction</h2>
 
-<h2>Related Files</h2>
+<p>None in the router.</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>$id = (int) router_param(0, 0);
+$action = (string) router_param(1, 'view');
+</code></pre>
+
+<p>
+    Always validate and cast route parameters before SQL or filesystem use.
+    Authorisation is the page’s responsibility, not the router’s.
+</p>
+
+<h2>Related files</h2>
 
 <ul>
-    <li><code>index.php</code></li>
-    <li><code>Backend/init.php</code></li>
-    <li><code>Backend/functions/router_functions.php</code></li>
+    <li><code>docs/01-core/front-controller.html</code></li>
+    <li><code>docs/01-core/request-lifecycle.html</code></li>
+    <li><code>docs/02-functions/router-functions.html</code></li>
+    <li><code>docs/01-core/web-server-access-rules.html</code></li>
 </ul>

@@ -1,16 +1,14 @@
 <div class="eyebrow">CONFIGURATION</div>
-
 <h1>Application Bootstrap and Paths</h1>
-
 <p class="lead">
-    How M-BiTsy prepares the PHP environment, defines storage paths,
-    loads classes, settings, session, language and authentication.
+    Configuration section entry point for bootstrap and disk paths.
+    Detail lives under Core Application to avoid duplicated tables.
 </p>
 
 <h2>Purpose</h2>
 <p>
-    Bootstrap runs once from <code>index.php</code> before routing.
-    Order is fixed: later steps depend on earlier ones.
+    Route operators and developers to the canonical bootstrap sequence and path constants
+    without maintaining a second full copy of the load-order documentation.
 </p>
 
 <h2>Location</h2>
@@ -20,72 +18,38 @@ M-BiTsy/Backend/paths.php</code></pre>
 
 <h2>GitHub source</h2>
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php">Backend/init.php</a></li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/paths.php">Backend/paths.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">init.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/paths.php" target="_blank" rel="noopener">paths.php</a></li>
 </ul>
 
 <h2>How it works</h2>
-
-<h3>BASEROOT</h3>
-<p>
-    Defined in <code>index.php</code> as the absolute project root
-    (<code>realpath(__DIR__)</code>). Filesystem only — never use as a public URL.
-</p>
-
-<h3>paths.php</h3>
-<p>Defines <code>RUNAPP</code> and absolute storage constants from <code>BASEROOT</code>:</p>
-<table>
-    <thead><tr><th>Constant</th><th>Directory</th></tr></thead>
-    <tbody>
-        <tr><td><code>ATTACHMENT_PATH</code></td><td><code>storage/attachments</code></td></tr>
-        <tr><td><code>AVATAR_PATH</code></td><td><code>storage/avatars</code></td></tr>
-        <tr><td><code>CACHE_PATH</code></td><td><code>storage/cache</code></td></tr>
-        <tr><td><code>IMAGE_PATH</code></td><td><code>storage/images</code></td></tr>
-        <tr><td><code>LANG_PATH</code></td><td><code>storage/language</code></td></tr>
-        <tr><td><code>LOG_PATH</code></td><td><code>storage/logs</code></td></tr>
-        <tr><td><code>NFOS_PATH</code></td><td><code>storage/nfos</code></td></tr>
-        <tr><td><code>THEME_PATH</code></td><td><code>storage/theme</code></td></tr>
-        <tr><td><code>TORRENT_PATH</code></td><td><code>storage/torrents</code></td></tr>
-        <tr><td><code>TMDB_PATH</code></td><td><code>storage/tmdb</code></td></tr>
-    </tbody>
-</table>
-<p>Guarded files: <code>defined('RUNAPP') or exit('No direct access');</code></p>
-
-<h3>init.php load order</h3>
+<p>Read these articles in order:</p>
 <ol>
-    <li><strong>paths.php</strong> — disk constants</li>
-    <li><strong>error_functions.php</strong> — <code>APP_TESTING</code>, <code>LOG_PHP_ERRORS</code>, handlers</li>
-    <li><strong>Autoloader</strong> — <code>Backend\*</code> → <code>BASEROOT/Backend/…</code></li>
-    <li><strong>config.php</strong> + <code>DB::loadSettings(cache.php)</code> → <code>CONFIG</code></li>
-    <li><strong>Timezone + session</strong> — <code>MBITSYSESSID</code>, HttpOnly, SameSite=Lax, Secure on HTTPS</li>
-    <li><strong>language_functions.php</strong> + <code>load_language()</code></li>
-    <li><strong>helper_functions.php</strong></li>
-    <li><strong>tracker_functions.php</strong>, <strong>bbcode_functions.php</strong></li>
-    <li><strong>router_functions.php</strong></li>
-    <li><strong>Auth::user(true)</strong> — session/remember-me + cleanup tick</li>
+    <li><strong>Application Bootstrap</strong> — <code>docs/01-core/bootstrap.html</code> (load order, session, Auth)</li>
+    <li><strong>Application Paths</strong> — <code>docs/01-core/paths.html</code> (path constant table)</li>
+    <li><strong>Settings Reference</strong> — <code>docs/06-configuration/settings-reference.html</code> (all CONFIG keys)</li>
+    <li><strong>Environment / site settings UI</strong> — <code>docs/06-configuration/site-settings.html</code></li>
 </ol>
+<p>
+    Summary: <code>index.php</code> sets <code>BASEROOT</code>, requires <code>init.php</code>,
+    then <code>router_dispatch()</code>. Paths and <code>RUNAPP</code> come from <code>paths.php</code>.
+</p>
 
 <h2>Dependencies</h2>
-<ul>
-    <li>Writable storage directories for logs/cache/uploads</li>
-    <li>Valid <code>Backend/config/config.php</code> DB credentials</li>
-</ul>
+<p>See linked Core articles.</p>
 
 <h2>Database interaction</h2>
-<p>
-    Settings load may query <code>settings</code> when the PHP cache is missing.
-    Auth may touch <code>users</code> / <code>guests</code>.
-</p>
+<p>Settings load and Auth as described in Core Bootstrap.</p>
 
 <h2>Examples of use</h2>
-<pre><code>// index.php (simplified)
-define('BASEROOT', realpath(__DIR__) ?: __DIR__);
+<pre><code>define('BASEROOT', realpath(__DIR__) ?: __DIR__);
 require BASEROOT . '/Backend/init.php';
 router_dispatch();</code></pre>
 
 <h2>Related files</h2>
 <ul>
-    <li><code>Backend/config/config.php</code>, <code>defaults.php</code>, <code>cache.php</code></li>
-    <li>Wiki: Environment Configuration, Settings Reference</li>
-    <li>Wiki: Request Lifecycle, Front Controller</li>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/01-core/paths.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+    <li><code>docs/06-configuration/site-settings.html</code></li>
 </ul>

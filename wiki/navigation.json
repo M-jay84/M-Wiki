@@ -231,8 +231,112 @@
         "section": "Pages",
         "items": [
             {
-                "title": "Pages",
+                "title": "Page Folder Map",
+                "file": "docs/08-pages/page-folder-map.html"
+            },
+            {
+                "title": "Page Builder and Routing Patterns",
                 "file": "docs/08-pages/page-builder.html"
+            },
+            {
+                "title": "Home Page",
+                "file": "docs/08-pages/home.html"
+            },
+            {
+                "title": "Login and Registration",
+                "file": "docs/08-pages/authorise.html"
+            },
+            {
+                "title": "Password Recovery",
+                "file": "docs/08-pages/recover.html"
+            },
+            {
+                "title": "Confirm Registration",
+                "file": "docs/08-pages/confirmreg.html"
+            },
+            {
+                "title": "Admin Control Panel",
+                "file": "docs/08-pages/admin.html"
+            },
+            {
+                "title": "Admin Site Settings",
+                "file": "docs/08-pages/admin-settings.html"
+            },
+            {
+                "title": "Torrent Browse and Download",
+                "file": "docs/08-pages/torrents.html"
+            },
+            {
+                "title": "Torrent Detail",
+                "file": "docs/08-pages/torrent-detail.html"
+            },
+            {
+                "title": "Torrent Upload",
+                "file": "docs/08-pages/upload.html"
+            },
+            {
+                "title": "Snatches and Peers",
+                "file": "docs/08-pages/snatch-and-peers.html"
+            },
+            {
+                "title": "Forum Index, Search and Unread",
+                "file": "docs/08-pages/forum.html"
+            },
+            {
+                "title": "Topics, Posts and Attachments",
+                "file": "docs/08-pages/topic-and-post.html"
+            },
+            {
+                "title": "Forum Categories Admin",
+                "file": "docs/08-pages/forumcat.html"
+            },
+            {
+                "title": "User Profile and Account Changes",
+                "file": "docs/08-pages/profile.html"
+            },
+            {
+                "title": "Private Messages",
+                "file": "docs/08-pages/message.html"
+            },
+            {
+                "title": "Friends, Bookmarks and Shoutbox",
+                "file": "docs/08-pages/social.html"
+            },
+            {
+                "title": "Member List and User Search",
+                "file": "docs/08-pages/users.html"
+            },
+            {
+                "title": "News, Rules, FAQ and Contact",
+                "file": "docs/08-pages/site-content.html"
+            },
+            {
+                "title": "Groups and Permission Sets",
+                "file": "docs/08-pages/groups-and-permissions.html"
+            },
+            {
+                "title": "Bans, Warnings, Invites and Reports",
+                "file": "docs/08-pages/moderation.html"
+            },
+            {
+                "title": "Seedbonus Shop",
+                "file": "docs/08-pages/bonus.html"
+            },
+            {
+                "title": "Torrent Categories Admin",
+                "file": "docs/08-pages/categories.html"
+            },
+            {
+                "title": "Comments",
+                "file": "docs/08-pages/comments.html"
+            },
+            {
+                "title": "Clients and Cheat Detection",
+                "file": "docs/08-pages/clients-and-cheats.html"
+            },
+            {
+                "title": "Mass E-mail",
+                "file": "docs/08-pages/mass-email.html"
             }
         ]
     },

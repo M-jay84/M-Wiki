@@ -1,165 +1,32 @@
 <div class="eyebrow">HELPER CLASSES</div>
-
 <h1>TMDB Helper</h1>
-
-<p class="lead">
-    Optional media metadata for torrents via TMDB, OMDb (IMDb) or
-    RAWG: form field, fetch/store, and display helpers.
-</p>
-
+<p class="lead">Optional TMDB / OMDb / RAWG metadata lookup, poster storage, and detail display for torrents.</p>
 <h2>Purpose</h2>
-<p>
-    <code>TmdbHelper</code> supports the flow:
-</p>
-<ol>
-    <li><code>input()</code> — optional URL field on upload/edit</li>
-    <li><code>submit()</code> — fetch metadata, save DB row + local poster</li>
-    <li><code>getDetails()</code> / <code>parseActors()</code> — display</li>
-</ol>
-<p>
-    Providers are only available when the matching API keys are set.
-</p>
-
+<p>Attach media metadata when API keys are configured.</p>
 <h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php</code></pre>
-
 <h2>GitHub source</h2>
-<p>
-    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php">
-        Backend/Libs/Helpers/TmdbHelper.php
-    </a>
-</p>
-
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php" target="_blank" rel="noopener">TmdbHelper.php</a></li></ul>
 <h2>How it works</h2>
-<p>
-    A media URL is classified (TMDB / OMDb / RAWG). The helper calls
-    the provider API, normalises fields, downloads the poster into
-    <code>TMDB_PATH</code> (WebP when GD allows), upserts the
-    <code>tmdb</code> table, and updates <code>torrents.tmdb</code> /
-    <code>torrents.poster</code>.
-</p>
-
-<h2>Dependencies</h2>
-<ul>
-    <li><code>CONFIG['_TMDBAPIKEY']</code>, <code>CONFIG['_OMDBAPIKEY']</code>, <code>CONFIG['_RAWGAPIKEY']</code></li>
-    <li><code>CONFIG['_TMDBLANG']</code> (TMDB language)</li>
-    <li><code>TMDB_PATH</code> — local poster directory</li>
-    <li><code>Backend\Libs\DB</code></li>
-    <li>cURL for remote image download; GD optional for WebP</li>
-    <li><code>e()</code>, <code>__()</code>, <code>error()</code></li>
-</ul>
-
-<h2>Database interaction</h2>
 <table>
-    <thead><tr><th>Table</th><th>Role</th></tr></thead>
-    <tbody>
-        <tr>
-            <td><code>tmdb</code></td>
-            <td>
-                Metadata per torrent:
-                <code>id_tmdb</code>, <code>title</code>, <code>genre</code>,
-                <code>plot</code>, <code>actor</code>, <code>date</code>,
-                <code>image</code>, <code>url</code>, <code>trailer</code>,
-                <code>duration</code>, <code>producer</code>,
-                <code>season</code>, <code>episodes</code>,
-                <code>status</code>, <code>creator</code> (source),
-                <code>type</code>, <code>torrentid</code>
-            </td>
-        </tr>
-        <tr>
-            <td><code>torrents</code></td>
-            <td>Updates <code>tmdb</code> (link) and <code>poster</code> (local filename)</td>
-        </tr>
-    </tbody>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>input(string $link = ''): string</code></td><td>URL field HTML, or empty if no keys.</td></tr>
+<tr><td><code>submit(int $torrentId, string $tmdb = ''): array</code></td><td>Identify provider, fetch API, save poster under <code>TMDB_PATH</code>, upsert <code>tmdb</code> row, update torrent <code>tmdb</code>/<code>poster</code>.</td></tr>
+<tr><td><code>getDetails(int $torrentId): array</code></td><td>Normalized detail keys (+ aliases for old templates).</td></tr>
+<tr><td><code>parseActors(string $raw, int $limit = 6): array</code></td><td>Parse <code>name*character*url</code> segments.</td></tr>
+<tr><td><code>api_link(string $link): array</code></td><td>Dispatch to TMDB/OMDb/RAWG lookup.</td></tr>
+</tbody>
 </table>
-
-<h2>Public API</h2>
-
-<h3>input</h3>
-<pre><code>public static function input(string $link = ''): string</code></pre>
-<p>
-    Returns an HTML URL field, or empty string when no API keys are
-    configured. Lists enabled providers in the help text.
-</p>
-<pre><code>echo TmdbHelper::input((string) ($torrent['tmdb'] ?? ''));</code></pre>
-
-<h3>submit</h3>
-<pre><code>public static function submit(int $torrentId, string $tmdb = ''): array</code></pre>
-<p>Return shape:</p>
-<ul>
-    <li><code>success</code> (bool)</li>
-    <li><code>message</code> (optional)</li>
-    <li><code>skipped</code> (true when link empty — existing metadata left unchanged)</li>
-    <li><code>provider</code>, <code>data</code>, <code>poster</code> on success</li>
-</ul>
-<p>
-    Empty link with keys configured → success + skipped.
-    Link longer than 100 chars → failure.
-    Exceptions become <code>success = false</code> with the message.
-</p>
-<pre><code>$result = TmdbHelper::submit($torrentId, $_POST['tmdb'] ?? '');
-if (!$result['success'] && empty($result['skipped'])) {
-    // show $result['message']
-}</code></pre>
-
-<h3>getDetails</h3>
-<pre><code>public static function getDetails(int $torrentId): array</code></pre>
-<p>
-    Loads the <code>tmdb</code> row. Returns <code>[]</code> if missing.
-    Provides both modern and legacy keys (<code>title</code>/<code>name</code>,
-    <code>plot</code>/<code>descr</code>, <code>duration</code>/<code>runtime</code>, …)
-    plus <code>_raw</code> for the original row.
-</p>
-
-<h3>parseActors</h3>
-<pre><code>public static function parseActors(string $raw, int $limit = 6): array</code></pre>
-<p>
-    Parses stored actor string:
-    <code>name*character*imageUrl</code> segments joined by <code>&amp;</code>.
-    Returns list of <code>['name','character','image']</code> up to <code>$limit</code>.
-</p>
-
-<h3>api_link</h3>
-<pre><code>public static function api_link(string $link): array</code></pre>
-<p>
-    Detects provider and dispatches to TMDB / OMDb / RAWG lookup.
-    Requires the corresponding API key; otherwise reports a warning
-    via the app error helper.
-</p>
-
-<p>
-    Private helpers include provider identification, provider-specific
-    lookups, date normalisation, and <code>saveImage()</code> (cURL
-    download + optional WebP conversion). Prefer calling the public
-    methods above from pages.
-</p>
-
+<p>Config: <code>_TMDBAPIKEY</code>, <code>_OMDBAPIKEY</code>, <code>_RAWGAPIKEY</code>, <code>_TMDBLANG</code>. Uses cURL for remote posters.</p>
+<h2>Dependencies</h2>
+<ul><li><code>DB</code>, <code>CONFIG</code>, <code>TMDB_PATH</code>, cURL, optional GD for WebP</li></ul>
+<h2>Database interaction</h2>
+<p><code>tmdb</code>, <code>torrents.tmdb</code>, <code>torrents.poster</code>.</p>
 <h2>Examples of use</h2>
-<pre><code>use Backend\Libs\Helpers\TmdbHelper;
-
-// Upload form
-echo TmdbHelper::input();
-
-// After successful torrent insert/update
-TmdbHelper::submit($torrentId, trim((string) ($_POST['tmdb'] ?? '')));
-
-// Detail page
-$meta = TmdbHelper::getDetails($torrentId);
-$cast = TmdbHelper::parseActors((string) ($meta['actor'] ?? ''));</code></pre>
-
-<h2>Errors and edge cases</h2>
-<ul>
-    <li>No keys configured → <code>input()</code> empty; <code>submit()</code> fails with a clear message.</li>
-    <li>Poster directory create failure is warned; metadata may still save.</li>
-    <li>Remote image download needs cURL; missing cURL skips local poster.</li>
-    <li>Keep API keys private; never commit real keys into the repo.</li>
-</ul>
-
+<pre><code>echo TmdbHelper::input($existing);
+$result = TmdbHelper::submit($tid, $_POST['tmdb'] ?? '');
+$meta = TmdbHelper::getDetails($tid);</code></pre>
+<div class="callout"><strong>Privacy/ops:</strong> Only enable with valid keys; poster directory must be writable and not web-executable beyond static images.</div>
 <h2>Related files</h2>
-<ul>
-    <li><code>Backend/paths.php</code> (<code>TMDB_PATH</code>)</li>
-    <li><code>Backend/config/defaults.php</code> / site settings for API keys</li>
-    <li>Torrent upload/edit and detail pages</li>
-    <li><code>storage/tmdb/</code> (typical poster storage)</li>
-    <li><code>Backend/Libs/DB.php</code></li>
-</ul>
+<ul><li><code>docs/06-configuration/settings-reference.html</code></li><li><code>docs/01-core/paths.html</code></li></ul>
