@@ -1,50 +1,74 @@
 <div class="eyebrow">GUIDES</div>
 <h1>Production Security Checklist</h1>
 <p class="lead">
-    Hardening steps before opening an M-BiTsy install to the public. Operator checklist — not a penetration-test report.
+    A deployment checklist for reducing common configuration and exposure risks. It is an
+    operator checklist, not a penetration-test report or a guarantee that an installation is secure.
 </p>
 
 <h2>Purpose</h2>
-<p>Catch the configuration mistakes that most often expose trackers or accounts.</p>
+<p>
+    Use this list before opening a tracker to users and after changes to hosting, configuration,
+    permissions, authentication or upload handling.
+</p>
 
 <h2>Location</h2>
-<p>Applies to deployment host, <code>config.php</code>, web server rules, and storage permissions.</p>
+<p>
+    Applies to the deployment host, <code>Backend/config/</code>, the root web-server rules,
+    the database account and writable directories under <code>storage/</code>.
+</p>
 
 <h2>GitHub source</h2>
 <ul>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php" target="_blank" rel="noopener">config.php</a> (template on install)</li>
-    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">.htaccess</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php" target="_blank" rel="noopener">Database and URL configuration</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php" target="_blank" rel="noopener">Default application settings</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">Root .htaccess</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php" target="_blank" rel="noopener">Authentication and remember-me handling</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php" target="_blank" rel="noopener">Database connection and query handling</a></li>
 </ul>
 
 <h2>How it works</h2>
 <ul>
-    <li><strong>HTTPS</strong> for <code>URLROOT</code> and all site traffic.</li>
-    <li><strong>Database:</strong> unique user, strong password, no example values left in <code>Backend/config/config.php</code>.</li>
-    <li><strong>SITE_SECRET:</strong> replace the default; keep private and stable (remember-me HMACs depend on it).</li>
-    <li><strong>Staff account:</strong> change password from the imported SQL default immediately.</li>
-    <li><strong>Error display:</strong> <code>APP_TESTING = false</code>; enable <code>LOG_PHP_ERRORS</code> only if you need logs; never show stack traces publicly.</li>
-    <li><strong>Announce/scrape:</strong> leave <code>DEBUG</code> false.</li>
-    <li><strong>Web access:</strong> confirm <code>Backend/</code>, <code>page/</code>, and private <code>storage/*</code> return 403; theme assets still load.</li>
-    <li><strong>File permissions:</strong> web user can write storage + settings cache; cannot write PHP under <code>Backend/</code> or <code>page/</code> from the internet.</li>
-    <li><strong>Mail:</strong> real SMTP if used; no secrets in public git.</li>
-    <li><strong>Members-only / invites:</strong> set policy before advertising the site.</li>
-    <li><strong>Client bans / IP bans:</strong> review after go-live.</li>
-    <li><strong>Backups:</strong> database + <code>storage/torrents</code> and other uploads you care about.</li>
+    <li><strong>HTTPS:</strong> configure a valid TLS certificate and set <code>URLROOT</code> to the HTTPS site address. Redirect plain HTTP to HTTPS at the web-server level.</li>
+    <li><strong>Database credentials:</strong> replace the example values in <code>Backend/config/config.php</code> with a dedicated database account and a strong password. Do not commit production credentials.</li>
+    <li><strong>Remember-me secret:</strong> replace the shipped <code>SITE_SECRET</code> value with a newly generated, private 32-character secret before deployment. The current default is present in the public source tree; treat it as public, never reuse it, and do not paste the replacement into Git. Keep the secret stable after deployment unless you intentionally want existing remember-me cookies invalidated.</li>
+    <li><strong>Staff accounts:</strong> change any imported/default staff credentials immediately and use unique passwords.</li>
+    <li><strong>Error handling:</strong> keep <code>APP_TESTING</code> disabled on production. Do not display stack traces or database details to visitors. Enable server-side logging only with protected log storage and a retention policy.</li>
+    <li><strong>Tracker debugging:</strong> keep announce/scrape debug output disabled on a public tracker; logs must not expose passkeys or private request data.</li>
+    <li><strong>Web access:</strong> verify that <code>Backend/</code>, <code>page/</code> and private storage directories cannot be requested directly. Confirm that only intended theme assets are publicly served.</li>
+    <li><strong>File permissions:</strong> allow the PHP process to write only the required runtime directories and settings cache. Do not make PHP source directories writable by the web process unless deployment specifically requires it.</li>
+    <li><strong>Uploads:</strong> validate file type and size, store uploaded content outside executable source paths, and prevent uploaded files from being interpreted as PHP.</li>
+    <li><strong>Sessions:</strong> serve the site over HTTPS so secure session cookies are used; retain HttpOnly, SameSite and strict session settings.</li>
+    <li><strong>Mail:</strong> use a verified sender domain and a correctly configured mail transport. Keep SMTP credentials out of version control; configure SPF and DKIM with the mail provider.</li>
+    <li><strong>Access policy:</strong> set members-only, invite, signup confirmation and uploader restrictions deliberately before inviting users.</li>
+    <li><strong>Backups:</strong> back up the database and required user data under <code>storage/</code>. Test restoration rather than assuming a successful backup job is sufficient.</li>
 </ul>
 
 <h2>Dependencies</h2>
-<ul><li>Correct web server vhost and TLS certificates</li></ul>
+<ul>
+    <li>Web-server virtual host, TLS certificate and rewrite/access rules.</li>
+    <li>Database server and a restricted application database account.</li>
+    <li>Correct filesystem ownership and permissions for runtime storage.</li>
+    <li>Mail transport and DNS records when outbound email is enabled.</li>
+</ul>
 
 <h2>Database interaction</h2>
-<p>Restrict DB user privileges to the application schema; no SUPER unless required by ops tooling.</p>
+<p>
+    Use a database account limited to the M-BiTsy schema and the operations required by the
+    application. Do not grant broad server privileges such as <code>SUPER</code> to the website
+    account. Keep database backups protected and encrypted where appropriate.
+</p>
 
 <h2>Examples of use</h2>
-<p>Walk this list after first deploy and after every production config change.</p>
+<p>
+    Complete each item on a fresh installation, record the deployment-specific result in your
+    operations notes, and repeat the relevant checks after configuration or hosting changes.
+    Do not store passwords, passkeys or secret values in those notes.
+</p>
 
 <h2>Related files</h2>
 <ul>
     <li><code>docs/00-start/installation.html</code></li>
-    <li><code>docs/03-libraries/auth.html</code></li>
+    <li><code>docs/03-ibraries/auth.html</code> and <code>db.html</code></li>
     <li><code>docs/13-mail/email-system.html</code></li>
     <li><code>docs/09-storage/storage-directories.html</code></li>
 </ul>
