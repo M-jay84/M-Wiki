@@ -26,8 +26,12 @@
 <pre><code>TagsHelper::render_tag_picker($selected);
 TagsHelper::save_torrent_tags($tid, $_POST['tags'] ?? []);</code></pre>
 <h3>Load, render and save torrent tags</h3>
-<pre><code>$selected = TagsHelper::get_torrent_tags($torrentId);
-echo TagsHelper::render_tag_picker($selected);
+<pre><code>$tagRows = TagsHelper::get_torrent_tags($torrentId);
+$selectedIds = array_map(
+    static fn(array $tag): int => (int) $tag['id'],
+    $tagRows
+);
+TagsHelper::render_tag_picker($selectedIds); // outputs the form controls
 
 // Call from the validated upload/edit POST handler.
 $tagIds = $_POST['tags'] ?? [];
