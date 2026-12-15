@@ -3,38 +3,38 @@
 <h1>Project Structure</h1>
 
 <p class="lead">
-    M-BiTsy separates the website entry point, backend code, page scripts, tracker endpoints
-    and persistent storage.
+    M-BiTsy separates the website entry point, backend code, routed page scripts,
+    tracker endpoints and persistent storage.
 </p>
 
 <h2>Purpose</h2>
-
 <p>
-    This article maps the on-disk layout so you know where configuration, libraries, helpers,
-    pages and data live, and which paths are protected from direct web access.
+    Use this map to find the source file responsible for a feature, understand which files
+    are part of the request bootstrap, and distinguish PHP source from runtime data.
 </p>
 
 <h2>Location</h2>
-
 <p>
-    Everything described below is under the deployable <code>M-BiTsy/</code> tree in the
-    repository (the directory whose contents go into the document root).
+    The deployable application is the <code>M-BiTsy/</code> directory in the repository.
+    Its contents are intended to be placed in the web document root. The SQL schema file
+    is stored separately at the repository root.
 </p>
 
 <h2>GitHub source</h2>
-
 <ul>
-    <li>Application root: <a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy" target="_blank" rel="noopener">M-BiTsy/</a></li>
-    <li>Backend: <a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/Backend" target="_blank" rel="noopener">Backend/</a></li>
-    <li>Storage: <a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/storage" target="_blank" rel="noopener">storage/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy" target="_blank" rel="noopener">Application root</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/Backend" target="_blank" rel="noopener">Backend source</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page" target="_blank" rel="noopener">Routed page scripts</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/storage" target="_blank" rel="noopener">Storage and theme assets</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/Full%20Database.sql" target="_blank" rel="noopener">Full Database.sql</a></li>
     <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">index.php</a>,
         <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php" target="_blank" rel="noopener">announce.php</a>,
-        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/scrape.php" target="_blank" rel="noopener">scrape.php</a>,
-        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">.htaccess</a></li>
+        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/scrape.php" target="_blank" rel="noopener">scrape.php</a> and
+        <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">.htaccess</a>
+    </li>
 </ul>
 
 <h2>How it works</h2>
-
 <pre><code>M-BiTsy/
 ├── .htaccess
 ├── index.php
@@ -63,7 +63,13 @@
 │       ├── Torrents/
 │       └── PHPMailer/
 ├── page/
-│   └── (feature folders and PHP page files — documented later)
+│   ├── admin/
+│   ├── authorise/
+│   ├── forum/ and forumcat/
+│   ├── profile/ and profilechange/
+│   ├── torrent/ and torrents/
+│   ├── upload/
+│   └── other feature directories
 └── storage/
     ├── attachments/
     ├── avatars/
@@ -74,99 +80,61 @@
     ├── nfos/
     ├── theme/
     ├── torrents/
-    └── tmdb/
-</code></pre>
+    └── tmdb/</code></pre>
 
 <table>
-    <thead>
-        <tr>
-            <th>Path</th>
-            <th>Role</th>
-        </tr>
-    </thead>
+    <thead><tr><th>Path</th><th>Responsibility</th></tr></thead>
     <tbody>
-        <tr>
-            <td><code>index.php</code></td>
-            <td>Front controller: defines <code>BASEROOT</code>, loads bootstrap, dispatches router.</td>
-        </tr>
-        <tr>
-            <td><code>announce.php</code> / <code>scrape.php</code></td>
-            <td>Standalone tracker endpoints; not the full website bootstrap.</td>
-        </tr>
-        <tr>
-            <td><code>.htaccess</code></td>
-            <td>Blocks sensitive paths; rewrites other requests to <code>index.php?url=…</code>.</td>
-        </tr>
-        <tr>
-            <td><code>Backend/init.php</code></td>
-            <td>Application bootstrap (fixed load order).</td>
-        </tr>
-        <tr>
-            <td><code>Backend/paths.php</code></td>
-            <td>Filesystem path constants and <code>RUNAPP</code> guard.</td>
-        </tr>
-        <tr>
-            <td><code>Backend/config/</code></td>
-            <td>Connection/URL constants and default site settings.</td>
-        </tr>
-        <tr>
-            <td><code>Backend/functions/</code></td>
-            <td>Shared procedural helpers (router, errors, language, BBCode, tracker, UI).</td>
-        </tr>
-        <tr>
-            <td><code>Backend/Libs/</code></td>
-            <td>Namespaced classes (<code>Backend\Libs\…</code>), helpers and torrent libraries.</td>
-        </tr>
-        <tr>
-            <td><code>page/</code></td>
-            <td>Routed website pages; not for direct URL access.</td>
-        </tr>
-        <tr>
-            <td><code>storage/</code></td>
-            <td>Runtime data and theme assets; most subdirs are blocked from direct access.</td>
-        </tr>
+        <tr><td><code>index.php</code></td><td>Browser front controller. Defines <code>BASEROOT</code>, loads the application bootstrap and dispatches the router.</td></tr>
+        <tr><td><code>announce.php</code> / <code>scrape.php</code></td><td>Standalone BitTorrent tracker endpoints. They do not run the full website bootstrap.</td></tr>
+        <tr><td><code>.htaccess</code></td><td>Protects private directories and rewrites website URLs to the front controller.</td></tr>
+        <tr><td><code>Backend/init.php</code></td><td>Loads application services in the required order: paths, errors, autoloader, config, session, language, helpers, router and authentication.</td></tr>
+        <tr><td><code>Backend/paths.php</code></td><td>Defines <code>RUNAPP</code> and absolute filesystem constants for storage.</td></tr>
+        <tr><td><code>Backend/config/</code></td><td>Contains database connection/public URL constants and canonical default site settings. The generated settings cache is created at runtime.</td></tr>
+        <tr><td><code>Backend/functions/</code></td><td>Procedural functions shared across pages, including routing, errors, language, BBCode, tracker and UI helpers.</td></tr>
+        <tr><td><code>Backend/Libs/</code></td><td>Namespaced application classes, helper classes, torrent libraries and the bundled PHPMailer implementation.</td></tr>
+        <tr><td><code>page/</code></td><td>Feature-based PHP scripts selected by the file router. These are application internals, not direct public entry points.</td></tr>
+        <tr><td><code>storage/</code></td><td>Runtime files, user uploads, cache/log data, language packs and theme assets.</td></tr>
+        <tr><td><code>Full Database.sql</code></td><td>Database schema and initial data, kept at the repository root rather than inside the deployable application directory.</td></tr>
     </tbody>
 </table>
 
 <p>
-    Root <code>.htaccess</code> forbids web access to <code>Backend/</code>, <code>page/</code>
-    and storage subdirectories <code>attachments</code>, <code>avatars</code>, <code>cache</code>,
-    <code>images</code>, <code>language</code>, <code>logs</code>, <code>nfos</code>,
-    <code>tmdb</code> and <code>torrents</code>. <code>storage/theme/</code> is left reachable
-    so CSS/JS/assets can be served.
+    The root <code>.htaccess</code> protects <code>Backend/</code>, <code>page/</code> and
+    private storage directories such as attachments, avatars, cache, images, language, logs,
+    NFOs, torrents and TMDB data. <code>storage/theme/</code> remains web-accessible so the
+    browser can load CSS, JavaScript and image assets. Keep the deployed server rules aligned
+    with the repository version.
 </p>
 
 <h2>Dependencies</h2>
-
-<p>
-    Website requests depend on <code>index.php</code> → <code>Backend/init.php</code> →
-    router → a file under <code>page/</code>. Tracker clients depend only on
-    <code>announce.php</code> / <code>scrape.php</code> and the subset of Backend they load.
-</p>
+<ul>
+    <li>The browser path is <code>index.php</code> → <code>Backend/init.php</code> → router → a PHP file under <code>page/</code>.</li>
+    <li>The tracker path is directly to <code>announce.php</code> or <code>scrape.php</code>; each loads the smaller configuration and database connection it needs.</li>
+    <li>Namespaced classes are autoloaded from <code>Backend/Libs/</code>; shared procedural functions are explicitly required by <code>Backend/init.php</code>.</li>
+    <li>Storage constants are defined by <code>Backend/paths.php</code> and are absolute disk paths, not URLs.</li>
+</ul>
 
 <h2>Database interaction</h2>
-
 <p>
-    Not directory-specific. Schema is external (<code>Full Database.sql</code>); the app
-    talks to MySQL through <code>Backend\Libs\DB</code> after <code>config.php</code> is loaded.
+    The schema is supplied in <code>Full Database.sql</code>. Website code normally accesses
+    MySQL through <code>Backend\Libs\DB</code>; the standalone tracker endpoints create
+    their own PDO connection. See the Database section for table groups and examples.
 </p>
 
 <h2>Examples of use</h2>
-
 <ul>
-    <li>Add a library class under <code>Backend/Libs/</code> (or a subfolder) using the
-        <code>Backend\…</code> namespace so the autoloader can find it.</li>
-    <li>Add shared procedural code under <code>Backend/functions/</code> and require it from
-        <code>init.php</code> only if every request needs it.</li>
-    <li>Store generated or uploaded files under the appropriate <code>storage/</code> subtree,
-        not next to PHP sources.</li>
+    <li>Add a namespaced class under <code>Backend/Libs/</code> using the matching <code>Backend\...</code> namespace so the autoloader can resolve it.</li>
+    <li>Add shared procedural code under <code>Backend/functions/</code> and include it from <code>init.php</code> only when it is needed for every website request.</li>
+    <li>Add or update a routed feature script under the appropriate <code>page/</code> feature folder; use the Page Builder guide and check permissions before handling user input.</li>
+    <li>Store uploaded or generated files under the matching <code>storage/</code> directory, never beside executable PHP source.</li>
 </ul>
 
 <h2>Related files</h2>
-
 <ul>
     <li><code>docs/00-start/front-controller-and-routing.html</code></li>
-    <li><code>docs/01-core/</code></li>
+    <li><code>docs/01-core/</code> — bootstrap, paths, routing and request lifecycle</li>
+    <li><code>docs/08-pages/page-folder-map.html</code> and <code>docs/08-pages/page-builder.html</code></li>
     <li><code>docs/09-storage/storage-directories.html</code></li>
-    <li><code>docs/08-pages/soon.html</code> — pages section placeholder (full page docs later)</li>
+    <li><code>docs/14-guides/extending-mbitsy.html</code></li>
 </ul>
