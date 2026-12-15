@@ -49,7 +49,7 @@
         <tr><td><code>/request/addvote/{requestId}</code></td><td>Add the current user's vote</td><td>Login, feature enabled, <code>view_torrents</code>; duplicate votes are rejected</td></tr>
         <tr><td><code>/request/edit</code></td><td>POST an edit to an existing request</td><td>Owner or staff</td></tr>
         <tr><td><code>/request/delete</code></td><td>POST selected request IDs for deletion</td><td>Staff may delete any; members may delete their own</td></tr>
-        <tr><td><code>/request/reqfilled/{requestId}</code></td><td>Set the filled URL and notify the requester</td><td>Requires a valid URL and an unfilled request</td></tr>
+        <tr><td><code>/request/reqfilled/{requestId}</code></td><td>Set the filled URL and notify the requester</td><td>Login, feature enabled, valid URL and unfilled request; current handler does not check owner/staff or <code>view_torrents</code></td></tr>
         <tr><td><code>/request/reqreset/{requestId}</code></td><td>Clear filled status</td><td>Staff, original requester or recorded filler</td></tr>
     </tbody>
 </table>
@@ -65,11 +65,21 @@
 
 <h3>Filling a request</h3>
 <p>
-    The filled handler validates the supplied URL with <code>FILTER_VALIDATE_URL</code>,
-    checks that the request exists and is not already filled, records the filled URL and
-    filler, and sends a private message to the requester through <code>MessagesHelper</code>.
-    The reset handler clears <code>filled</code>, <code>filledby</code> and <code>done</code>.
+    The filled handler accepts the URL from GET or POST, validates it with
+    <code>FILTER_VALIDATE_URL</code>, checks that the request exists and is not already filled,
+    records the filled URL and filler, and sends a private message to the requester through
+    <code>MessagesHelper</code>. In the current source it checks login and the feature switch,
+    but does not check ownership, staff status or <code>view_torrents</code>. The reset handler
+    allows staff, the original requester or the recorded filler and clears <code>filled</code>,
+    <code>filledby</code> and <code>done</code>.
 </p>
+<div class="callout">
+    <strong>Security / implementation note:</strong> the current vote, fill and reset handlers
+    change state through routes without the same explicit POST + CSRF pattern used by the create,
+    edit and delete handlers. Document this as existing behaviour, not as a template for new
+    actions. A future code-hardening pass should review these state-changing routes for POST,
+    CSRF and the intended permission policy.
+</div>
 
 <h2>Dependencies</h2>
 <ul>
