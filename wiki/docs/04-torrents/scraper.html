@@ -113,6 +113,27 @@ $batch = Scraper::ScrapeAll(50);
     Failures return false/null and do not throw to the caller.
 </div>
 
+<h3>Scrape one hash without updating a database row</h3>
+<pre><code>use Backend\\Libs\\Torrents\\Scraper;
+
+$stats = Scraper::Scrape(
+    $infoHashHex,       // 40-character hexadecimal hash
+    $announceTiers,     // nested announce-list array or supported string
+    10,                 // maximum trackers
+    5                   // timeout seconds
+);
+
+if ($stats !== null) {
+    $seeders = $stats['seeders'];
+    $leechers = $stats['leechers'];
+    $completed = $stats['completed'];
+}</code></pre>
+<h3>Update an external torrent by database id</h3>
+<pre><code>$updated = Scraper::ScrapeId($torrentId);
+if (!$updated) {
+    // Not due, not external, no usable tracker response, or another failure.
+}</code></pre>
+<p><code>Scrape()</code> returns statistics or <code>null</code>; <code>ScrapeId()</code> returns a boolean and writes the winning result to the torrent row.</p>
 <h2>Related files</h2>
 
 <ul>
