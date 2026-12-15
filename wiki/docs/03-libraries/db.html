@@ -129,7 +129,7 @@ define('CONFIG', $config);
 </div>
 
 <h3>Practical query and insert</h3>
-<pre><code>use Backend\\Libs\\DB;
+<pre><code>use Backend\Libs\DB;
 
 // Bind values rather than concatenating them into SQL.
 $user = DB::run(
@@ -149,7 +149,7 @@ try {
     DB::run('UPDATE users SET seedbonus = seedbonus + ? WHERE id = ?', [$points, $userId]);
     DB::run('INSERT INTO log (added, txt) VALUES (UTC_TIMESTAMP(), ?)', ['Seedbonus adjustment']);
     DB::commit();
-} catch (\\Throwable $e) {
+} catch (\Throwable $e) {
     DB::rollBack();
     throw $e;
 }</code></pre>
