@@ -1,91 +1,86 @@
+<div class="eyebrow">GLOBAL FUNCTIONS</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>Language Functions</h1>
-        <p class="lead">Loads the active language pack and provides the global translation functions used throughout M-BiTsy.</p>
-    </header>
+<h1>Language Functions</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p>Source: <code>Backend/functions/language_functions.php</code>.</p>
-        <p>This file handles language selection and translation. Language files are loaded from <code>LANG_PATH</code> and define a constant array named <code>LANG</code>.</p>
-        <p>Language selection follows this priority:</p>
-        <ol>
-            <li><code>$_SESSION['language']</code></li>
-            <li><code>CONFIG['DEFAULTLANG']</code></li>
-            <li><code>english</code></li>
-        </ol>
-    </section>
+<p class="lead">
+    Loads the active language pack and provides translation helpers
+    used across M-BiTsy.
+</p>
 
-    <section id="load-language">
-        <h2>Load the language pack</h2>
-        <h3><code>load_language(): void</code></h3>
-        <p>Resolves the active language, checks that its language file exists and includes it so that the <code>LANG</code> constant becomes available.</p>
-        <p>The selected language code is sanitised by removing everything except letters and converting it to lowercase. This prevents path characters from being supplied as part of the language name.</p>
-        <p>Language files are expected at:</p>
-        <pre><code>LANG_PATH/{language}.php</code></pre>
-        <p>If the selected language file does not exist, the function tries <code>english.php</code>. If the English file is also missing, it returns without loading a language pack.</p>
-        <p>After a successful include, the resolved language code is stored in:</p>
-        <pre><code>$GLOBALS['MBITSY_LANG']</code></pre>
-        <p><strong>Returns:</strong> nothing.</p>
-        <pre><code>// Normally called during application initialisation.
-load_language();</code></pre>
-    </section>
+<h2>Purpose</h2>
+<p>
+    Language selection and the global <code>__()</code> translator.
+    Packs live under <code>LANG_PATH</code> and define a <code>LANG</code>
+    array constant.
+</p>
 
-    <section id="translate">
-        <h2>Translate a string</h2>
-        <h3><code>__(string $key, mixed ...$args): string</code></h3>
-        <p>Looks up a language key in the loaded <code>LANG</code> array and optionally formats the translated string using <code>vsprintf()</code>.</p>
-        <table>
-            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>$key</code></td><td>Language array key to translate.</td></tr>
-                <tr><td><code>$args</code></td><td>Optional values used to fill sprintf-style placeholders.</td></tr>
-            </tbody>
-        </table>
-        <p>If the language pack is not loaded, or the requested key does not exist, the original key is returned unchanged.</p>
-        <p>Only scalar and null formatting arguments are passed to <code>vsprintf()</code>. Other values are replaced with an empty string. If formatting fails, the unformatted translation is returned.</p>
-        <pre><code>// Simple translation.
-echo __('Home');
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/functions/language_functions.php</code></pre>
 
-// Translation with a placeholder.
-echo __('Welcome %s', $username);
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/language_functions.php">
+        Backend/functions/language_functions.php
+    </a>
+</p>
 
-// Multiple placeholders.
-echo __('You have %d new messages', $count);</code></pre>
-        <p><strong>Returns:</strong> translated and optionally formatted string.</p>
-    </section>
+<h2>How it works</h2>
+<p>Language priority:</p>
+<ol>
+    <li><code>$_SESSION['language']</code></li>
+    <li><code>CONFIG['DEFAULTLANG']</code></li>
+    <li><code>english</code></li>
+</ol>
+<p>
+    Codes are sanitised to letters only (lowercase) before building
+    <code>LANG_PATH/{code}.php</code>. Missing pack falls back to
+    <code>english.php</code>. Resolved code is stored in
+    <code>$GLOBALS['MBITSY_LANG']</code>.
+</p>
 
-    <section id="current">
-        <h2>Get the current language</h2>
-        <h3><code>current_language(): string</code></h3>
-        <p>Returns the resolved language code stored by <code>load_language()</code>.</p>
-        <p>If no language has been successfully loaded during the request, it returns <code>english</code>.</p>
-        <pre><code>$language = current_language();</code></pre>
-    </section>
+<h2>Dependencies</h2>
+<ul>
+    <li><code>LANG_PATH</code>, <code>CONFIG['DEFAULTLANG']</code></li>
+    <li>Session (optional) for preferred language</li>
+    <li>Loaded during bootstrap after config/session</li>
+</ul>
 
-    <section id="language-files">
-        <h2>Language file structure</h2>
-        <p>A language file must define a constant array named <code>LANG</code>.</p>
-        <pre><code>&lt;?php
+<h2>Database interaction</h2>
+<p>None.</p>
 
+<h2>Public API</h2>
+
+<h3>load_language</h3>
+<pre><code>function load_language(): void</code></pre>
+<p>Called once from bootstrap. Missing both selected and english packs → no <code>LANG</code>; <code>__()</code> returns keys as-is.</p>
+
+<h3>__</h3>
+<pre><code>function __(string $key, mixed ...$args): string</code></pre>
+<p>
+    Looks up <code>LANG[$key]</code>. Extra args go through
+    <code>vsprintf()</code> (scalars/null only; other types become
+    <code>''</code>). Missing key → original key. Does <strong>not</strong>
+    HTML-escape; use <code>e()</code> in templates.
+</p>
+<pre><code>echo e(__('Home'));
+echo e(__('Welcome %s', $username));
+echo e(__('You have %d new messages', $count));</code></pre>
+
+<h3>current_language</h3>
+<pre><code>function current_language(): string</code></pre>
+<p>Resolved code, or <code>english</code> if unset.</p>
+
+<h2>Language file shape</h2>
+<pre><code>&lt;?php
 const LANG = [
-    'Home' => 'Home',
-    'Welcome %s' => 'Welcome %s',
-    'Login' => 'Login',
+    'Home' =&gt; 'Home',
+    'Welcome %s' =&gt; 'Welcome %s',
 ];</code></pre>
-        <p>The same constant may be defined using <code>define()</code> with an array value.</p>
-        <p>Translation keys should match the strings used in calls to <code>__()</code>. Missing keys do not cause an error; the original key is displayed instead.</p>
-    </section>
 
-    <section id="notes">
-        <h2>Implementation notes</h2>
-        <ul>
-            <li>Call <code>load_language()</code> after the session and configuration are available.</li>
-            <li>Language files must be trusted application files, not user uploads.</li>
-            <li>Use <code>__()</code> for user-facing text rather than hardcoding display strings throughout templates.</li>
-            <li>Translation does not HTML-escape output. Use <code>e()</code> when placing translated text into HTML text or attributes.</li>
-            <li>The language code is stored in the session separately from the resolved request-level value.</li>
-        </ul>
-    </section>
-</article>
+<h2>Related files</h2>
+<ul>
+    <li><code>Backend/init.php</code></li>
+    <li><code>Backend/paths.php</code> (<code>LANG_PATH</code>)</li>
+    <li><code>storage/language/*.php</code></li>
+    <li>Wiki: Language and Translation System</li>
+</ul>

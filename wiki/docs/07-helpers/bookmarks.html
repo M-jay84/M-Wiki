@@ -1,79 +1,136 @@
+<div class="eyebrow">HELPER CLASSES</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>BookmarksHelper</h1>
-        <p class="lead">Checks member bookmarks and generates the bookmark toggle link used by the site's interface.</p>
-    </header>
+<h1>Bookmarks Helper</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p><code>Backend\Libs\Helpers\BookmarksHelper</code> works with the <code>bookmarks</code> table.</p>
-        <p>The table uses a generic target structure, allowing bookmarks for torrents and other content types.</p>
-        <p>Expected columns:</p>
-        <ul>
-            <li><code>userid</code> — member who created the bookmark.</li>
-            <li><code>targetid</code> — ID of the bookmarked item.</li>
-            <li><code>type</code> — content type, such as <code>torrent</code>.</li>
-        </ul>
-    </section>
+<p class="lead">
+    Checks whether a member has bookmarked a target and builds the
+    bookmark toggle link used on torrent and other detail pages.
+</p>
 
-    <section id="is-bookmarked">
-        <h2>Check bookmark status</h2>
-        <h3><code>isBookmarked(int $userId, int $targetId, string $type = 'torrent'): bool</code></h3>
-        <p>Checks whether a member has bookmarked a particular item.</p>
-        <table>
-            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>$userId</code></td><td>Member ID.</td></tr>
-                <tr><td><code>$targetId</code></td><td>ID of the item being checked.</td></tr>
-                <tr><td><code>$type</code></td><td>Content type. Defaults to <code>torrent</code>.</td></tr>
-            </tbody>
-        </table>
-        <p><strong>Returns:</strong> <code>true</code> when a matching bookmark exists; otherwise <code>false</code>.</p>
-        <p>Invalid user IDs, target IDs or an empty type return <code>false</code> without querying the database.</p>
-        <pre><code>$bookmarked = BookmarksHelper::isBookmarked(
-    $userId,
-    $torrentId
-);</code></pre>
-        <p>For another content type, supply the type explicitly:</p>
-        <pre><code>$bookmarked = BookmarksHelper::isBookmarked(
-    $userId,
-    $forumTopicId,
-    'topic'
-);</code></pre>
-    </section>
+<h2>Purpose</h2>
+<p>
+    <code>BookmarksHelper</code> is a small static helper for the
+    bookmarks feature. It answers “has this user bookmarked this
+    target?” and produces the HTML control that switches between
+    Bookmark and Remove Bookmark.
+</p>
+<p>
+    It does not insert or delete bookmark rows. The
+    <code>bookmark/action/…</code> page owns that write path.
+</p>
 
-    <section id="toggle-link">
-        <h2>Generate the toggle link</h2>
-        <h3><code>toggleLink(int $targetId, string $type = 'torrent'): string</code></h3>
-        <p>Generates the HTML link used to add or remove a bookmark.</p>
-        <p>The method checks the current authentication state using <code>Auth::check()</code> and obtains the current member ID using <code>Auth::id()</code>.</p>
-        <p>When the visitor is not logged in, or the target ID is invalid, it returns an empty string.</p>
-        <p>For logged-in members, it checks the current bookmark status and creates a link to:</p>
-        <pre><code>bookmark/action/{id}</code></pre>
-        <p>For a non-default content type, the type is added as an additional URL segment.</p>
-        <p>The displayed label changes depending on the current state:</p>
-        <ul>
-            <li>Not bookmarked: <strong>Bookmark</strong>.</li>
-            <li>Already bookmarked: <strong>Remove Bookmark</strong>.</li>
-        </ul>
-        <p>The returned link also includes the corresponding bookmark icon and CSS class.</p>
-        <pre><code>// Torrent bookmark button.
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/BookmarksHelper.php</code></pre>
+
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/BookmarksHelper.php">
+        Backend/Libs/Helpers/BookmarksHelper.php
+    </a>
+</p>
+
+<h2>How it works</h2>
+<p>
+    Bookmarks are stored in the <code>bookmarks</code> table with
+    <code>userid</code>, <code>targetid</code> and <code>type</code>.
+    The default type is <code>torrent</code>; other types can be
+    passed explicitly.
+</p>
+<p>
+    <code>isBookmarked()</code> runs a counted SELECT and returns
+    true when at least one matching row exists.
+    <code>toggleLink()</code> requires a logged-in user, checks the
+    current state, then builds a link to
+    <code>bookmark/action/{targetId}</code> (with an optional type
+    segment).
+</p>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Backend\Libs\DB</code> — query execution</li>
+    <li><code>Backend\Libs\Auth</code> — login state and current user id</li>
+    <li><code>url()</code>, <code>e()</code>, <code>__()</code> — routing, escaping, translation</li>
+</ul>
+
+<h2>Database interaction</h2>
+<table>
+    <thead><tr><th>Table</th><th>Fields used</th><th>Operation</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><code>bookmarks</code></td>
+            <td><code>userid</code>, <code>targetid</code>, <code>type</code></td>
+            <td>Read only (COUNT)</td>
+        </tr>
+    </tbody>
+</table>
+<pre><code>SELECT COUNT(*) FROM bookmarks
+WHERE userid = ? AND targetid = ? AND type = ?</code></pre>
+
+<h2>Public API</h2>
+
+<h3>isBookmarked</h3>
+<pre><code>public static function isBookmarked(
+    int $userId,
+    int $targetId,
+    string $type = 'torrent'
+): bool</code></pre>
+
+<table>
+    <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td><code>$userId</code></td><td>int</td><td>yes</td><td>—</td><td>Member id</td></tr>
+        <tr><td><code>$targetId</code></td><td>int</td><td>yes</td><td>—</td><td>Bookmarked item id</td></tr>
+        <tr><td><code>$type</code></td><td>string</td><td>no</td><td><code>torrent</code></td><td>Bookmark category</td></tr>
+    </tbody>
+</table>
+<p><strong>Returns:</strong> <code>bool</code> — true when a matching row exists.</p>
+<p><strong>Edge cases:</strong> returns <code>false</code> if <code>$userId &lt; 1</code>, <code>$targetId &lt; 1</code>, or <code>$type</code> is empty.</p>
+
+<h3>toggleLink</h3>
+<pre><code>public static function toggleLink(
+    int $targetId,
+    string $type = 'torrent'
+): string</code></pre>
+
+<table>
+    <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td><code>$targetId</code></td><td>int</td><td>yes</td><td>—</td><td>Item to bookmark</td></tr>
+        <tr><td><code>$type</code></td><td>string</td><td>no</td><td><code>torrent</code></td><td>Bookmark category</td></tr>
+    </tbody>
+</table>
+<p><strong>Returns:</strong> HTML anchor string, or empty string for guests / invalid targets.</p>
+<p>
+    Route built: <code>bookmark/action/{id}</code> or
+    <code>bookmark/action/{id}/{type}</code> when type is not
+    <code>torrent</code>. Label and icon depend on current bookmark state.
+</p>
+
+<h2>Examples of use</h2>
+<pre><code>use Backend\Libs\Helpers\BookmarksHelper;
+
+// Check state
+if (BookmarksHelper::isBookmarked($uid, $torrentId, 'torrent')) {
+    // already bookmarked
+}
+
+// Render control on a torrent page
 echo BookmarksHelper::toggleLink($torrentId);
 
-// Bookmark another content type.
-echo BookmarksHelper::toggleLink($topicId, 'topic');</code></pre>
-        <p>The generated URL and translated label are escaped before being inserted into the HTML.</p>
-    </section>
+// Non-torrent type
+echo BookmarksHelper::toggleLink($requestId, 'request');</code></pre>
 
-    <section id="notes">
-        <h2>Implementation notes</h2>
-        <ul>
-            <li>This helper displays the link; it does not process the bookmark action itself.</li>
-            <li>The route <code>bookmark/action/{id}[/type]</code> is responsible for adding or removing the database record.</li>
-            <li>The route must independently check authentication, permissions and request validity.</li>
-            <li>The default type is <code>torrent</code>.</li>
-            <li>All database access uses parameterised queries through <code>DB::run()</code>.</li>
-        </ul>
-    </section>
-</article>
+<h2>Errors and edge cases</h2>
+<ul>
+    <li>Guests always get an empty string from <code>toggleLink()</code>.</li>
+    <li>Invalid ids never throw; they return false / empty string.</li>
+    <li>This helper does not enforce permissions on the write path — the action page must do that.</li>
+</ul>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>Backend/Libs/Auth.php</code></li>
+    <li><code>Backend/Libs/DB.php</code></li>
+    <li>Page route handling <code>bookmark/action/…</code></li>
+    <li>Database table <code>bookmarks</code></li>
+</ul>

@@ -1,0 +1,27 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Passkey and Download Flow</h1>
+<p class="lead">How members authenticate to the tracker and obtain .torrent files.</p>
+
+<h2>Passkey</h2>
+<ul>
+  <li>32-hex string on <code>users.passkey</code>.</li>
+  <li>Created on login if missing (<code>Auth::loginUser</code>).</li>
+  <li>Announce URL template: <code>PASSKEYURL</code> = <code>URLROOT/announce.php?passkey=%s</code>.</li>
+  <li>Remember-me cookie HMAC includes passkey + <code>SITE_SECRET</code> — rotating either breaks cookies.</li>
+</ul>
+
+<h2>Announce</h2>
+<ul>
+  <li>Members-only: passkey required.</li>
+  <li>Open mode: guest announce allowed with uid 0 when policy allows.</li>
+</ul>
+
+<h2>Download</h2>
+<ul>
+  <li>Authorised download path serves file from <code>TORRENT_PATH</code> (not a public static URL).</li>
+  <li>Torrent announce list is rewritten for the member (TorrentFile / site download logic).</li>
+  <li>Permission: <code>can_download</code>, not download-banned, site rules (thanks/force, wait, etc.).</li>
+</ul>
+
+<h2>Related</h2>
+<ul><li>Announce · Auth · TorrentFile · Installation (<code>URLROOT</code>)</li></ul>

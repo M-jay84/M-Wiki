@@ -9,9 +9,15 @@
     APCu, Redis or Memcached.
 </p>
 
-<h2>File Location</h2>
-
+<h2>Location</h2>
 <pre><code>M-BiTsy/Backend/Libs/Cache.php</code></pre>
+
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Cache.php">
+        Backend/Libs/Cache.php
+    </a>
+</p>
 
 <h2>Namespace</h2>
 
@@ -409,3 +415,12 @@ echo 'Removed cache files: ' . $removed;</code></pre>
     <li><code>Backend/Libs/DB.php</code></li>
     <li><code>storage/cache/</code></li>
 </ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>CACHE_PATH</code>, <code>CONFIG['CACHE_TYPE']</code>, Redis/Memcached host/port, <code>SITENAME</code> prefix</li>
+    <li>Optional PHP extensions: APCu, Redis, Memcached</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p>None. Application code decides what queries to cache.</p>

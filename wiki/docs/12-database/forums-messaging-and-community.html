@@ -1,9 +1,60 @@
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>Forums, Messaging and Community Tables</h1>
-        <p class="lead">Database reference for forum categories, forums, topics, posts, private messages, friendships, bookmarks, reactions and shoutbox messages.</p>
-    </header>
+<div class="eyebrow">DATABASE</div>
+
+<h1>Forums, Messaging and Community Tables</h1>
+
+<p class="lead">
+    Forum hierarchy, read state, private messages, friends, bookmarks,
+    reactions and shoutbox storage.
+</p>
+
+<h2>Purpose</h2>
+<p>Discussion and social features. Relationships are enforced in application code, not FKs.</p>
+
+<h2>Location</h2>
+<pre><code>wiki/docs/12-database/forums-messaging-and-community.html
+Runtime tables: forumcats, forum_forums, forum_topics, forum_posts,
+forum_readposts, messages, friends, bookmarks, likes, shoutbox, …</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/ForumsHelper.php">ForumsHelper.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/MessagesHelper.php">MessagesHelper.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/BookmarksHelper.php">BookmarksHelper.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LikesHelper.php">LikesHelper.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<pre><code>forumcats
+  └── forum_forums  (minclassread/write, guest_read, category, sort)
+        └── forum_topics  (locked, sticky, lastpost, views)
+              ├── forum_posts  (body, edited*, attachments count)
+              └── forum_readposts  UNIQUE (userid, topicid)</code></pre>
+
+<table>
+    <thead><tr><th>Table</th><th>Role</th><th>Notable keys</th></tr></thead>
+    <tbody>
+        <tr><td><code>messages</code></td><td>PM body + mailbox</td><td><code>location</code>: in/out/both/draft/template</td></tr>
+        <tr><td><code>friends</code></td><td>Directional contacts</td><td>UNIQUE (userid, friendid)</td></tr>
+        <tr><td><code>bookmarks</code></td><td>Saved targets</td><td>UNIQUE (userid, targetid, type)</td></tr>
+        <tr><td><code>likes</code></td><td>Reactions</td><td>UNIQUE (user, liked, type, reaction)</td></tr>
+        <tr><td><code>shoutbox</code></td><td>Public chat lines</td><td>userid + message + time</td></tr>
+    </tbody>
+</table>
+
+<p>Forum post <code>body</code> may have a full-text index for search. Attachment <em>files</em> live under <code>ATTACHMENT_PATH</code>; counts on posts are denormalised.</p>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>users</code>, group class levels for minclass*</li>
+    <li><code>CONFIG['FORUMS']</code>, guest-read settings</li>
+</ul>
+
+<h2>Related files</h2>
+<ul>
+    <li>Wiki: Forums / Messages / Bookmarks / Likes helpers; Attachments storage</li>
+</ul>
 
     <section id="overview">
         <h2>Overview</h2>

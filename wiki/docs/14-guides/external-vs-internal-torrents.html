@@ -1,0 +1,19 @@
+<div class="eyebrow">GUIDES</div>
+<h1>External vs Internal Torrents</h1>
+<p class="lead">Local swarm tracking versus external tracker sources.</p>
+
+<h2>Internal (<code>external = 'no'</code>)</h2>
+<ul>
+  <li>Peers live in <code>peers</code>; announce updates stats.</li>
+  <li>Cleanup refreshes seeder/leecher counts and can hide dead torrents.</li>
+</ul>
+
+<h2>External</h2>
+<ul>
+  <li>Allowed when <code>ALLOWEXTERNAL</code> is on.</li>
+  <li>Stats often come from scraping other trackers (<code>Scraper</code> library), not local peer rows.</li>
+  <li>Cleanup leaves external swarm counts alone.</li>
+</ul>
+
+<h2>Related</h2>
+<ul><li>Announce · Scraper · Cleanup · Settings (<code>ALLOWEXTERNAL</code>)</li></ul>

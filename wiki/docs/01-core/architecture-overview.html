@@ -1,0 +1,44 @@
+<div class="eyebrow">CORE APPLICATION</div>
+<h1>Architecture Overview</h1>
+<p class="lead">Two entry paths: website and tracker.</p>
+
+<pre><code>                    ┌─────────────┐
+                    │   Browser   │
+                    └──────┬──────┘
+                           │ .htaccess rewrite
+                           v
+                    ┌─────────────┐
+                    │  index.php  │  BASEROOT
+                    └──────┬──────┘
+                           │
+                    ┌──────▼──────┐
+                    │ Backend/    │  paths → errors → autoload →
+                    │ init.php    │  config → session → lang →
+                    │             │  helpers → router → Auth::user(true)
+                    └──────┬──────┘
+                           │ router_dispatch()
+                           v
+                    ┌─────────────┐
+                    │  page/*.php │  theme header/footer, helpers, DB
+                    └─────────────┘
+
+┌──────────────┐         ┌──────────────┐
+│ BT client    │         │ BT client    │
+└──────┬───────┘         └──────┬───────┘
+       │                        │
+       v                        v
+┌──────────────┐         ┌──────────────┐
+│ announce.php │         │ scrape.php   │
+│ light config │         │ light config │
+│ own PDO      │         │ own PDO      │
+│ peers/snatch │         │ read torrents│
+└──────────────┘         └──────────────┘</code></pre>
+
+<ul>
+  <li>Website: full session, theme, Auth, optional cleanup tick.</li>
+  <li>Tracker: no session; binary-safe query parsing; compact responses.</li>
+  <li>Shared: DB schema, <code>CONFIG</code> cache file, storage paths concepts.</li>
+</ul>
+
+<h2>Related</h2>
+<ul><li>Request lifecycle · Front controller · Announce · Scrape · Bootstrap</li></ul>

@@ -1,0 +1,18 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Local Development</h1>
+<p class="lead">Running M-BiTsy on a laptop or XAMPP-style stack.</p>
+
+<h2>Tips</h2>
+<ul>
+  <li>Document root = folder that contains <code>index.php</code>.</li>
+  <li>Subdirectory install: set <code>URLROOT</code> to include that path.</li>
+  <li>Import <code>Full Database.sql</code> from repo root.</li>
+  <li>Edit <code>Backend/config/config.php</code> (not <code>database.php</code>).</li>
+  <li>Temporarily set <code>APP_TESTING true</code> to see errors; turn off before sharing the host.</li>
+  <li>Announce <code>DEBUG</code> only while diagnosing clients.</li>
+  <li>Ensure rewrite works; otherwise only <code>index.php?url=…</code> style URLs work.</li>
+  <li>Writable <code>storage/*</code> and config cache directory.</li>
+</ul>
+
+<h2>Related</h2>
+<ul><li>Installation · Troubleshooting · Security checklist</li></ul>

@@ -1,197 +1,183 @@
-
 <div class="eyebrow">GETTING STARTED</div>
 
 <h1>Installation and Requirements</h1>
 
 <p class="lead">
-    This article explains the application files, database import
-    and configuration points required to prepare an M-BiTsy
-    installation.
+    How to place M-BiTsy on a web server, import the database, set
+    connection and URL constants, and verify the tracker endpoints.
 </p>
+
+<h2>Purpose</h2>
+<p>
+    This is a manual install guide aligned with the current source.
+    There is no Composer step and no automated installer.
+</p>
+
+<h2>Location</h2>
+<pre><code>Repository layout (GitHub):
+  Full Database.sql          ← SQL at repo root
+  README.md
+  M-BiTsy/                   ← application to deploy
+    index.php
+    announce.php
+    scrape.php
+    .htaccess
+    Backend/
+    page/
+    storage/</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy">M-BiTsy repository</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/Full%20Database.sql">Full Database.sql</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php">Backend/config/config.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess">.htaccess</a></li>
+</ul>
 
 <h2>Requirements</h2>
-
-<p>
-    M-BiTsy is a PHP application using PDO to communicate with
-    a MySQL-compatible database.
-</p>
-
-<p>
-    The supplied source uses PHP 8.1 language features, including
-    the <code>never</code> return type. PHP 8.1 or newer is therefore
-    required by the code shown in this source snapshot.
-</p>
-
 <ul>
-    <li>PHP 8.1 or newer.</li>
-    <li>PHP PDO extension.</li>
-    <li>PDO MySQL driver.</li>
-    <li>MySQL-compatible database.</li>
-    <li>Web server configured to execute PHP.</li>
-    <li>Apache mod_rewrite when using the supplied rewrite rules.</li>
-    <li>Writable storage directories for the application data that
-        needs to be created or updated.</li>
+    <li><strong>PHP 8.2 or newer</strong> (project target is PHP 8.6; code uses modern 8.x features)</li>
+    <li>PHP extensions: <code>pdo</code>, <code>pdo_mysql</code> (and typical defaults: <code>json</code>, <code>mbstring</code>, session support)</li>
+    <li><strong>MySQL 8</strong> or <strong>MariaDB 10+</strong></li>
+    <li>Web server that can run PHP</li>
+    <li><strong>URL rewriting:</strong> Apache <code>mod_rewrite</code> + <code>AllowOverride</code> for the supplied <code>.htaccess</code>, or equivalent rules on nginx/Caddy</li>
+    <li>Write access under <code>storage/</code> (and <code>Backend/config/</code> for the settings cache file)</li>
 </ul>
+<p>No framework and no Composer install are required. Bundled libraries (e.g. PHPMailer) ship in the tree.</p>
 
-<h2>Database Structure</h2>
+<h2>How it works — install steps</h2>
 
+<h3>1. Deploy the application</h3>
 <p>
-    The source archive includes a database SQL file:
-    <code>Full Database.sql</code>.
+    Upload or copy the <strong>contents</strong> of the <code>M-BiTsy/</code>
+    directory into the site document root (often <code>public_html</code>,
+    <code>www</code>, or <code>public</code>).
+</p>
+<pre><code>document-root/
+├── index.php
+├── announce.php
+├── scrape.php
+├── .htaccess
+├── Backend/
+├── page/
+└── storage/</code></pre>
+<p>
+    Prefer document root = application root. If you install in a subdirectory,
+    <code>URLROOT</code> must include that path (see step 3).
 </p>
 
-<p>
-    This file contains the database table definitions and
-    initial data supplied with the project.
-</p>
-
-<p>
-    Import the SQL file into the database that will be used
-    by the installation.
-</p>
-
+<h3>2. Create and import the database</h3>
+<ol>
+    <li>Create an empty MySQL/MariaDB database and a user with rights on it.</li>
+    <li>Import <code>Full Database.sql</code> from the <strong>repository root</strong>
+        (next to <code>README.md</code>), not from inside <code>M-BiTsy/</code>.</li>
+</ol>
 <div class="callout">
-    <strong>Database warning:</strong>
-    Review the SQL file and your existing database before importing.
-    The supplied SQL contains table creation statements and initial
-    records. Do not assume importing it into an existing installation
-    is a harmless upgrade procedure.
+    <strong>Warning:</strong> The SQL creates tables and seed data.
+    Do not treat a re-import as a safe upgrade of a live database.
 </div>
 
-<h2>Database Connection Configuration</h2>
+<h3>3. Configure environment constants</h3>
+<p>Edit:</p>
+<pre><code>Backend/config/config.php</code></pre>
+<p><strong>Not</strong> <code>database.php</code> — that path does not exist in the current tree.</p>
+<pre><code>define('DB_HOST', 'localhost');
+define('DB_USER', 'your_database_user');
+define('DB_PASS', 'your_database_password');
+define('DB_NAME', 'your_database_name');
+define('DB_CHAR', 'utf8mb4');
 
+// Public URL only — never a filesystem path
+define('URLROOT', 'https://www.example.com');
+// Subdirectory example: 'https://www.example.com/mbitsy'
+// Local example:        'http://localhost/M-BiTsy'
+
+define('ANNOUNCELIST', URLROOT . '/announce.php');
+define('PASSKEYURL',   URLROOT . '/announce.php?passkey=%s');</code></pre>
 <p>
-    The database connection details are defined in:
+    <code>ANNOUNCELIST</code> and <code>PASSKEYURL</code> are derived from
+    <code>URLROOT</code> in the shipped file; keep them as absolute HTTP(S) URLs.
 </p>
 
-<pre><code>M-BiTsy/Backend/config/config.php</code></pre>
-
-<p>
-    The supplied file defines the following constants:
-</p>
-
-<table>
-    <thead>
-        <tr>
-            <th>Constant</th>
-            <th>Purpose</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td><code>DB_HOST</code></td>
-            <td>Database server hostname.</td>
-        </tr>
-        <tr>
-            <td><code>DB_USER</code></td>
-            <td>Database username.</td>
-        </tr>
-        <tr>
-            <td><code>DB_PASS</code></td>
-            <td>Database password.</td>
-        </tr>
-        <tr>
-            <td><code>DB_NAME</code></td>
-            <td>Database name.</td>
-        </tr>
-        <tr>
-            <td><code>DB_CHAR</code></td>
-            <td>Database connection character set.</td>
-        </tr>
-    </tbody>
-</table>
-
-<p>
-    Replace the example connection values with the details
-    for your own database.
-</p>
-
-<h2>Public Website URL</h2>
-
-<p>
-    The same configuration file defines <code>URLROOT</code>.
-    This is the public base URL of the installation.
-</p>
-
-<p>
-    It is also used to build the tracker announce URLs:
-</p>
-
+<h3>4. Site settings and secrets</h3>
 <ul>
-    <li><code>ANNOUNCELIST</code></li>
-    <li><code>PASSKEYURL</code></li>
+    <li>Canonical defaults: <code>Backend/config/defaults.php</code></li>
+    <li>Runtime settings: database <code>settings</code> table → PHP cache
+        <code>Backend/config/cache.php</code> via <code>DB::loadSettings()</code></li>
+    <li>Change <code>SITE_SECRET</code> (and related secrets) before production;
+        changing it later invalidates remember-me tokens</li>
 </ul>
 
+<h3>5. Storage permissions</h3>
 <p>
-    These are URL values, not filesystem paths.
+    Paths are defined in <code>Backend/paths.php</code>. The PHP user must be
+    able to write at least:
 </p>
-
-<h2>Site Settings</h2>
-
-<p>
-    Most site behaviour settings are stored separately from the
-    database connection constants.
-</p>
-
-<p>
-    The canonical defaults are held in:
-</p>
-
-<pre><code>M-BiTsy/Backend/config/defaults.php</code></pre>
-
-<p>
-    The application loads settings through
-    <code>Backend\Libs\DB::loadSettings()</code> and defines
-    the resulting array as <code>CONFIG</code>.
-</p>
-
-<p>
-    The settings cache is located at:
-</p>
-
-<pre><code>M-BiTsy/Backend/config/cache.php</code></pre>
-
-<h2>Storage Directories</h2>
-
-<p>
-    The application uses directories beneath
-    <code>M-BiTsy/storage/</code> for its data and resources.
-    The main paths are defined in <code>Backend/paths.php</code>.
-</p>
-
-<p>
-    Ensure the web server has the necessary permissions to
-    write to the storage locations used by the application.
-</p>
-
-<h2>Web Server Configuration</h2>
-
-<p>
-    The supplied <code>.htaccess</code> file uses Apache rewrite
-    rules to route website requests through <code>index.php</code>.
-</p>
-
-<p>
-    Apache must allow the relevant rewrite configuration to run.
-    If the server does not support <code>.htaccess</code>, equivalent
-    rewrite rules must be configured in the web server itself.
-</p>
-
-<h2>Security Before Going Live</h2>
-
 <ul>
-    <li>Use real database credentials and keep them private.</li>
-    <li>Change the supplied default <code>SITE_SECRET</code>.</li>
-    <li>Use HTTPS for the public website.</li>
-    <li>Review file and directory permissions.</li>
-    <li>Keep private backend and storage files inaccessible
-        through direct web requests.</li>
-    <li>Set production error display and logging appropriately.</li>
+    <li><code>storage/logs</code>, <code>storage/cache</code></li>
+    <li><code>storage/torrents</code>, <code>storage/attachments</code>, <code>storage/avatars</code>, <code>storage/images</code>, <code>storage/nfos</code>, <code>storage/tmdb</code></li>
+    <li><code>Backend/config/</code> so settings cache can be rewritten after admin saves</li>
+</ul>
+<p>
+    Most of those storage dirs are blocked from direct HTTP by
+    <code>.htaccess</code>; <code>storage/theme/</code> stays reachable for CSS/JS/images.
+</p>
+
+<h3>6. Web server / rewrite</h3>
+<p>Supplied root <code>.htaccess</code>:</p>
+<ul>
+    <li>Forbids direct access to <code>Backend/</code>, <code>page/</code>, and private <code>storage/*</code> dirs</li>
+    <li>Rewrites non-file requests to <code>index.php?url=…</code></li>
+</ul>
+<p>
+    Apache needs <code>mod_rewrite</code> and override permission.
+    On nginx, mirror deny rules and a front-controller rewrite yourself.
+</p>
+
+<h3>7. First login and checks</h3>
+<ol>
+    <li>Open <code>URLROOT</code> in a browser.</li>
+    <li>Sign in with the staff account from the imported SQL (change that password immediately).</li>
+    <li>Staff panel: confirm site name, online flag, members-only, mail, announce interval.</li>
+    <li>Confirm <code>announce.php</code> and <code>scrape.php</code> are reachable under the same public host as <code>URLROOT</code>.</li>
+    <li>If you use email, set <code>mail_type</code> / SMTP settings and test.</li>
+</ol>
+
+<h2>Dependencies</h2>
+<ul>
+    <li>Working PDO connection before any page or announce can run</li>
+    <li>Imported schema so groups, permissions, and settings exist</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p>
+    Install-time: full import of <code>Full Database.sql</code>.
+    Runtime: app uses <code>Backend\Libs\DB</code>; announce/scrape open their own PDO.
+</p>
+
+<h2>Examples of use</h2>
+<pre><code># Local XAMPP-style document root
+# Copy M-BiTsy/* → htdocs/ (or htdocs/M-BiTsy/ and set URLROOT accordingly)
+# Create DB, import Full Database.sql
+# Edit Backend/config/config.php
+# Browse http://localhost/…</code></pre>
+
+<h2>Errors and edge cases</h2>
+<ul>
+    <li>Blank pages / DB errors → credentials, empty DB, or SQL not imported</li>
+    <li>404 on clean URLs → rewrite not active or wrong document root</li>
+    <li>Clients cannot announce → wrong <code>URLROOT</code> / announce URL, or blocked <code>announce.php</code></li>
+    <li>Settings not sticking → <code>Backend/config/cache.php</code> not writable</li>
+    <li>Do not commit real passwords or production <code>SITE_SECRET</code></li>
+</ul>
+
+<h2>Related files</h2>
+<ul>
+    <li>Wiki: Project Structure, Front Controller and Routing, Application Bootstrap, Site Settings, Storage, Announce / Scrape</li>
+    <li>Support: <a href="https://torrenttrader.uk">torrenttrader.uk</a></li>
 </ul>
 
 <div class="callout">
-    <strong>Installation scope:</strong>
-    This article documents the configuration and setup points
-    visible in the supplied source archive. It is not a complete
-    automated installer or an upgrade guide.
+    <strong>Scope:</strong> setup points from the current source archive —
+    not an automated installer or version-to-version upgrade guide.
 </div>

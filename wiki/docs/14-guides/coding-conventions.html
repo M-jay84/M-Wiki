@@ -1,0 +1,12 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Coding Conventions</h1>
+<ul>
+  <li><code>declare(strict_types=1);</code> on PHP files.</li>
+  <li>Backend files: <code>defined('RUNAPP') or exit('No direct access');</code></li>
+  <li>Namespace classes under <code>Backend\</code>; autoload path mirrors namespace.</li>
+  <li>Escape output: <code>e()</code>; translate: <code>__()</code>.</li>
+  <li>Prefer helpers/libs over copying SQL into many pages.</li>
+  <li>CSRF on state-changing POST when helpers require it.</li>
+  <li>Validate <code>router_param()</code> and uploads; use <code>basename()</code> for storage names.</li>
+  <li>Don’t commit production secrets.</li>
+</ul>

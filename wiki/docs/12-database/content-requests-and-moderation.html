@@ -1,10 +1,54 @@
+<div class="eyebrow">DATABASE</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>Site Content, Requests and Moderation Tables</h1>
-        <p class="lead">Database reference for news, rules, FAQs, staff messages, requests, request fills, reports and moderation records.</p>
-    </header>
+<h1>Site Content, Requests and Moderation Tables</h1>
 
+<p class="lead">
+    News, rules, FAQ, staff inbox, requests, reports and IP bans.
+</p>
+
+<h2>Purpose</h2>
+<p>Editorial content plus moderation workflow tables.</p>
+
+<h2>Location</h2>
+<pre><code>docs/12-database/content-requests-and-moderation.html</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li>Helpers / admin pages that write these tables (Reports, Bans, Requests, News, Rules, FAQ)</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php">Auth.php</a> (ban / closed checks)</li>
+</ul>
+
+<h2>How it works</h2>
+
+<table>
+    <thead><tr><th>Table</th><th>Purpose</th></tr></thead>
+    <tbody>
+        <tr><td><code>news</code></td><td>Homepage announcements (userid, title, body, added)</td></tr>
+        <tr><td><code>rules</code></td><td>Rules text; public flag + class visibility</td></tr>
+        <tr><td><code>faq</code></td><td>type = categ|item; categ + order</td></tr>
+        <tr><td><code>staffmessages</code></td><td>Contact staff: msg + answer fields</td></tr>
+        <tr><td><code>requests</code></td><td>Content requests; filledby / done</td></tr>
+        <tr><td><code>addedrequests</code></td><td>Extra members linked to a request</td></tr>
+        <tr><td><code>reports</code></td><td>type: torrent|user|forum|comment|news|other|req — interpret votedfor* by type</td></tr>
+        <tr><td><code>bans</code></td><td>IP / range: type, first, last, comment</td></tr>
+    </tbody>
+</table>
+
+<pre><code>users ──► news, staffmessages, requests, reports, bans.addedby
+requests ──► addedrequests.requestid
+reports.votedfor  meaning depends on reports.type</code></pre>
+
+<h2>Examples of use</h2>
+<ul>
+    <li>Never treat <code>reports.votedfor</code> as a torrent id without checking <code>type</code></li>
+    <li>Deleting a request should clear <code>addedrequests</code> rows</li>
+    <li>Normalise IPs before ban insert/check</li>
+</ul>
+
+<h2>Related files</h2>
+<ul>
+    <li>Wiki: Auth, IP library, Logs helper</li>
+</ul>
     <section id="news">
         <h2>news</h2>
         <p><strong>Purpose:</strong> stores news announcements displayed on the site.</p>

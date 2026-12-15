@@ -1,105 +1,140 @@
+<div class="eyebrow">HELPER CLASSES</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>SnatchedHelper</h1>
-        <p class="lead">Retrieves paginated snatch records for torrent history, member activity, completed downloads and Hit and Run management.</p>
-    </header>
+<h1>Snatched Helper</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p><code>Backend\Libs\Helpers\SnatchedHelper</code> queries the <code>snatched</code> table and joins the related member and torrent records.</p>
-        <p>It supports individual user and torrent history, Hit and Run lists, seeded and uploaded records, and global staff overview modes.</p>
-    </section>
+<p class="lead">
+    Builds paginated snatch lists for user history, torrent
+    downloaders, Hit &amp; Run management and related filters.
+</p>
 
-    <section id="seed-limit">
-        <h2>Get the required seed time</h2>
-        <h3><code>seedLimit(): int</code></h3>
-        <p>Returns the configured minimum seed time in seconds from <code>CONFIG['HNR_SEEDTIME']</code>.</p>
-        <p>If the setting is unavailable, the default is <code>172800</code> seconds (48 hours).</p>
-        <pre><code>$requiredSeedTime = SnatchedHelper::seedLimit();</code></pre>
-        <p>This value should remain consistent with the seed-time rules used by the announce and cleanup processes.</p>
-    </section>
+<h2>Purpose</h2>
+<p>
+    <code>SnatchedHelper</code> reads the <code>snatched</code> table
+    with a fixed mode whitelist. It never interpolates client SQL.
+    It also exposes seed-time and HnR bonus-cost helpers used by
+    display and clear flows.
+</p>
+<p>
+    It does not mark HnR, clear HnR, or update seed time. Those
+    writes live in announce and cleanup paths.
+</p>
 
-    <section id="bonus-cost">
-        <h2>Calculate the Hit and Run bonus cost</h2>
-        <h3><code>hnrBonusCost(int $sizeBytes): int</code></h3>
-        <p>Calculates the bonus points required to clear one Hit and Run record based on torrent size.</p>
-        <ul>
-            <li>Each 500 MiB (512,000,000 bytes) costs 10 points.</li>
-            <li>Partial 500 MiB blocks are rounded up.</li>
-            <li>The minimum cost is 10 points.</li>
-            <li>A zero or negative size also returns 10.</li>
-        </ul>
-        <pre><code>// Example: calculate the cost for a 1 GiB torrent.
-$cost = SnatchedHelper::hnrBonusCost(1024 * 1024 * 1024);
-// Result: 30 points</code></pre>
-        <p>This method only calculates the cost. It does not deduct points or clear a Hit and Run record.</p>
-    </section>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/SnatchedHelper.php</code></pre>
 
-    <section id="join">
-        <h2>Retrieve a snatch list</h2>
-        <h3><code>join(string $mode, int|string $value = 0): array</code></h3>
-        <p>Builds and executes a paginated snatch query using a predefined mode.</p>
-        <p>The <code>$mode</code> parameter is a whitelist key. It is not an SQL expression and must never be used to pass arbitrary SQL from a request.</p>
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/SnatchedHelper.php">
+        Backend/Libs/Helpers/SnatchedHelper.php
+    </a>
+</p>
 
-        <h3>Supported modes</h3>
-        <table>
-            <thead><tr><th>Mode</th><th>Purpose</th><th><code>$value</code></th></tr></thead>
-            <tbody>
-                <tr><td><code>user</code></td><td>All snatches belonging to one member.</td><td>User ID.</td></tr>
-                <tr><td><code>torrent</code></td><td>All snatches for one torrent.</td><td>Torrent ID.</td></tr>
-                <tr><td><code>complete</code></td><td>Completed snatches for one torrent.</td><td>Torrent ID.</td></tr>
-                <tr><td><code>incomplete</code></td><td>Incomplete snatches for one torrent.</td><td>Torrent ID.</td></tr>
-                <tr><td><code>hnr</code></td><td>Global active HnR records where <code>done = no</code>.</td><td>Unused.</td></tr>
-                <tr><td><code>pending</code></td><td>Global HnR records with <code>hitrunwarn = pending</code>.</td><td>Unused.</td></tr>
-                <tr><td><code>seeded</code></td><td>A member's records whose last time meets the configured seed limit.</td><td>User ID.</td></tr>
-                <tr><td><code>uploaded</code></td><td>A member's records with an upload total greater than zero.</td><td>User ID.</td></tr>
-                <tr><td><code>allcomplete</code></td><td>All completed snatches across the site.</td><td>Unused.</td></tr>
-                <tr><td><code>allseeded</code></td><td>All completed snatches whose last time meets the seed limit.</td><td>Unused.</td></tr>
-                <tr><td><code>myhnr</code></td><td>One member's active HnR records.</td><td>User ID.</td></tr>
-                <tr><td><code>mycomplete</code></td><td>One member's completed snatches.</td><td>User ID.</td></tr>
-                <tr><td><code>myseeded</code></td><td>One member's completed records meeting the seed limit.</td><td>User ID.</td></tr>
-            </tbody>
-        </table>
+<h2>How it works</h2>
+<p>
+    <code>join()</code> maps <code>$mode</code> to a SQL fragment and
+    bound parameters. Unknown modes redirect home. It counts rows,
+    builds a pager (25 per page), then selects joined user/torrent
+    data ordered by <code>s.start_time DESC</code>.
+</p>
+<p>
+    Result query also requires
+    <code>users.status = 'confirmed'</code> and
+    <code>torrents.banned = 'no'</code>, so the page row count can be
+    lower than the count query when excluded rows exist.
+</p>
 
-        <h3>Parameters</h3>
-        <ul>
-            <li><code>$mode</code> — one of the supported mode strings above.</li>
-            <li><code>$value</code> — user ID or torrent ID, depending on the mode. Defaults to <code>0</code>.</li>
-        </ul>
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Backend\Libs\DB</code></li>
+    <li><code>CONFIG['HNR_SEEDTIME']</code></li>
+    <li><code>pagination()</code>, <code>url()</code>, <code>redirect()</code>, <code>__()</code></li>
+</ul>
 
-        <h3>Return value</h3>
-        <p>Returns an associative array:</p>
-        <table>
-            <thead><tr><th>Key</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>stmt</code></td><td>List of matching snatch rows for the current page.</td></tr>
-                <tr><td><code>pager</code></td><td>Pagination HTML.</td></tr>
-                <tr><td><code>count</code></td><td>Total count returned by the count query before pagination.</td></tr>
-            </tbody>
-        </table>
+<h2>Database interaction</h2>
+<table>
+    <thead><tr><th>Table</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>snatched</code></td><td>Primary history / HnR rows</td></tr>
+        <tr><td><code>users</code></td><td>Username, class, confirmed filter</td></tr>
+        <tr><td><code>torrents</code></td><td>Name, banned filter</td></tr>
+        <tr><td><code>peers</code></td><td>Subquery: current seeding flag</td></tr>
+    </tbody>
+</table>
 
-        <h3>Pagination and ordering</h3>
-        <p>Each page contains up to 25 records. Results are ordered by <code>s.start_time DESC</code>.</p>
-        <p>Global modes <code>hnr</code>, <code>pending</code>, <code>allcomplete</code> and <code>allseeded</code> use the <code>snatch/admin/{mode}</code> pagination path. Other modes use <code>snatch/view/{value}/{mode}</code>.</p>
+<h2>Public API</h2>
 
-        <h3>Returned row information</h3>
-        <p>The query includes member ID, username and class; snatch IDs and torrent IDs; upload and download totals; start, upload and last activity times; completion and HnR flags; torrent name; and a calculated <code>seeding</code> value from the matching peer record.</p>
-        <pre><code>// Retrieve a member's snatch history.
+<h3>seedLimit</h3>
+<pre><code>public static function seedLimit(): int</code></pre>
+<p>
+    Returns required seed time in seconds from
+    <code>CONFIG['HNR_SEEDTIME']</code>, default <code>172800</code>
+    (48 hours). Must stay aligned with announce and cleanup.
+</p>
+
+<h3>hnrBonusCost</h3>
+<pre><code>public static function hnrBonusCost(int $sizeBytes): int</code></pre>
+<ul>
+    <li>10 points per 500 MiB, rounded up</li>
+    <li>Minimum cost 10</li>
+    <li>Zero or negative size → 10</li>
+</ul>
+<p>Calculates cost only; does not deduct points or clear HnR.</p>
+<pre><code>$cost = SnatchedHelper::hnrBonusCost(1024 * 1024 * 1024);
+// 1 GiB → 30 points</code></pre>
+
+<h3>join</h3>
+<pre><code>public static function join(string $mode, int|string $value = 0): array</code></pre>
+
+<table>
+    <thead><tr><th>Mode</th><th>Purpose</th><th><code>$value</code></th></tr></thead>
+    <tbody>
+        <tr><td><code>user</code></td><td>All snatches for a member</td><td>User ID</td></tr>
+        <tr><td><code>torrent</code></td><td>All snatches for a torrent</td><td>Torrent ID</td></tr>
+        <tr><td><code>complete</code></td><td>Completed for one torrent</td><td>Torrent ID</td></tr>
+        <tr><td><code>incomplete</code></td><td>Incomplete for one torrent</td><td>Torrent ID</td></tr>
+        <tr><td><code>hnr</code></td><td>Global active HnR (<code>done = no</code>)</td><td>Unused</td></tr>
+        <tr><td><code>pending</code></td><td>Global <code>hitrunwarn = pending</code></td><td>Unused</td></tr>
+        <tr><td><code>seeded</code></td><td>Member records meeting seed limit</td><td>User ID</td></tr>
+        <tr><td><code>uploaded</code></td><td>Member records with upload &gt; 0</td><td>User ID</td></tr>
+        <tr><td><code>allcomplete</code></td><td>All completed (staff)</td><td>Unused</td></tr>
+        <tr><td><code>allseeded</code></td><td>All completed + seed limit (staff)</td><td>Unused</td></tr>
+        <tr><td><code>myhnr</code></td><td>One member’s active HnR</td><td>User ID</td></tr>
+        <tr><td><code>mycomplete</code></td><td>One member’s completed</td><td>User ID</td></tr>
+        <tr><td><code>myseeded</code></td><td>One member’s completed + seed limit</td><td>User ID</td></tr>
+    </tbody>
+</table>
+
+<p><strong>Returns:</strong> <code>stmt</code>, <code>pager</code>, <code>count</code>.</p>
+
+<p>
+    Pagination paths:
+    global modes <code>hnr</code>, <code>pending</code>,
+    <code>allcomplete</code>, <code>allseeded</code> use
+    <code>snatch/admin/{mode}?</code>; others use
+    <code>snatch/view/{value}/{mode}?</code>.
+</p>
+
+<h2>Examples of use</h2>
+<pre><code>use Backend\Libs\Helpers\SnatchedHelper;
+
 $data = SnatchedHelper::join('user', $userId);
-
 $snatches = $data['stmt'];
 $pager    = $data['pager'];
-$total    = $data['count'];
 
-// Retrieve active HnR records.
-$hnr = SnatchedHelper::join('hnr');</code></pre>
-    </section>
+$hnr = SnatchedHelper::join('hnr');
+$limit = SnatchedHelper::seedLimit();</code></pre>
 
-    <section id="security">
-        <h2>Access control and security</h2>
-        <p>The helper validates the mode against its internal whitelist and uses bound parameters for values. An unsupported mode redirects to the home page.</p>
-        <p><strong>Important:</strong> the helper does not check whether the current viewer is staff or whether a member is viewing their own records. The calling route/controller must enforce permissions before invoking global or user-specific modes.</p>
-        <p>The count query is performed against the snatched table. The result query additionally excludes unconfirmed users and banned torrents, so the returned row count can be lower than the pagination count when excluded records exist.</p>
-    </section>
-</article>
+<h2>Errors and edge cases</h2>
+<ul>
+    <li>Unknown mode → <code>redirect('home', …)</code>.</li>
+    <li>No permission checks inside the helper — routes must gate staff/global and private user modes.</li>
+    <li>Count query is broader than the result query (confirmed users / non-banned torrents only in the SELECT).</li>
+</ul>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>announce.php</code> (snatch write path)</li>
+    <li><code>Backend/Libs/Helpers/CleanupHelper.php</code></li>
+    <li><code>Backend/Libs/DB.php</code></li>
+    <li>Tables: <code>snatched</code>, <code>users</code>, <code>torrents</code>, <code>peers</code></li>
+</ul>

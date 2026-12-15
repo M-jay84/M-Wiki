@@ -1,9 +1,33 @@
+<div class="eyebrow">CONFIGURATION</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>Site Settings Reference</h1>
-        <p class="lead">Complete reference to the default settings supplied by Backend/config/defaults.php, including their purpose, expected values and related application features.</p>
-    </header>
+<h1>Site Settings Reference</h1>
+
+<p class="lead">
+    Canonical defaults from <code>Backend/config/defaults.php</code>:
+    purpose, expected values and related features.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Runtime values come from <code>CONFIG</code> after
+    <code>DB::loadSettings()</code>. This page documents the default
+    array keys shipped with the project.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/config/defaults.php</code></pre>
+
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php">
+        Backend/config/defaults.php
+    </a>
+</p>
+
+<h2>How to read settings</h2>
+<pre><code>CONFIG['SETTING_NAME']
+if (!empty(CONFIG['FORUMS'])) { /* … */ }</code></pre>
+
 
     <section id="overview">
         <h2>Overview</h2>

@@ -1,0 +1,30 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Troubleshooting</h1>
+<p class="lead">Common failure modes and where to look first.</p>
+
+<h2>Logs</h2>
+<pre><code>storage/logs/error_php.log
+storage/logs/error_exceptions.log
+storage/logs/error_database.log
+storage/logs/announce_error.log
+storage/logs/scrape_error.log</code></pre>
+
+<h2>Symptom matrix</h2>
+<table>
+  <thead><tr><th>Symptom</th><th>Check</th></tr></thead>
+  <tbody>
+    <tr><td>Blank page / 500</td><td>PHP error log; <code>APP_TESTING</code> temporarily; DB constants</td></tr>
+    <tr><td>DB connection error</td><td><code>config.php</code> host/user/pass/name; DB running</td></tr>
+    <tr><td>Clean URLs 404</td><td>Document root has <code>index.php</code>; rewrite enabled; not double-nested path</td></tr>
+    <tr><td>Redirect loop to login</td><td><code>MEMBERSONLY</code> + allowed public routes; session cookies (HTTPS Secure flag)</td></tr>
+    <tr><td>Settings don’t stick</td><td>Writable <code>Backend/config/cache.php</code>; rebuild after save</td></tr>
+    <tr><td>Announce: Passkey required</td><td><code>MEMBERSONLY</code>; torrent rewritten with passkey URL</td></tr>
+    <tr><td>Announce: Torrent not found</td><td>Hash v1/v2 in DB; banned torrent</td></tr>
+    <tr><td>Announce: Client banned</td><td><code>clients</code> table vs peer_id prefix</td></tr>
+    <tr><td>Upload/avatar fails</td><td>Writable storage dirs; PHP upload limits</td></tr>
+    <tr><td>No seedbonus / cleanup never runs</td><td>Site needs traffic (<code>Auth::user(true)</code>) or cron calling <code>CleanupHelper</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Related</h2>
+<ul><li>Installation · Announce · Cleanup · Application bootstrap</li></ul>

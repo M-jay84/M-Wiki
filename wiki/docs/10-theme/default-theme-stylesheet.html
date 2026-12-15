@@ -1,383 +1,55 @@
+<div class="eyebrow">THEMES</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>Default Theme Stylesheet</h1>
-        <p class="lead">Reference for the CSS architecture, layout, components, responsive breakpoints and styling conventions used by the M-BiTsy default theme.</p>
-    </header>
+<h1>Default Theme Stylesheet</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p>The default theme uses a single main stylesheet:</p>
-        <pre><code>storage/theme/default/default_style.css</code></pre>
-        <p>The stylesheet provides the visual layout and components used throughout the application, including navigation, sidebars, forms, buttons, tables, torrent pages, profiles, messages, comments and mobile layouts.</p>
-        <p>The stylesheet is loaded by the default theme header.</p>
-    </section>
+<p class="lead">
+    CSS architecture, palette, layout grid and component classes for
+    the default theme.
+</p>
 
-    <section id="design">
-        <h2>Colour scheme and design</h2>
-        <p>The default theme uses a dark navy background with lighter blue panels, borders and accent colours.</p>
-        <table>
-            <thead>
-                <tr><th>Purpose</th><th>Colour</th></tr>
-            </thead>
-            <tbody>
-                <tr><td>Page background</td><td><code>#081426</code></td></tr>
-                <tr><td>Cards and panels</td><td><code>#10233f</code></td></tr>
-                <tr><td>Elevated panels</td><td><code>#163052</code></td></tr>
-                <tr><td>Primary borders</td><td><code>#294b70</code></td></tr>
-                <tr><td>Secondary borders</td><td><code>#355879</code></td></tr>
-                <tr><td>Light accent</td><td><code>#60b8f5</code></td></tr>
-                <tr><td>Blue accent</td><td><code>#3298d6</code></td></tr>
-                <tr><td>Links</td><td><code>#8ecbff</code></td></tr>
-                <tr><td>Light links</td><td><code>#b9e2ff</code></td></tr>
-                <tr><td>Normal text</td><td><code>#c8d9eb</code></td></tr>
-                <tr><td>Bright text</td><td><code>#e2efff</code></td></tr>
-            </tbody>
-        </table>
-        <p>These colours are the stylesheet's documented design palette. Individual components may use additional colours for status, warnings and actions.</p>
-    </section>
+<h2>Purpose</h2>
+<p>
+    Single main stylesheet drives navigation, sidebars, forms, torrent
+    tables, profiles, BBCode UI and mobile behaviour.
+</p>
 
-    <section id="layout">
-        <h2>Page layout</h2>
-        <p>The main layout uses three columns:</p>
-        <ul>
-            <li>Left sidebar.</li>
-            <li>Main content area.</li>
-            <li>Right sidebar.</li>
-        </ul>
-        <p>Important layout selectors include:</p>
-        <table>
-            <thead><tr><th>Selector</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>.container</code></td><td>Outer page container.</td></tr>
-                <tr><td><code>.layout</code></td><td>Main layout grid.</td></tr>
-                <tr><td><code>.portal_sidebar</code></td><td>Sidebar columns.</td></tr>
-                <tr><td><code>.portalmain</code></td><td>Main page content.</td></tr>
-            </tbody>
-        </table>
-        <p>The layout begins changing at narrower viewport widths, allowing the sidebars and main content to fit smaller screens.</p>
-    </section>
+<h2>Location</h2>
+<pre><code>M-BiTsy/storage/theme/default/default_style.css</code></pre>
 
-    <section id="navigation">
-        <h2>Navigation and dropdowns</h2>
-        <p>The navigation bar uses the following selectors:</p>
-        <ul>
-            <li><code>.tt_navbar</code> — navigation bar container.</li>
-            <li><code>.nav-inner</code> — inner navigation layout.</li>
-            <li><code>.nav-left</code> — left navigation area.</li>
-            <li><code>.nav-brand</code> — site logo and brand.</li>
-            <li><code>.nav-search</code> — navigation search.</li>
-            <li><code>.nav-right</code> — right navigation area.</li>
-            <li><code>.nav-icon</code> — icon links.</li>
-            <li><code>.user-avatar</code> — account avatar.</li>
-            <li><code>.menu-toggle</code> — mobile menu control.</li>
-        </ul>
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/storage/theme/default/default_style.css">
+        storage/theme/default/default_style.css
+    </a>
+</p>
 
-        <h3>Dropdowns</h3>
-        <p>Dropdown components use:</p>
-        <ul>
-            <li><code>.dropdown</code></li>
-            <li><code>.dropdown-menu</code></li>
-            <li><code>.dropdown-item</code></li>
-            <li><code>.dropdown-header</code></li>
-        </ul>
-        <p>The <code>.open</code> class displays the dropdown menu.</p>
-        <p>The theme header provides JavaScript to open and close dropdowns and to close them when clicking elsewhere on the page.</p>
-    </section>
+<h2>How it works</h2>
+<p>Loaded from the default theme header. Design palette (documented in CSS):</p>
+<table>
+    <thead><tr><th>Role</th><th>Colour</th></tr></thead>
+    <tbody>
+        <tr><td>Page background</td><td><code>#081426</code></td></tr>
+        <tr><td>Cards / panels</td><td><code>#10233f</code></td></tr>
+        <tr><td>Elevated panels</td><td><code>#163052</code></td></tr>
+        <tr><td>Borders</td><td><code>#294b70</code> / <code>#355879</code></td></tr>
+        <tr><td>Accents / links</td><td><code>#60b8f5</code>, <code>#3298d6</code>, <code>#8ecbff</code></td></tr>
+        <tr><td>Text</td><td><code>#c8d9eb</code> / <code>#e2efff</code></td></tr>
+    </tbody>
+</table>
 
-    <section id="blocks">
-        <h2>Theme blocks</h2>
-        <p>Sidebar blocks share a common visual structure.</p>
-        <table>
-            <thead><tr><th>Selector</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>.tt_block</code></td><td>Block wrapper.</td></tr>
-                <tr><td><code>.tt_blockhead</code></td><td>Block heading.</td></tr>
-                <tr><td><code>.tt_blockcenter</code></td><td>Block content area.</td></tr>
-            </tbody>
-        </table>
-        <p>Use the PHP helpers <code>block_begin()</code> and <code>block_end()</code> when creating standard theme blocks. This keeps their markup consistent with the stylesheet.</p>
-    </section>
+<p><strong>Layout:</strong> <code>.container</code> → <code>.layout</code> with <code>.portal_sidebar</code> + <code>.portalmain</code>.</p>
+<p><strong>Nav:</strong> <code>.tt_navbar</code>, <code>.nav-*</code>, <code>.dropdown</code> / <code>.open</code>.</p>
+<p><strong>Blocks:</strong> <code>.tt_block</code>, <code>.tt_blockhead</code>, <code>.tt_blockcenter</code> (via <code>block_begin</code> / <code>block_end</code>).</p>
+<p><strong>Forms / buttons:</strong> <code>.form-control</code>, <code>.ttbtn</code>, <code>.ttbtn-success</code>, <code>.ttbtn-danger</code>.</p>
+<p><strong>Torrents:</strong> <code>.tt-torrent-table</code>, <code>.tt-col-name</code>, <code>.tt-col-num</code>, <code>.tt-col-icon</code>.</p>
+<p><strong>Alerts:</strong> <code>.alert-success|error|warning|info</code>.</p>
 
-    <section id="forms">
-        <h2>Forms and inputs</h2>
-        <p>The stylesheet provides common form styling.</p>
-        <ul>
-            <li><code>.form-group</code> — field and label grouping.</li>
-            <li><code>.form-row</code> — horizontal form layout.</li>
-            <li><code>.form-grid</code> — grid-based form layout.</li>
-            <li><code>.form-control</code> — standard form control.</li>
-        </ul>
-        <p>Text inputs, search inputs, password fields, email fields, number fields, selects and textareas also receive common styling.</p>
-        <p>Focus selectors provide a visible highlight when a user interacts with a field.</p>
-    </section>
+<p>Also styles profiles, torrent detail, BBCode toolbar, shoutbox, comments, messages, tags, carousel, NFO view, pagination, modals.</p>
 
-    <section id="buttons">
-        <h2>Buttons</h2>
-        <p>Standard buttons use <code>.ttbtn</code>.</p>
-        <p>Additional classes provide different button states and purposes:</p>
-        <ul>
-            <li><code>.ttbtnactive</code> — active button state.</li>
-            <li><code>.ttbtn-success</code> — success action.</li>
-            <li><code>.ttbtn-danger</code> — destructive action.</li>
-            <li><code>.disabled</code> — disabled appearance.</li>
-        </ul>
-        <p>The appreciation and like button uses <code>.appreciate-button</code>, with active and disabled states.</p>
-    </section>
+<!-- Keep detailed selector sections from the existing article body as needed -->
 
-    <section id="tables">
-        <h2>Tables and torrent listings</h2>
-        <p>General tables use:</p>
-        <ul>
-            <li><code>.table-responsive</code> — responsive table wrapper.</li>
-            <li><code>.table</code> — standard table styling.</li>
-        </ul>
-
-        <h3>Torrent tables</h3>
-        <p>Torrent listings use the dedicated <code>.tt-torrent-table</code> class.</p>
-        <p>Column-specific selectors include:</p>
-        <ul>
-            <li><code>.tt-col-name</code> — torrent name.</li>
-            <li><code>.tt-col-num</code> — numeric values.</li>
-            <li><code>.tt-col-icon</code> — icon columns.</li>
-        </ul>
-        <p>The stylesheet provides alternating row backgrounds, hover effects and responsive adjustments for narrower screens.</p>
-        <p>At smaller widths, the torrent name column receives special treatment to preserve readability.</p>
-    </section>
-
-    <section id="feedback">
-        <h2>Alerts, badges and progress</h2>
-
-        <h3>Alerts</h3>
-        <p>Alert containers use <code>.alert</code> with the following variants:</p>
-        <ul>
-            <li><code>.alert-success</code></li>
-            <li><code>.alert-error</code></li>
-            <li><code>.alert-warning</code></li>
-            <li><code>.alert-info</code></li>
-        </ul>
-
-        <h3>Badges</h3>
-        <p>Badge colour variants include:</p>
-        <ul>
-            <li><code>.badge-primary</code></li>
-            <li><code>.badge-success</code></li>
-            <li><code>.badge-danger</code></li>
-            <li><code>.badge-warning</code></li>
-            <li><code>.badge-info</code></li>
-        </ul>
-
-        <h3>Progress bars</h3>
-        <p>Progress indicators use <code>.progress</code> and <code>.progress-bar</code>.</p>
-    </section>
-
-    <section id="components">
-        <h2>Other shared components</h2>
-
-        <h3>Footer</h3>
-        <ul>
-            <li><code>footer</code></li>
-            <li><code>.footer-block</code></li>
-            <li><code>.footer-inner</code></li>
-        </ul>
-
-        <h3>Pagination</h3>
-        <p>Pagination styling uses:</p>
-        <ul>
-            <li><code>ul.pagination</code></li>
-            <li><code>.page-link</code></li>
-            <li><code>.active</code></li>
-            <li><code>.disabled</code></li>
-        </ul>
-
-        <h3>Modal windows</h3>
-        <ul>
-            <li><code>.modal</code></li>
-            <li><code>.modal.open</code></li>
-            <li><code>.modal-dialog</code></li>
-            <li><code>.modal-content</code></li>
-            <li><code>.modal-body</code></li>
-            <li><code>.modal-footer</code></li>
-            <li><code>.modal-wide</code></li>
-        </ul>
-
-        <h3>Collapse sections</h3>
-        <p>The <code>.collapse</code> class hides content until the <code>.open</code> class is applied.</p>
-
-        <h3>Utilities</h3>
-        <p>Common utility selectors include:</p>
-        <ul>
-            <li><code>.text-center</code></li>
-            <li><code>.text-end</code></li>
-            <li><code>.rounded</code></li>
-            <li><code>.mb-3</code></li>
-            <li><code>.mt-3</code></li>
-            <li><code>.p-3</code></li>
-            <li><code>.d-flex</code></li>
-            <li><code>.align-items-center</code></li>
-            <li><code>.gap-2</code></li>
-            <li><code>.text-success</code></li>
-            <li><code>.text-danger</code></li>
-            <li><code>.float-right</code></li>
-        </ul>
-    </section>
-
-    <section id="application-pages">
-        <h2>Application-specific components</h2>
-        <p>The stylesheet includes dedicated styling for several application areas.</p>
-
-        <h3>Top 10 and profiles</h3>
-        <ul>
-            <li><code>.topten-grid</code></li>
-            <li><code>.topten-card</code></li>
-            <li><code>.profile-layout</code></li>
-            <li><code>.profile-grid</code></li>
-            <li><code>.profile-card</code></li>
-            <li><code>.profile-avatar</code></li>
-            <li><code>.profile-actions</code></li>
-            <li><code>.profile-toolbar</code></li>
-            <li><code>.profile-section</code></li>
-        </ul>
-
-        <h3>Torrent pages</h3>
-        <ul>
-            <li><code>.torrent-layout</code></li>
-            <li><code>.torrent-side</code></li>
-            <li><code>.torrent-main</code></li>
-            <li><code>.torrent-details</code></li>
-            <li><code>.detail-list</code></li>
-            <li><code>.torrent-actions</code></li>
-            <li><code>.torrent-admin-bar</code></li>
-            <li><code>.torrent-edit-grid</code></li>
-            <li><code>.torrent-poster-img</code></li>
-        </ul>
-
-        <h3>BBCode editor</h3>
-        <ul>
-            <li><code>.bbcode-toolbar</code></li>
-            <li><code>.bb-btn</code></li>
-            <li><code>.bb-select</code></li>
-            <li><code>.emoji-panel</code></li>
-            <li><code>.bbcode-textarea</code></li>
-            <li><code>.bbcode-actions</code></li>
-        </ul>
-
-        <h3>Shoutbox, comments and messages</h3>
-        <p>These components have dedicated styles:</p>
-        <ul>
-            <li><code>.shoutbox-wrapper</code></li>
-            <li><code>.shoutbox-messages</code></li>
-            <li><code>.shoutbox-table</code></li>
-            <li><code>.shout-msg</code></li>
-            <li><code>.comment-item</code></li>
-            <li><code>.comment-header</code></li>
-            <li><code>.comment-side</code></li>
-            <li><code>.comment-body</code></li>
-            <li><code>.comment-actions</code></li>
-            <li><code>.conversation</code></li>
-            <li><code>.message-bubble</code></li>
-            <li><code>.message-me</code></li>
-            <li><code>.message-other</code></li>
-        </ul>
-
-        <h3>AJAX suggestions and tags</h3>
-        <ul>
-            <li><code>#country-list</code> — suggestion list.</li>
-            <li><code>.tag-picker</code> — tag selection area.</li>
-            <li><code>.tag-badge</code> — selectable tag.</li>
-            <li><code>.tag-badge.active</code> — selected tag state.</li>
-        </ul>
-
-        <h3>Homepage and carousel</h3>
-        <ul>
-            <li><code>.home-poster-strip</code></li>
-            <li><code>.home-poster-item</code></li>
-            <li><code>.home-grid</code></li>
-            <li><code>.poster-carousel</code></li>
-            <li><code>.carousel-track</code></li>
-            <li><code>.carousel-slide</code></li>
-            <li><code>.carousel-btn</code></li>
-        </ul>
-
-        <h3>Other components</h3>
-        <ul>
-            <li><code>.nfo-view</code> — NFO display.</li>
-            <li><code>.browse-cats</code> — browse category layout.</li>
-            <li><code>.faq</code> — FAQ presentation.</li>
-            <li>Rating selectors — clickable rating stars.</li>
-            <li><code>.mobile-menu</code> related selectors — responsive navigation.</li>
-        </ul>
-    </section>
-
-    <section id="responsive">
-        <h2>Responsive breakpoints</h2>
-        <p>The stylesheet uses several media query widths to adapt the layout.</p>
-        <table>
-            <thead><tr><th>Breakpoint</th><th>General purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>1300px</code></td><td>Adjusts the main three-column layout.</td></tr>
-                <tr><td><code>1100px</code></td><td>Adjusts carousel slide sizing.</td></tr>
-                <tr><td><code>1000px</code></td><td>Adjusts torrent layout.</td></tr>
-                <tr><td><code>900px</code></td><td>Adjusts tables and profile layouts.</td></tr>
-                <tr><td><code>800px</code></td><td>Adjusts carousel sizing.</td></tr>
-                <tr><td><code>768px</code></td><td>Adjusts mobile navigation.</td></tr>
-                <tr><td><code>767px</code></td><td>Shows the mobile navigation control.</td></tr>
-                <tr><td><code>700px</code></td><td>Adjusts comment layout.</td></tr>
-                <tr><td><code>600px</code></td><td>Adjusts tables, footer and shoutbox layout.</td></tr>
-                <tr><td><code>550px</code></td><td>Adjusts carousel slide sizing.</td></tr>
-            </tbody>
-        </table>
-        <p>These are the breakpoints present in the stylesheet. They do not all represent one global layout change; individual components use them for their own responsive adjustments.</p>
-    </section>
-
-    <section id="mobile">
-        <h2>Mobile navigation</h2>
-        <p>The stylesheet includes a mobile menu layout.</p>
-        <p>The theme header supplies the associated JavaScript, which toggles the <code>open</code> and <code>active</code> classes on the mobile navigation and menu control.</p>
-        <p>The CSS controls when the desktop navigation and mobile menu control are visible.</p>
-        <p>When changing mobile navigation, check both the header markup and its JavaScript. CSS changes alone may not provide the expected interaction.</p>
-    </section>
-
-    <section id="adding-css">
-        <h2>Adding or changing styles</h2>
-        <p>When adding new styling to the default theme:</p>
-        <ol>
-            <li>Edit <code>storage/theme/default/default_style.css</code>.</li>
-            <li>Place new rules beside the related component section.</li>
-            <li>Reuse existing layout and component classes where possible.</li>
-            <li>Keep colours consistent with the established navy and blue palette.</li>
-            <li>Add responsive rules where the component needs them.</li>
-            <li>Test the change at desktop, tablet and mobile widths.</li>
-            <li>Check that existing forms, tables and theme blocks have not been affected.</li>
-        </ol>
-        <p>Avoid adding duplicate rules for the same selector in unrelated parts of the stylesheet. Keep component styles grouped so they remain easy to maintain.</p>
-    </section>
-
-    <section id="troubleshooting">
-        <h2>Troubleshooting</h2>
-
-        <h3>Styles are not appearing</h3>
-        <ul>
-            <li>Check that the default theme is selected.</li>
-            <li>Check that <code>default_style.css</code> is being loaded by the header.</li>
-            <li>Check the browser's developer tools for failed asset requests.</li>
-            <li>Clear the browser cache and reload.</li>
-        </ul>
-
-        <h3>A layout breaks on mobile</h3>
-        <ul>
-            <li>Check the relevant component's media queries.</li>
-            <li>Check for fixed widths that cannot shrink.</li>
-            <li>Check whether the parent layout is using grid or flex sizing.</li>
-            <li>Test the component independently from the sidebar layout.</li>
-        </ul>
-
-        <h3>A new component does not match the theme</h3>
-        <ul>
-            <li>Check whether an existing shared component class can be reused.</li>
-            <li>Check the default background, border and text colours.</li>
-            <li>Check the hover, focus, active and disabled states.</li>
-            <li>Check the component at narrow viewport widths.</li>
-        </ul>
-    </section>
-</article>
+<h2>Related files</h2>
+<ul>
+    <li><code>header.php</code>, <code>footer.php</code></li>
+    <li>Wiki: Theme Blocks and JavaScript; Table Helper</li>
+</ul>

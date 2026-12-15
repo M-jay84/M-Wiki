@@ -1,0 +1,25 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Permissions and Groups</h1>
+<p class="lead">How class, group and permission rows become the current user object.</p>
+
+<h2>How it works</h2>
+<pre><code>users.class  →  groups.group_id
+groups.permission_id  →  permissions.permission_id
+
+Auth::attachGroupAndPermissions() merges:
+  permissions + group + user row
+  (later keys win: user fields override group/perm where names clash)</code></pre>
+
+<ul>
+  <li><strong>Staff:</strong> group <code>level</code> in <code>Moderator</code>, <code>Super Moderator</code>, <code>Administrator</code> → <code>isStaff</code>.</li>
+  <li><strong>Slots:</strong> <code>groups.maxslots</code> enforced on announce for new leechers.</li>
+  <li><strong>Flags:</strong> <code>can_download</code>, <code>can_upload</code>, <code>view_torrents</code>, <code>view_users</code>, <code>control_panel</code>, forum edit flags, etc.</li>
+  <li><strong>Guests:</strong> synthetic object with conservative defaults (e.g. download yes, upload no).</li>
+  <li><strong>Forums:</strong> extra gates via <code>minclassread</code> / <code>minclasswrite</code> / <code>guest_read</code>.</li>
+  <li><strong>Announce:</strong> passkey user must be enabled, confirmed, <code>can_download = yes</code>.</li>
+</ul>
+
+<p>Pages must still check permissions; the router does not authorise.</p>
+
+<h2>Related</h2>
+<ul><li>Auth library · Forums helper · Announce · Groups helper</li></ul>

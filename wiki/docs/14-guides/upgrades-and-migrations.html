@@ -1,0 +1,10 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Upgrades and Migrations</h1>
+<p class="lead">Honest limits of the current distribution model.</p>
+
+<ul>
+  <li><code>Full Database.sql</code> is a <strong>fresh install</strong> dump, not an incremental migration pack.</li>
+  <li>Upgrading an existing site: back up DB + storage; diff PHP sources; apply schema changes manually if the project publishes them later.</li>
+  <li>After pulling code: confirm <code>config.php</code> still valid; rebuild settings cache if settings shape changed; test announce and login.</li>
+  <li>Never re-import full SQL over production without a restore plan.</li>
+</ul>

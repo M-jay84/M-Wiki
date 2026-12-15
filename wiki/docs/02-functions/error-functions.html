@@ -1,9 +1,29 @@
 
-<article class="doc-article">
-    <header class="doc-header">
+<div class="eyebrow">GLOBAL FUNCTIONS</div>
         <h1>Error Functions</h1>
         <p class="lead">Registers global PHP error, exception and shutdown handlers, writes application logs and displays themed error pages.</p>
-    </header>
+<h2>Purpose</h2>
+<p>
+    Registers global PHP error, exception and shutdown handlers;
+    writes application logs under <code>LOG_PATH</code>; shows a controlled error page.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/functions/error_functions.php</code></pre>
+
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/error_functions.php">
+        Backend/functions/error_functions.php
+    </a>
+</p>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>LOG_PATH</code></li>
+    <li><code>APP_TESTING</code> / <code>LOG_PHP_ERRORS</code> (from bootstrap)</li>
+    <li>Optional theme helpers for the themed error page</li>
+</ul>
 
     <section id="overview">
         <h2>Overview</h2>

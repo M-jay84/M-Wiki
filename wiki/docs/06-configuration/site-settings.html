@@ -1,219 +1,101 @@
+<div class="eyebrow">CONFIGURATION</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>Environment Configuration and Site Settings</h1>
-        <p class="lead">The difference between fixed environment constants, database-editable settings, default values and the generated PHP settings cache.</p>
-    </header>
+<h1>Environment Configuration and Site Settings</h1>
 
-    <section id="configuration-types">
-        <h2>Two types of configuration</h2>
-        <p>M-BiTsy separates configuration into two areas.</p>
+<p class="lead">
+    Fixed environment constants vs database-editable settings, defaults,
+    typed conversion and the generated PHP settings cache.
+</p>
 
-        <h3>Environment configuration</h3>
-        <p>Source: <code>Backend/config/config.php</code>.</p>
-        <p>Contains fixed values needed to connect to the database and identify the public site URL.</p>
+<h2>Purpose</h2>
+<p>
+    Split configuration so the app can connect to the database before
+    loading admin-editable settings, then expose them as <code>CONFIG</code>.
+</p>
 
-        <h3>Site settings</h3>
-        <p>Source: <code>Backend/config/defaults.php</code>, the database <code>settings</code> table and the generated <code>Backend/config/cache.php</code>.</p>
-        <p>Contains settings that administrators can edit through the site settings system.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/config/config.php
+M-BiTsy/Backend/config/defaults.php
+M-BiTsy/Backend/config/cache.php
+M-BiTsy/Backend/Libs/DB.php   (loadSettings / rebuildSettingsCache)</code></pre>
 
-        <p>The separation means the application can load its database connection details before attempting to retrieve editable settings from the database.</p>
-    </section>
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php">config.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php">defaults.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php">DB.php</a></li>
+</ul>
 
-    <section id="environment">
-        <h2>Environment configuration</h2>
+<h2>How it works</h2>
 
-        <h3>Database constants</h3>
-        <p>The environment file defines:</p>
-        <table>
-            <thead><tr><th>Constant</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>DB_HOST</code></td><td>Database server hostname.</td></tr>
-                <tr><td><code>DB_USER</code></td><td>Database username.</td></tr>
-                <tr><td><code>DB_PASS</code></td><td>Database password.</td></tr>
-                <tr><td><code>DB_NAME</code></td><td>Database name.</td></tr>
-                <tr><td><code>DB_CHAR</code></td><td>Database character set, supplied as <code>utf8mb4</code>.</td></tr>
-            </tbody>
-        </table>
-        <p>These constants are consumed by the database connection class.</p>
+<h3>Environment (<code>config.php</code>)</h3>
+<table>
+    <thead><tr><th>Constant</th><th>Purpose</th></tr></thead>
+    <tbody>
+        <tr><td><code>DB_HOST</code> / <code>DB_USER</code> / <code>DB_PASS</code> / <code>DB_NAME</code> / <code>DB_CHAR</code></td><td>PDO connection</td></tr>
+        <tr><td><code>URLROOT</code></td><td>Public site base URL</td></tr>
+        <tr><td><code>ANNOUNCELIST</code></td><td><code>URLROOT/announce.php</code></td></tr>
+        <tr><td><code>PASSKEYURL</code></td><td><code>URLROOT/announce.php?passkey=%s</code></td></tr>
+    </tbody>
+</table>
 
-        <h3>Public URL constants</h3>
-        <table>
-            <thead><tr><th>Constant</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>URLROOT</code></td><td>Public base URL of the website.</td></tr>
-                <tr><td><code>ANNOUNCELIST</code></td><td>Public announce endpoint URL.</td></tr>
-                <tr><td><code>PASSKEYURL</code></td><td>Announce URL template containing the passkey placeholder.</td></tr>
-            </tbody>
-        </table>
-        <p>The announce URL is built from <code>URLROOT</code>:</p>
-        <pre><code>ANNOUNCELIST = URLROOT . '/announce.php'
+<h3>Site settings pipeline</h3>
+<ol>
+    <li>Canonical defaults in <code>defaults.php</code> (returns array)</li>
+    <li>Live values in <code>settings</code> table (<code>name</code>, <code>value</code>, <code>type</code>)</li>
+    <li><code>DB::loadSettings()</code> prefers <code>cache.php</code>; else DB → write cache</li>
+    <li><code>define('CONFIG', $config)</code> in bootstrap</li>
+</ol>
 
-PASSKEYURL = URLROOT . '/announce.php?passkey=%s'</code></pre>
-        <p><code>PASSKEYURL</code> is a template. The <code>%s</code> placeholder is intended to be replaced with the appropriate passkey when the URL is generated.</p>
-    </section>
+<h3>Setting types</h3>
+<table>
+    <thead><tr><th>type</th><th>PHP result</th></tr></thead>
+    <tbody>
+        <tr><td><code>bool</code></td><td><code>true</code> only for <code>1</code> / <code>true</code></td></tr>
+        <tr><td><code>int</code> / <code>float</code></td><td>Numeric cast</td></tr>
+        <tr><td><code>array</code></td><td>JSON decode (throws on invalid JSON)</td></tr>
+        <tr><td>other</td><td>String</td></tr>
+    </tbody>
+</table>
+<p>After admin save: <code>DB::rebuildSettingsCache($cacheFile)</code>.</p>
 
-    <section id="security">
-        <h2>Environment security</h2>
-        <ul>
-            <li>Use real database credentials for the production installation.</li>
-            <li>Do not publish database passwords or production secrets in a public repository.</li>
-            <li>Use HTTPS for the public site URL.</li>
-            <li>Keep <code>URLROOT</code> as a URL, not a filesystem path.</li>
-            <li>Restrict direct access to the Backend configuration directory.</li>
-        </ul>
-        <p>The supplied configuration file contains example connection values. Replace them with the correct values for the installation before deploying the application.</p>
-    </section>
+<h2>Dependencies</h2>
+<ul>
+    <li>Writable <code>Backend/config/</code> for cache rewrite</li>
+    <li><code>settings</code> table populated for production</li>
+</ul>
 
-    <section id="defaults">
-        <h2>Canonical default settings</h2>
-        <p>Source: <code>Backend/config/defaults.php</code>.</p>
-        <p>This file returns an associative PHP array containing the canonical default values for the site's editable settings.</p>
-        <p>It is used by the settings administration system when restoring defaults and by the settings system when it needs the default configuration.</p>
-        <p>The file does not define the global <code>CONFIG</code> constant itself. It returns an array to the code that includes it.</p>
+<h2>Database interaction</h2>
+<p><code>SELECT name, value, type FROM settings</code> when cache missing/invalid.</p>
 
-        <h3>Default setting groups</h3>
-        <table>
-            <thead><tr><th>Group</th><th>Examples</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td>Core site</td><td><code>SITENAME</code>, <code>SITEEMAIL</code>, <code>SITE_SECRET</code>, <code>SITE_ONLINE</code>, <code>DEFAULTLANG</code>, <code>DEFAULTTHEME</code></td><td>Site identity, availability and presentation.</td></tr>
-                <tr><td>Tracker</td><td><code>ALLOWEXTERNAL</code>, <code>PEER_LIMIT</code>, <code>ANNOUNCEINTERVAL</code></td><td>External torrents and announce behaviour.</td></tr>
-                <tr><td>Membership</td><td><code>MEMBERSONLY</code>, <code>INVITEONLY</code>, <code>MAXUSERS</code>, <code>CONFIRMEMAIL</code></td><td>Registration and site access rules.</td></tr>
-                <tr><td>Security</td><td><code>CAPTCHA_ON</code>, <code>CAPTCHA_KEY</code>, <code>CAPTCHA_SECRET</code>, <code>CSRF_Token</code>, <code>IPCHECK</code></td><td>CAPTCHA, request protection and IP checks.</td></tr>
-                <tr><td>Uploads</td><td><code>ANONYMOUSUPLOAD</code>, <code>UPLOADRULES</code>, <code>IMAGEMAXFILESIZE</code>, <code>ALLOWEDIMAGETYPES</code></td><td>Upload behaviour and image restrictions.</td></tr>
-                <tr><td>Browse and UI</td><td><code>ISURL</code>, <code>TORRENTTABLE_COLUMNS</code>, <code>FORUMS</code>, <code>SHOUTBOX</code>, <code>NEWSON</code></td><td>Page availability and display options.</td></tr>
-                <tr><td>External media</td><td><code>_TMDBAPIKEY</code>, <code>_TMDBLANG</code>, <code>_TMDBswitch</code>, <code>_OMDBAPIKEY</code>, <code>_RAWGAPIKEY</code></td><td>Media lookup integrations.</td></tr>
-                <tr><td>Freeleech and bonus</td><td><code>FREELEECHGBON</code>, <code>FREELEECHGB</code>, <code>BONUSPERTIME</code>, <code>ADDBONUS</code></td><td>Freeleech and bonus economy.</td></tr>
-                <tr><td>Cache and cleanup</td><td><code>CACHE_TYPE</code>, <code>MEMCACHE_HOST</code>, <code>AUTOCLEANINTERVAL</code>, <code>LOGCLEAN</code></td><td>Cache backend and retention intervals.</td></tr>
-                <tr><td>Mail</td><td><code>mail_type</code>, <code>mail_smtp_host</code>, <code>mail_smtp_port</code>, <code>mail_smtp_auth</code></td><td>Mail transport configuration.</td></tr>
-                <tr><td>Ratio waits</td><td><code>CLASS_WAIT</code>, <code>GIGSA</code>, <code>RATIOA</code>, <code>A_WAIT</code> and other bands</td><td>Download wait rules based on ratio and download volume.</td></tr>
-                <tr><td>Ratio warnings</td><td><code>RATIOWARNENABLE</code>, <code>RATIOWARNMINRATIO</code>, <code>RATIOWARN_DAYSTOWARN</code></td><td>Automatic low-ratio warnings.</td></tr>
-                <tr><td>Hit and Run</td><td><code>HNR_ENABLED</code>, <code>HNR_SEEDTIME</code>, <code>HNR_GRACE_HOURS</code>, <code>HNR_WARN</code></td><td>Seeding requirements and H&amp;R enforcement.</td></tr>
-                <tr><td>Warning ladder</td><td><code>WARN_DLBAN_COUNT</code>, <code>WARN_BAN_COUNT</code></td><td>Actions based on the number of active warnings.</td></tr>
-            </tbody>
-        </table>
+<h2>Examples of use</h2>
+<pre><code>$name = CONFIG['SITENAME'] ?? 'Site';
+if (!empty(CONFIG['MEMBERSONLY'])) {
+    // members-only behaviour
+}
 
-        <h3>Settings that are not stored here</h3>
-        <p>Member class thresholds such as VIP, uploader and moderator levels are not defined in this defaults array. Those are managed through the groups and permissions tables.</p>
-    </section>
+// After saving admin settings:
+DB::rebuildSettingsCache(BASEROOT . '/Backend/config/cache.php');</code></pre>
 
-    <section id="config-constant">
-        <h2>The CONFIG constant</h2>
-        <p>After loading settings, the bootstrap defines the global <code>CONFIG</code> constant using the returned settings array.</p>
-        <pre><code>$config = DB::loadSettings($settingsCache);
+<h2>Adding a setting</h2>
+<ol>
+    <li>Default in <code>defaults.php</code></li>
+    <li>Row in <code>settings</code> with correct <code>type</code></li>
+    <li>Admin UI label/description</li>
+    <li>Read via <code>CONFIG['KEY']</code></li>
+    <li>Rebuild cache after save</li>
+</ol>
 
-define('CONFIG', $config);</code></pre>
-        <p>Application code reads settings using array access:</p>
-        <pre><code>$siteName = CONFIG['SITENAME'];
-$siteOnline = CONFIG['SITE_ONLINE'];
-$defaultTheme = CONFIG['DEFAULTTHEME'];</code></pre>
-        <p>Do not use <code>CONFIG</code> before the settings have been loaded by the bootstrap.</p>
-    </section>
+<h2>Errors and edge cases</h2>
+<ul>
+    <li>Never commit real DB passwords or production <code>SITE_SECRET</code></li>
+    <li>Announce/scrape load <code>cache.php</code> directly — rebuild after tracker-related setting changes</li>
+    <li>Do not use <code>CONFIG</code> before bootstrap finishes</li>
+</ul>
 
-    <section id="settings-table">
-        <h2>Database settings table</h2>
-        <p>The database stores editable settings in the <code>settings</code> table.</p>
-        <p>The settings loader expects these fields:</p>
-        <table>
-            <thead><tr><th>Column</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>name</code></td><td>Unique setting key used as the CONFIG array key.</td></tr>
-                <tr><td><code>value</code></td><td>Stored setting value.</td></tr>
-                <tr><td><code>type</code></td><td>Controls how the stored value is converted back into PHP.</td></tr>
-            </tbody>
-        </table>
-        <p>The setting name maps directly to the key used in PHP.</p>
-        <pre><code>// Database setting:
-name  = SITE_ONLINE
-value = 1
-type  = bool
-
-// PHP:
-CONFIG['SITE_ONLINE'] === true</code></pre>
-    </section>
-
-    <section id="types">
-        <h2>Supported setting types</h2>
-        <p><code>DB::loadSettings()</code> converts database values according to the <code>type</code> column.</p>
-        <table>
-            <thead><tr><th>Type</th><th>PHP conversion</th><th>Example</th></tr></thead>
-            <tbody>
-                <tr><td><code>bool</code></td><td>True only for stored values <code>1</code> or <code>true</code>, case-insensitive.</td><td><code>true</code></td></tr>
-                <tr><td><code>int</code></td><td>Integer cast.</td><td><code>600</code></td></tr>
-                <tr><td><code>float</code></td><td>Float cast.</td><td><code>0.4</code></td></tr>
-                <tr><td><code>array</code></td><td>JSON decoded into a PHP array.</td><td><code>["one","two"]</code></td></tr>
-                <tr><td>Other types</td><td>String cast.</td><td><code>"M-BiTsy"</code></td></tr>
-            </tbody>
-        </table>
-        <p>Array values use <code>json_decode()</code> with <code>JSON_THROW_ON_ERROR</code>. Invalid JSON therefore raises an exception rather than silently producing a valid setting.</p>
-        <p>When saving settings, <code>DB::valueToStorage()</code> performs the reverse conversion:</p>
-        <ul>
-            <li>Boolean values become <code>1</code> or <code>0</code>.</li>
-            <li>Integers and floats are converted to strings.</li>
-            <li>Arrays are JSON encoded.</li>
-            <li>Other values are converted to strings.</li>
-        </ul>
-    </section>
-
-    <section id="cache">
-        <h2>Settings PHP cache</h2>
-        <p>The settings cache is stored at:</p>
-        <pre><code>Backend/config/cache.php</code></pre>
-        <p>The cache is a PHP file that returns the complete settings array. It avoids a database query for every normal page request.</p>
-
-        <h3>How DB::loadSettings() works</h3>
-        <ol>
-            <li>Checks whether the supplied cache file exists.</li>
-            <li>Requires the cache file.</li>
-            <li>If the file returns an array, that array is returned immediately.</li>
-            <li>If there is no usable cache, queries <code>settings</code> for <code>name</code>, <code>value</code> and <code>type</code>.</li>
-            <li>Converts each database value to its PHP type.</li>
-            <li>Creates the cache directory if required.</li>
-            <li>Writes the settings array to a temporary PHP file.</li>
-            <li>Renames the temporary file to the final cache path.</li>
-            <li>Returns the settings array.</li>
-        </ol>
-        <p>The temporary-file and rename approach helps prevent visitors from reading a partially written cache file.</p>
-
-        <h3>Cache rebuilding</h3>
-        <p><code>DB::rebuildSettingsCache(string $cacheFile): void</code> removes the existing cache and calls <code>loadSettings()</code> to recreate it from the database.</p>
-        <p>This is the operation used after an administrator saves settings.</p>
-        <p><strong>Important:</strong> if the database cannot be read or a setting cannot be decoded, rebuilding may fail. The application should report that failure rather than assume the cache was refreshed.</p>
-    </section>
-
-    <section id="defaults-loader">
-        <h2>Loading default settings</h2>
-        <p><code>DB::loadDefaultSettings(string $defaultsFile): array</code> loads the defaults PHP file and checks that it returns an array.</p>
-        <p>It calls <code>error()</code> if the file does not exist or does not return an array.</p>
-        <pre><code>$defaults = DB::loadDefaultSettings(
-    BASEROOT . '/Backend/config/defaults.php'
-);</code></pre>
-        <p>This gives the settings administration system a central source of default values without duplicating them throughout the application.</p>
-    </section>
-
-    <section id="adding-setting">
-        <h2>Adding a new setting</h2>
-        <ol>
-            <li>Add the key and its default value to <code>Backend/config/defaults.php</code>.</li>
-            <li>Choose the correct database type: <code>bool</code>, <code>int</code>, <code>float</code>, <code>array</code> or string.</li>
-            <li>Ensure the setting is imported or added to the <code>settings</code> table.</li>
-            <li>Add a description to the administration interface.</li>
-            <li>Update the relevant application code to read <code>CONFIG['SETTING_NAME']</code>.</li>
-            <li>Rebuild the settings cache after the database value is saved.</li>
-            <li>Test both the enabled and disabled cases where applicable.</li>
-        </ol>
-        <p>Keep setting names consistent between the defaults array, database and PHP code. The database <code>name</code> is the key used in <code>CONFIG</code>.</p>
-    </section>
-
-    <section id="security">
-        <h2>Security considerations</h2>
-        <ul>
-            <li><code>SITE_SECRET</code> must be replaced with a secure, random 32-character secret for production. Authentication uses it for remember-me HMAC generation.</li>
-            <li>Do not expose database passwords, CAPTCHA secrets, SMTP passwords or API keys in HTML.</li>
-            <li>Keep the settings cache protected from direct web access.</li>
-            <li>Validate setting values before saving them through the admin interface.</li>
-            <li>Do not assume that a value is safe merely because it came from the settings table.</li>
-            <li>When changing a setting's type, ensure its existing database value is compatible with the new conversion.</li>
-        </ul>
-    </section>
-</article>
+<h2>Related files</h2>
+<ul>
+    <li>Wiki: Settings Reference, Application Bootstrap</li>
+    <li>Admin settings pages</li>
+    <li><code>announce.php</code> / <code>scrape.php</code> (own CONFIG load)</li>
+</ul>

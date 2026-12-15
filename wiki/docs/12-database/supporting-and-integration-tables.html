@@ -1,9 +1,49 @@
+<div class="eyebrow">DATABASE</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>Supporting and Integration Tables</h1>
-        <p class="lead">Database reference for attachments, countries, languages, themes, bonus rewards, torrent clients, guest tracking, scheduled tasks and TMDB metadata.</p>
-    </header>
+<h1>Supporting and Integration Tables</h1>
+
+<p class="lead">
+    Attachments metadata, countries, languages, themes, bonus catalogue,
+    client bans, guests, scheduled tasks and TMDB cache rows.
+</p>
+
+<h2>Purpose</h2>
+<p>Lookup catalogues and integration side-tables that support the core tracker and UI.</p>
+
+<h2>Location</h2>
+<pre><code>docs/12-database/supporting-and-integration-tables.html</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/AttachmentsHelper.php">AttachmentsHelper.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php">CleanupHelper.php</a> (tasks)</li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php">TmdbHelper.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php">announce.php</a> (clients)</li>
+</ul>
+
+<h2>How it works</h2>
+
+<table>
+    <thead><tr><th>Table</th><th>Purpose</th><th>Notes</th></tr></thead>
+    <tbody>
+        <tr><td><code>attachments</code></td><td>File metadata</td><td>Disk under <code>ATTACHMENT_PATH</code>; dual naming</td></tr>
+        <tr><td><code>countries</code></td><td>Flags / names</td><td><code>users.country</code></td></tr>
+        <tr><td><code>languages</code></td><td>UI language list</td><td>≠ <code>torrentlang</code></td></tr>
+        <tr><td><code>stylesheets</code></td><td>Theme list</td><td>uri → theme folder</td></tr>
+        <tr><td><code>bonus</code></td><td>Shop catalogue</td><td>type: traffic/invite/VIP/HnR/…</td></tr>
+        <tr><td><code>clients</code></td><td>Client match / block</td><td>Announce agent check</td></tr>
+        <tr><td><code>guests</code></td><td>Recent visitor IPs</td><td>UNIQUE ip; Auth guest count</td></tr>
+        <tr><td><code>tasks</code></td><td>Last run per job name</td><td>CleanupHelper intervals</td></tr>
+        <tr><td><code>tmdb</code></td><td>Cached media metadata</td><td>torrentid + id_tmdb; files in TMDB_PATH</td></tr>
+    </tbody>
+</table>
+
+<p><strong>DB vs disk:</strong> deleting a row does not always delete the file (and vice versa). Cleanup must consider both.</p>
+
+<h2>Related files</h2>
+<ul>
+    <li>Wiki: Storage directories, Theme style block, Cleanup helper, TMDB helper, Announce client ban</li>
+</ul>
 
     <section id="attachments">
         <h2>attachments</h2>

@@ -1,248 +1,165 @@
+<div class="eyebrow">HELPER CLASSES</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>TmdbHelper</h1>
-        <p class="lead">Fetches and stores external media information for torrents using TMDB, IMDb/OMDb and RAWG.</p>
-    </header>
+<h1>TMDB Helper</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p><code>Backend\Libs\Helpers\TmdbHelper</code> handles external metadata lookup for movies, television programmes and video games.</p>
-        <p>Although the class is named <code>TmdbHelper</code>, it supports three providers:</p>
-        <ul>
-            <li><strong>TMDB:</strong> movie and television metadata.</li>
-            <li><strong>IMDb / OMDb:</strong> IMDb title lookup using the OMDb API.</li>
-            <li><strong>RAWG:</strong> video game metadata.</li>
-        </ul>
-        <p>The normal workflow is:</p>
-        <ol>
-            <li>Display an optional provider URL field using <code>input()</code>.</li>
-            <li>Pass the submitted URL and torrent ID to <code>submit()</code>.</li>
-            <li>Retrieve stored information using <code>getDetails()</code>.</li>
-            <li>Use <code>parseActors()</code> when a template needs structured cast information.</li>
-        </ol>
-    </section>
+<p class="lead">
+    Optional media metadata for torrents via TMDB, OMDb (IMDb) or
+    RAWG: form field, fetch/store, and display helpers.
+</p>
 
-    <section id="configuration">
-        <h2>Configuration</h2>
-        <p>The helper reads these configuration settings:</p>
-        <table>
-            <thead><tr><th>Setting</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>CONFIG['_TMDBAPIKEY']</code></td><td>TMDB API key or access token.</td></tr>
-                <tr><td><code>CONFIG['_OMDBAPIKEY']</code></td><td>OMDb API key.</td></tr>
-                <tr><td><code>CONFIG['_RAWGAPIKEY']</code></td><td>RAWG API key.</td></tr>
-                <tr><td><code>CONFIG['_TMDBLANG']</code></td><td>Language used for TMDB metadata requests.</td></tr>
-                <tr><td><code>TMDB_PATH</code></td><td>Filesystem directory used to store downloaded posters.</td></tr>
-            </tbody>
-        </table>
-        <p>The optional metadata input is not displayed if all three API keys are empty.</p>
-    </section>
+<h2>Purpose</h2>
+<p>
+    <code>TmdbHelper</code> supports the flow:
+</p>
+<ol>
+    <li><code>input()</code> — optional URL field on upload/edit</li>
+    <li><code>submit()</code> — fetch metadata, save DB row + local poster</li>
+    <li><code>getDetails()</code> / <code>parseActors()</code> — display</li>
+</ol>
+<p>
+    Providers are only available when the matching API keys are set.
+</p>
 
-    <section id="input">
-        <h2>Render the metadata input</h2>
-        <h3><code>input(string $link = ''): string</code></h3>
-        <p>Generates the optional media URL field for a torrent upload or edit form.</p>
-        <ul>
-            <li><code>$link</code> — existing provider URL to prefill the field. Defaults to an empty string.</li>
-        </ul>
-        <p>The field is named <code>tmdb</code> and accepts a URL up to 100 characters. The helper lists the providers for which API keys are configured.</p>
-        <p>Returns an HTML string. If no provider keys are configured, it returns an empty string.</p>
-        <pre><code>// Display the optional media URL field.
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php</code></pre>
+
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php">
+        Backend/Libs/Helpers/TmdbHelper.php
+    </a>
+</p>
+
+<h2>How it works</h2>
+<p>
+    A media URL is classified (TMDB / OMDb / RAWG). The helper calls
+    the provider API, normalises fields, downloads the poster into
+    <code>TMDB_PATH</code> (WebP when GD allows), upserts the
+    <code>tmdb</code> table, and updates <code>torrents.tmdb</code> /
+    <code>torrents.poster</code>.
+</p>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>CONFIG['_TMDBAPIKEY']</code>, <code>CONFIG['_OMDBAPIKEY']</code>, <code>CONFIG['_RAWGAPIKEY']</code></li>
+    <li><code>CONFIG['_TMDBLANG']</code> (TMDB language)</li>
+    <li><code>TMDB_PATH</code> — local poster directory</li>
+    <li><code>Backend\Libs\DB</code></li>
+    <li>cURL for remote image download; GD optional for WebP</li>
+    <li><code>e()</code>, <code>__()</code>, <code>error()</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+<table>
+    <thead><tr><th>Table</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><code>tmdb</code></td>
+            <td>
+                Metadata per torrent:
+                <code>id_tmdb</code>, <code>title</code>, <code>genre</code>,
+                <code>plot</code>, <code>actor</code>, <code>date</code>,
+                <code>image</code>, <code>url</code>, <code>trailer</code>,
+                <code>duration</code>, <code>producer</code>,
+                <code>season</code>, <code>episodes</code>,
+                <code>status</code>, <code>creator</code> (source),
+                <code>type</code>, <code>torrentid</code>
+            </td>
+        </tr>
+        <tr>
+            <td><code>torrents</code></td>
+            <td>Updates <code>tmdb</code> (link) and <code>poster</code> (local filename)</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Public API</h2>
+
+<h3>input</h3>
+<pre><code>public static function input(string $link = ''): string</code></pre>
+<p>
+    Returns an HTML URL field, or empty string when no API keys are
+    configured. Lists enabled providers in the help text.
+</p>
+<pre><code>echo TmdbHelper::input((string) ($torrent['tmdb'] ?? ''));</code></pre>
+
+<h3>submit</h3>
+<pre><code>public static function submit(int $torrentId, string $tmdb = ''): array</code></pre>
+<p>Return shape:</p>
+<ul>
+    <li><code>success</code> (bool)</li>
+    <li><code>message</code> (optional)</li>
+    <li><code>skipped</code> (true when link empty — existing metadata left unchanged)</li>
+    <li><code>provider</code>, <code>data</code>, <code>poster</code> on success</li>
+</ul>
+<p>
+    Empty link with keys configured → success + skipped.
+    Link longer than 100 chars → failure.
+    Exceptions become <code>success = false</code> with the message.
+</p>
+<pre><code>$result = TmdbHelper::submit($torrentId, $_POST['tmdb'] ?? '');
+if (!$result['success'] && empty($result['skipped'])) {
+    // show $result['message']
+}</code></pre>
+
+<h3>getDetails</h3>
+<pre><code>public static function getDetails(int $torrentId): array</code></pre>
+<p>
+    Loads the <code>tmdb</code> row. Returns <code>[]</code> if missing.
+    Provides both modern and legacy keys (<code>title</code>/<code>name</code>,
+    <code>plot</code>/<code>descr</code>, <code>duration</code>/<code>runtime</code>, …)
+    plus <code>_raw</code> for the original row.
+</p>
+
+<h3>parseActors</h3>
+<pre><code>public static function parseActors(string $raw, int $limit = 6): array</code></pre>
+<p>
+    Parses stored actor string:
+    <code>name*character*imageUrl</code> segments joined by <code>&amp;</code>.
+    Returns list of <code>['name','character','image']</code> up to <code>$limit</code>.
+</p>
+
+<h3>api_link</h3>
+<pre><code>public static function api_link(string $link): array</code></pre>
+<p>
+    Detects provider and dispatches to TMDB / OMDb / RAWG lookup.
+    Requires the corresponding API key; otherwise reports a warning
+    via the app error helper.
+</p>
+
+<p>
+    Private helpers include provider identification, provider-specific
+    lookups, date normalisation, and <code>saveImage()</code> (cURL
+    download + optional WebP conversion). Prefer calling the public
+    methods above from pages.
+</p>
+
+<h2>Examples of use</h2>
+<pre><code>use Backend\Libs\Helpers\TmdbHelper;
+
+// Upload form
 echo TmdbHelper::input();
 
-// Prefill when editing a torrent.
-echo TmdbHelper::input($torrent->tmdb ?? '');</code></pre>
-    </section>
+// After successful torrent insert/update
+TmdbHelper::submit($torrentId, trim((string) ($_POST['tmdb'] ?? '')));
 
-    <section id="submit">
-        <h2>Fetch and save metadata</h2>
-        <h3><code>submit(int $torrentId, string $tmdb = ''): array</code></h3>
-        <p>Looks up the supplied provider URL, downloads the poster when available, and inserts or updates the metadata record for the torrent.</p>
+// Detail page
+$meta = TmdbHelper::getDetails($torrentId);
+$cast = TmdbHelper::parseActors((string) ($meta['actor'] ?? ''));</code></pre>
 
-        <h3>Parameters</h3>
-        <ul>
-            <li><code>$torrentId</code> — torrent ID to update.</li>
-            <li><code>$tmdb</code> — full provider URL. Defaults to an empty string.</li>
-        </ul>
+<h2>Errors and edge cases</h2>
+<ul>
+    <li>No keys configured → <code>input()</code> empty; <code>submit()</code> fails with a clear message.</li>
+    <li>Poster directory create failure is warned; metadata may still save.</li>
+    <li>Remote image download needs cURL; missing cURL skips local poster.</li>
+    <li>Keep API keys private; never commit real keys into the repo.</li>
+</ul>
 
-        <h3>Validation and behaviour</h3>
-        <ul>
-            <li>Returns an error result when no API keys are configured.</li>
-            <li>Rejects torrent IDs below one.</li>
-            <li>If the URL is empty, returns a successful skipped result and leaves existing metadata unchanged.</li>
-            <li>Rejects URLs longer than 100 characters.</li>
-            <li>Identifies the provider and fetches the metadata.</li>
-            <li>Attempts to download the remote poster into <code>TMDB_PATH</code>.</li>
-            <li>Updates an existing <code>tmdb</code> row for the torrent, or inserts a new one.</li>
-            <li>Updates the torrent's <code>tmdb</code> and <code>poster</code> fields.</li>
-        </ul>
-
-        <h3>Return value</h3>
-        <p>Returns an associative array. Common keys are:</p>
-        <table>
-            <thead><tr><th>Key</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>success</code></td><td>Whether the operation succeeded.</td></tr>
-                <tr><td><code>message</code></td><td>Translated result or error message.</td></tr>
-                <tr><td><code>skipped</code></td><td>Present when no URL was supplied and the operation was skipped.</td></tr>
-                <tr><td><code>provider</code></td><td>Provider identifier, such as <code>tmdb</code>, <code>omdb</code> or <code>rawg</code>.</td></tr>
-                <tr><td><code>data</code></td><td>Fetched metadata array.</td></tr>
-                <tr><td><code>poster</code></td><td>Local poster filename when the image was saved successfully.</td></tr>
-            </tbody>
-        </table>
-        <pre><code>$result = TmdbHelper::submit($torrentId, $submittedUrl);
-
-if ($result['success']) {
-    // Metadata saved, or the empty URL was intentionally skipped.
-} else {
-    // Display or log the returned error message.
-    $message = $result['message'] ?? '';
-}</code></pre>
-        <p>The method catches <code>Throwable</code> and returns the exception message in the result array. It does not throw that exception back to the caller.</p>
-        <p>A successful metadata save does not depend on successfully saving a local poster. The metadata can still be stored when the poster download fails.</p>
-    </section>
-
-    <section id="details">
-        <h2>Retrieve saved metadata</h2>
-        <h3><code>getDetails(int $torrentId): array</code></h3>
-        <p>Loads the stored metadata row for a torrent from the <code>tmdb</code> table.</p>
-        <ul>
-            <li><code>$torrentId</code> — torrent ID.</li>
-        </ul>
-        <p>Returns an empty array when the ID is invalid or no metadata record exists.</p>
-        <p>When a record exists, the method returns the stored values using both current and compatibility field names:</p>
-        <table>
-            <thead><tr><th>Returned key</th><th>Meaning</th></tr></thead>
-            <tbody>
-                <tr><td><code>title</code>, <code>name</code></td><td>Media title.</td></tr>
-                <tr><td><code>plot</code>, <code>descr</code></td><td>Plot or description.</td></tr>
-                <tr><td><code>genre</code></td><td>Genres.</td></tr>
-                <tr><td><code>actor</code>, <code>actors</code></td><td>Stored actor string.</td></tr>
-                <tr><td><code>date</code></td><td>Release or first-air date.</td></tr>
-                <tr><td><code>year</code></td><td>Year extracted from the stored date.</td></tr>
-                <tr><td><code>image</code>, <code>poster</code></td><td>Remote image URL.</td></tr>
-                <tr><td><code>url</code></td><td>Provider page URL.</td></tr>
-                <tr><td><code>trailer</code></td><td>Trailer URL, when available.</td></tr>
-                <tr><td><code>duration</code>, <code>runtime</code></td><td>Runtime or episode runtime.</td></tr>
-                <tr><td><code>producer</code></td><td>Production company or director information.</td></tr>
-                <tr><td><code>season</code></td><td>Season count when supplied by the provider.</td></tr>
-                <tr><td><code>episodes</code></td><td>Episode count when supplied by the provider.</td></tr>
-                <tr><td><code>status</code></td><td>Provider status.</td></tr>
-                <tr><td><code>type</code></td><td>Media type.</td></tr>
-                <tr><td><code>source</code></td><td>Provider that supplied the metadata.</td></tr>
-                <tr><td><code>id_tmdb</code></td><td>TMDB numeric ID, or zero for other providers.</td></tr>
-                <tr><td><code>_raw</code></td><td>Original database row.</td></tr>
-            </tbody>
-        </table>
-        <pre><code>$details = TmdbHelper::getDetails($torrentId);
-
-if ($details !== []) {
-    echo e($details['title']);
-    echo e($details['year']);
-}</code></pre>
-    </section>
-
-    <section id="actors">
-        <h2>Parse actor information</h2>
-        <h3><code>parseActors(string $raw, int $limit = 6): array</code></h3>
-        <p>Converts the stored actor string into a structured list suitable for templates.</p>
-        <p>The stored format uses:</p>
-        <pre><code>name*character*imageUrl&amp;name*character*imageUrl</code></pre>
-        <ul>
-            <li><code>$raw</code> — stored actor string.</li>
-            <li><code>$limit</code> — maximum number of actors to return. Defaults to six.</li>
-        </ul>
-        <p>Each returned item contains:</p>
-        <ul>
-            <li><code>name</code> — actor name.</li>
-            <li><code>character</code> — character played.</li>
-            <li><code>image</code> — full image URL, when available.</li>
-        </ul>
-        <p>Empty entries and entries without a name are skipped. The method stops after reaching the requested limit.</p>
-        <pre><code>$actors = TmdbHelper::parseActors(
-    $details['actor'] ?? '',
-    6
-);
-
-foreach ($actors as $actor) {
-    echo e($actor['name']);
-    echo e($actor['character']);
-}</code></pre>
-    </section>
-
-    <section id="api-link">
-        <h2>Fetch metadata without saving it</h2>
-        <h3><code>api_link(string $link): array</code></h3>
-        <p>Identifies the provider from a full URL and calls the appropriate provider lookup method.</p>
-        <p>Unlike <code>submit()</code>, this method does not insert or update torrent metadata and does not save a local poster.</p>
-        <p>It returns the provider metadata array when successful. Invalid URLs, unsupported providers, missing API keys and provider errors are handled through the application's <code>error()</code> function.</p>
-        <pre><code>$metadata = TmdbHelper::api_link(
-    'https://www.themoviedb.org/movie/12345'
-);</code></pre>
-    </section>
-
-    <section id="providers">
-        <h2>Supported provider URLs</h2>
-        <table>
-            <thead><tr><th>Provider</th><th>URL format</th><th>Lookup</th></tr></thead>
-            <tbody>
-                <tr><td>TMDB</td><td><code>themoviedb.org/movie/{id}</code></td><td>Movie metadata.</td></tr>
-                <tr><td>TMDB</td><td><code>themoviedb.org/tv/{id}</code></td><td>TV metadata.</td></tr>
-                <tr><td>IMDb</td><td><code>imdb.com/title/tt...</code></td><td>OMDb title lookup.</td></tr>
-                <tr><td>RAWG</td><td><code>rawg.io/games/{slug}</code></td><td>Video game metadata.</td></tr>
-            </tbody>
-        </table>
-
-        <h3>TMDB data</h3>
-        <p>TMDB lookups request credits and videos along with the main movie or TV record. The helper extracts the title, genres, overview, cast, release date, poster, provider URL, trailer, runtime, production companies, seasons, episodes and status.</p>
-        <p>Up to 15 cast members are stored in the actor string. The first matching YouTube trailer is selected.</p>
-
-        <h3>IMDb / OMDb data</h3>
-        <p>IMDb URLs are resolved through OMDb using the IMDb title ID. The helper requests the full plot and extracts the title, genre, plot, actors, release date, poster, IMDb URL, runtime and director.</p>
-
-        <h3>RAWG data</h3>
-        <p>RAWG game lookups use the game slug. The helper extracts the game name, genres, description, release date, background image, website and platforms.</p>
-    </section>
-
-    <section id="poster">
-        <h2>Poster storage</h2>
-        <p>During <code>submit()</code>, the helper attempts to download the provider's remote poster into <code>TMDB_PATH</code>.</p>
-        <p>The local filename is based on the torrent ID. When PHP GD and WebP support are available, the image is converted to WebP. Otherwise, the original supported image extension is retained.</p>
-        <p>The returned <code>poster</code> value is the local filename. The torrent's <code>poster</code> field is updated with this value, or an empty string when no local poster was saved.</p>
-        <p>The original remote image URL is stored separately in the metadata record's <code>image</code> field.</p>
-    </section>
-
-    <section id="private-methods">
-        <h2>Internal methods</h2>
-        <p>The following methods are private and are used internally by the helper:</p>
-        <table>
-            <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>saveImage()</code></td><td>Downloads a remote image and attempts WebP conversion.</td></tr>
-                <tr><td><code>identifyProvider()</code></td><td>Extracts provider, media type and identifier from a URL.</td></tr>
-                <tr><td><code>tmdbLookup()</code></td><td>Fetches TMDB movie or TV information.</td></tr>
-                <tr><td><code>omdbLookup()</code></td><td>Fetches OMDb information using an IMDb ID.</td></tr>
-                <tr><td><code>rawgLookup()</code></td><td>Fetches RAWG game information.</td></tr>
-                <tr><td><code>request()</code></td><td>Shared cURL request and JSON response handler.</td></tr>
-                <tr><td><code>sqlDate()</code></td><td>Converts a date to <code>Y-m-d 00:00:00</code>, or null when invalid.</td></tr>
-                <tr><td><code>requireKey()</code></td><td>Checks whether a provider API key is configured.</td></tr>
-            </tbody>
-        </table>
-        <p>These methods should be called through the public interface rather than directly.</p>
-    </section>
-
-    <section id="notes">
-        <h2>Implementation notes</h2>
-        <ul>
-            <li>Requires PHP cURL for provider requests and poster downloads.</li>
-            <li>Requires valid provider API keys for the selected lookup.</li>
-            <li>TMDB supports a Bearer token when the configured key has the JWT-style three-part format; otherwise the key is sent as an API query parameter.</li>
-            <li>Provider requests use HTTPS, certificate verification, connection timeouts and request timeouts.</li>
-            <li>The helper stores metadata in the <code>tmdb</code> table and updates the related torrent row.</li>
-            <li>Call <code>submit()</code> only after the torrent has been created and its ID is available.</li>
-            <li>Validate the submitted URL and ensure the member has permission to edit the torrent before calling the helper.</li>
-            <li>Escape metadata before displaying it in HTML. Provider responses are external data and should not be trusted as ready-to-render HTML.</li>
-        </ul>
-    </section>
-</article>
+<h2>Related files</h2>
+<ul>
+    <li><code>Backend/paths.php</code> (<code>TMDB_PATH</code>)</li>
+    <li><code>Backend/config/defaults.php</code> / site settings for API keys</li>
+    <li>Torrent upload/edit and detail pages</li>
+    <li><code>storage/tmdb/</code> (typical poster storage)</li>
+    <li><code>Backend/Libs/DB.php</code></li>
+</ul>

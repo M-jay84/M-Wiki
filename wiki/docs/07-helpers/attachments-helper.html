@@ -1,143 +1,147 @@
+<div class="eyebrow">HELPER CLASSES</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>AttachmentsHelper</h1>
-        <p class="lead">Manages forum attachments, including uploads, database records, file lookup, retrieval and deletion.</p>
-    </header>
+<h1>Attachments Helper</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p><code>Backend\Libs\Helpers\AttachmentsHelper</code> works with the <code>attachments</code> database table and the directory defined by <code>ATTACHMENT_PATH</code>.</p>
-        <p>It supports the newer attachment filename format and older hash-based filenames, allowing existing attachments to continue working after the storage naming scheme changes.</p>
-        <p>Supported extensions are:</p>
-        <ul>
-            <li>Images: <code>webp</code>, <code>jpg</code>, <code>jpeg</code>, <code>png</code>, <code>gif</code>.</li>
-            <li>Archives: <code>zip</code>, <code>rar</code>.</li>
-        </ul>
-        <p>Image uploads are checked against their actual image MIME type. Images are passed through the application's <code>save_image()</code> helper; archives are moved without image processing.</p>
-    </section>
+<p class="lead">
+    Manages forum attachment uploads, disk lookup, listing and
+    deletion for both the current and legacy filename schemes.
+</p>
 
-    <section id="storage">
-        <h2>Storage format</h2>
-        <p>New attachment files use this naming scheme:</p>
-        <pre><code>{userId}.{topicId}.{postId}.{attachmentId}.{ext}</code></pre>
-        <p>Legacy files use a hash-based name:</p>
-        <pre><code>{file_hash}.data
-{file_hash}.{ext}</code></pre>
-        <p>The legacy hash is validated as either 32 or 50 hexadecimal characters before it is used to construct a file path.</p>
-        <p>The helper searches for the new filename first and then falls back to legacy filenames.</p>
-    </section>
+<h2>Purpose</h2>
+<p>
+    <code>AttachmentsHelper</code> stores forum post files under
+    <code>ATTACHMENT_PATH</code>, keeps rows in the
+    <code>attachments</code> table, and resolves files whether they
+    use the new naming scheme or older hash-based names.
+</p>
 
-    <section id="delete-all">
-        <h2>Delete attachments</h2>
-        <h3><code>deleteAll(int $id, bool $byPost = false): void</code></h3>
-        <p>Deletes all attachments belonging to a post or topic.</p>
-        <table>
-            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>$id</code></td><td>Post ID when <code>$byPost</code> is true, otherwise topic ID.</td></tr>
-                <tr><td><code>$byPost</code></td><td>When true, selects by <code>content_id</code>. When false, selects by <code>topicid</code>.</td></tr>
-            </tbody>
-        </table>
-        <p>The method finds and removes the stored file, also sweeps for matching legacy hash files, and deletes the corresponding database row.</p>
-        <p>Invalid IDs and posts or topics without attachment rows are ignored.</p>
-        <pre><code>// Delete attachments for one post.
-AttachmentsHelper::deleteAll($postId, true);
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/AttachmentsHelper.php</code></pre>
 
-// Delete all attachments belonging to a topic.
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/AttachmentsHelper.php">
+        Backend/Libs/Helpers/AttachmentsHelper.php
+    </a>
+</p>
+
+<h2>How it works</h2>
+
+<h3>Allowed types</h3>
+<ul>
+    <li>Images: <code>webp</code>, <code>jpg</code>, <code>jpeg</code>, <code>png</code>, <code>gif</code></li>
+    <li>Archives: <code>zip</code>, <code>rar</code></li>
+</ul>
+
+<h3>On-disk naming</h3>
+<pre><code>New:  {userId}.{topicId}.{postId}.{attachmentId}.{ext}
+Legacy: {file_hash}.data | {file_hash}.{ext}</code></pre>
+<p>
+    Lookup tries the new name first, then validates a 32- or 50-char
+    hex <code>file_hash</code> and searches legacy paths.
+</p>
+
+<h3>Upload flow</h3>
+<ol>
+    <li>Reads multi-file input <code>$_FILES['file']</code>.</li>
+    <li>Requires valid <code>postid</code>, <code>topicid</code> and logged-in user.</li>
+    <li>Rejects bad extensions / image MIME mismatches via redirect.</li>
+    <li>Inserts DB row with a random 50-byte hex hash (legacy column).</li>
+    <li>Saves image via <code>save_image()</code> (max 1600×1600, optional WebP) or moves archives with <code>move_uploaded_file()</code>.</li>
+    <li>Rolls back the DB row if the file never lands on disk.</li>
+</ol>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>ATTACHMENT_PATH</code> (from paths)</li>
+    <li><code>Backend\Libs\DB</code>, <code>Backend\Libs\Auth</code></li>
+    <li><code>save_image()</code> when available (images)</li>
+    <li><code>redirect()</code>, <code>__()</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+<table>
+    <thead><tr><th>Table</th><th>Fields used</th><th>Operations</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><code>attachments</code></td>
+            <td><code>id</code>, <code>content_id</code>, <code>user_id</code>, <code>topicid</code>, <code>filename</code>, <code>file_hash</code>, <code>file_size</code>, <code>upload_date</code></td>
+            <td>SELECT, INSERT, DELETE</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Public API</h2>
+
+<h3>deleteAll</h3>
+<pre><code>public static function deleteAll(int $id, bool $byPost = false): void</code></pre>
+<p>
+    <code>$byPost = true</code> → filter by <code>content_id</code> (post).
+    Otherwise filter by <code>topicid</code>. Removes files (new + legacy)
+    then deletes each DB row. Ignores <code>$id &lt; 1</code>.
+</p>
+<pre><code>AttachmentsHelper::deleteAll($postId, true);
 AttachmentsHelper::deleteAll($topicId);</code></pre>
 
-        <h3><code>deleteSelected(array $attachmentIds, int $postId): void</code></h3>
-        <p>Deletes selected attachments belonging to one post.</p>
-        <table>
-            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>$attachmentIds</code></td><td>List of attachment database IDs.</td></tr>
-                <tr><td><code>$postId</code></td><td>Post ID to which the attachments must belong.</td></tr>
-            </tbody>
-        </table>
-        <p>Each attachment is retrieved using both its ID and the supplied post ID. This prevents an attachment belonging to another post from being deleted through this method.</p>
-        <p>Duplicate IDs are removed, invalid IDs are skipped, and both the stored file and database row are deleted.</p>
-        <pre><code>AttachmentsHelper::deleteSelected(
-    [12, 13, 14],
-    $postId
-);</code></pre>
-    </section>
+<h3>deleteSelected</h3>
+<pre><code>public static function deleteSelected(array $attachmentIds, int $postId): void</code></pre>
+<p>
+    Deletes only rows matching both attachment id and post id.
+    Deduplicates ids; skips invalid ones. Callers must still enforce
+    user/staff permission.
+</p>
 
-    <section id="get">
-        <h2>Retrieve attachments</h2>
-        <h3><code>getAttachments(int $contentId): array</code></h3>
-        <p>Returns the attachments belonging to one forum post, including information useful to the attachment display view.</p>
-        <p>Invalid content IDs return an empty array.</p>
-        <p>Each result contains:</p>
-        <table>
-            <thead><tr><th>Key</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>id</code></td><td>Attachment database ID.</td></tr>
-                <tr><td><code>content_id</code></td><td>Associated post ID.</td></tr>
-                <tr><td><code>user_id</code></td><td>Uploader's user ID.</td></tr>
-                <tr><td><code>topicid</code></td><td>Associated topic ID.</td></tr>
-                <tr><td><code>filename</code></td><td>Original filename stored in the database.</td></tr>
-                <tr><td><code>file_hash</code></td><td>Legacy-compatible file hash.</td></tr>
-                <tr><td><code>file_size</code></td><td>Stored file size.</td></tr>
-                <tr><td><code>extension</code></td><td>Extension from the original filename.</td></tr>
-                <tr><td><code>stored_extension</code></td><td>Extension of the actual stored file.</td></tr>
-                <tr><td><code>mime</code></td><td>Detected image MIME type, where available.</td></tr>
-                <tr><td><code>is_image</code></td><td>Whether the stored file is a recognised image.</td></tr>
-                <tr><td><code>is_archive</code></td><td>Whether the original filename has a ZIP or RAR extension.</td></tr>
-                <tr><td><code>data_path</code></td><td>Resolved absolute file path, or an empty string.</td></tr>
-                <tr><td><code>has_data</code></td><td>Whether the stored file exists.</td></tr>
-            </tbody>
-        </table>
-        <p>Image MIME detection uses the actual file bytes through <code>getimagesize()</code>. Legacy files ending in <code>.data</code> can have their stored extension inferred from the detected MIME type.</p>
-        <pre><code>$attachments = AttachmentsHelper::getAttachments($postId);
+<h3>getAttachments</h3>
+<pre><code>public static function getAttachments(int $contentId): array</code></pre>
+<p>Returns enriched rows for one post (empty array if invalid id).</p>
+<table>
+    <thead><tr><th>Key</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td><code>id</code>, <code>content_id</code>, <code>user_id</code>, <code>topicid</code></td><td>IDs</td></tr>
+        <tr><td><code>filename</code>, <code>file_hash</code>, <code>file_size</code></td><td>Stored metadata</td></tr>
+        <tr><td><code>extension</code>, <code>stored_extension</code></td><td>Original vs on-disk ext</td></tr>
+        <tr><td><code>mime</code>, <code>is_image</code>, <code>is_archive</code></td><td>Type flags</td></tr>
+        <tr><td><code>data_path</code>, <code>has_data</code></td><td>Resolved path / exists</td></tr>
+    </tbody>
+</table>
+<p>Do not expose <code>data_path</code> raw to the browser; serve via a controlled route.</p>
 
-foreach ($attachments as $attachment) {
-    if ($attachment['is_image']) {
-        // Display image attachment.
-    }
-}</code></pre>
-    </section>
-
-    <section id="upload">
-        <h2>Upload attachments</h2>
-        <h3><code>set_attachment(array $data = []): void</code></h3>
-        <p>Processes the multi-file upload submitted through <code>$_FILES['file']</code>.</p>
-        <p>Expected data keys:</p>
-        <table>
-            <thead><tr><th>Key</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>postid</code></td><td>Post ID receiving the attachments.</td></tr>
-                <tr><td><code>topicid</code></td><td>Topic ID associated with the post.</td></tr>
-            </tbody>
-        </table>
-        <p>The method obtains the uploader from <code>Auth::id()</code>. It ignores missing or invalid upload input, checks that each file was uploaded through PHP's upload mechanism, and checks the file size and extension.</p>
-        <p>Image files are checked against their expected MIME type. The helper then stores an attachment record and saves the physical file using the new naming scheme.</p>
-        <p>Images are processed using <code>save_image()</code>, which handles resizing and optional WebP conversion. ZIP and RAR archives are moved as uploaded.</p>
-        <pre><code>AttachmentsHelper::set_attachment([
+<h3>set_attachment</h3>
+<pre><code>public static function set_attachment(array $data = []): void</code></pre>
+<p>Expected keys: <code>postid</code>, <code>topicid</code>. No return value.</p>
+<pre><code>AttachmentsHelper::set_attachment([
     'postid'  => $postId,
     'topicid' => $topicId,
 ]);</code></pre>
-        <p>The method does not return a result array. Invalid extensions or image MIME mismatches use the application's redirect and message handling.</p>
-    </section>
 
-    <section id="internal">
-        <h2>Internal file lookup</h2>
-        <h3><code>findFile(array $row): string</code></h3>
-        <p>Private method. Resolves an attachment database row to its physical file path.</p>
-        <p>It checks the newer user/topic/post/attachment filename first, then validates and searches the legacy hash-based filenames.</p>
-        <p>Returns an absolute path or an empty string when the file cannot be found.</p>
-    </section>
+<h3>findFile (private)</h3>
+<pre><code>private static function findFile(array $row): string</code></pre>
+<p>Resolves a row to an absolute path, or <code>''</code>.</p>
 
-    <section id="notes">
-        <h2>Implementation notes</h2>
-        <ul>
-            <li>Requires <code>RUNAPP</code>, <code>ATTACHMENT_PATH</code>, the database class and the authentication class.</li>
-            <li>Uploads expect a multi-file input named <code>file</code>.</li>
-            <li>Deletion removes database rows as well as matching files on disk.</li>
-            <li><code>deleteSelected()</code> checks attachment ownership by post ID, but callers must still enforce the appropriate user or staff permission before invoking it.</li>
-            <li><code>getAttachments()</code> returns the physical path. Views should use a controlled route or appropriate file-serving logic rather than exposing server filesystem paths directly.</li>
-            <li>Legacy lookup support allows older attachments to remain accessible during storage migrations.</li>
-        </ul>
-    </section>
-</article>
+<h2>Examples of use</h2>
+<pre><code>use Backend\Libs\Helpers\AttachmentsHelper;
+
+$files = AttachmentsHelper::getAttachments($postId);
+foreach ($files as $file) {
+    if ($file['is_image'] && $file['has_data']) {
+        // render image via safe download/view route
+    }
+}
+
+AttachmentsHelper::deleteSelected([12, 13], $postId);</code></pre>
+
+<h2>Errors and edge cases</h2>
+<ul>
+    <li>Bad extension / MIME → redirect with message; stops the request.</li>
+    <li>Failed disk write → DB row deleted.</li>
+    <li>PDO insert failure → that file is skipped; others continue.</li>
+    <li>Missing upload array or guest / invalid ids → silent return.</li>
+</ul>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>Backend/paths.php</code> (<code>ATTACHMENT_PATH</code>)</li>
+    <li><code>Backend/Libs/Auth.php</code>, <code>Backend/Libs/DB.php</code></li>
+    <li>Forum post create/edit/delete pages</li>
+    <li><code>storage/</code> attachments directory</li>
+</ul>

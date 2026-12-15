@@ -50,6 +50,10 @@
             {
                 "title": "Web Server Access Rules",
                 "file": "docs/01-core/web-server-access-rules.html"
+            },
+            {
+                "title": "Architecture Overview",
+                "file": "docs/01-core/architecture-overview.html"
             }
         ]
     },
@@ -228,7 +232,7 @@
         "items": [
             {
                 "title": "Pages",
-                "file": "docs/08-pages/soon.html"
+                "file": "docs/08-pages/page-builder.html"
             }
         ]
     },
@@ -294,6 +298,63 @@
             {
                 "title": "Email System",
                 "file": "docs/13-mail/email-system.html"
+            }
+        ]
+    },
+    {
+        "section": "Guides",
+        "items": [
+            {
+                "title": "Security Checklist",
+                "file": "docs/14-guides/security-checklist.html"
+            },
+            {
+                "title": "Troubleshooting",
+                "file": "docs/14-guides/troubleshooting.html"
+            },
+            {
+                "title": "Local Development",
+                "file": "docs/14-guides/local-development.html"
+            },
+            {
+                "title": "Extending M-BiTsy",
+                "file": "docs/14-guides/extending-mbitsy.html"
+            },
+            {
+                "title": "Coding Conventions",
+                "file": "docs/14-guides/coding-conventions.html"
+            },
+            {
+                "title": "Permissions and Groups",
+                "file": "docs/14-guides/permissions-and-groups.html"
+            },
+            {
+                "title": "Passkey and Download",
+                "file": "docs/14-guides/passkey-and-download.html"
+            },
+            {
+                "title": "Ratio, HnR and Freeleech",
+                "file": "docs/14-guides/ratio-hnr-freeleech.html"
+            },
+            {
+                "title": "Cleanup and Tasks",
+                "file": "docs/14-guides/cleanup-and-tasks.html"
+            },
+            {
+                "title": "External vs Internal Torrents",
+                "file": "docs/14-guides/external-vs-internal-torrents.html"
+            },
+            {
+                "title": "Admin Map",
+                "file": "docs/14-guides/admin-map.html"
+            },
+            {
+                "title": "Upgrades and Migrations",
+                "file": "docs/14-guides/upgrades-and-migrations.html"
+            },
+            {
+                "title": "Glossary",
+                "file": "docs/14-guides/glossary.html"
             }
         ]
     }

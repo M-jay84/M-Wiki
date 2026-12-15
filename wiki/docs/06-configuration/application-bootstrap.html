@@ -1,155 +1,91 @@
+<div class="eyebrow">CONFIGURATION</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>Application Bootstrap and Paths</h1>
-        <p class="lead">How M-BiTsy prepares the PHP environment, defines storage paths, loads classes and starts a visitor session.</p>
-    </header>
+<h1>Application Bootstrap and Paths</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p>The application bootstrap is responsible for preparing the environment before a routed page is loaded.</p>
-        <p>The main files are:</p>
-        <ul>
-            <li><code>index.php</code> — front controller.</li>
-            <li><code>Backend/init.php</code> — startup sequence.</li>
-            <li><code>Backend/paths.php</code> — request guard and storage paths.</li>
-            <li><code>Backend/config/config.php</code> — database connection details and public URLs.</li>
-            <li><code>Backend/config/defaults.php</code> — default site settings.</li>
-        </ul>
-    </section>
+<p class="lead">
+    How M-BiTsy prepares the PHP environment, defines storage paths,
+    loads classes, settings, session, language and authentication.
+</p>
 
-    <section id="baseroot">
-        <h2>Project root: BASEROOT</h2>
-        <p><code>BASEROOT</code> is defined by <code>index.php</code> before the application is loaded.</p>
-        <p>It contains the absolute filesystem path to the project root, resolved using <code>realpath(__DIR__)</code> with <code>__DIR__</code> as a fallback.</p>
-        <pre><code>define('BASEROOT', $baseRoot);</code></pre>
-        <p>It is used to build filesystem paths when including application files.</p>
-        <p><strong>Important:</strong> <code>BASEROOT</code> is a filesystem location, not a public website URL. Do not print it into page HTML or use it to build visitor-facing links.</p>
-    </section>
+<h2>Purpose</h2>
+<p>
+    Bootstrap runs once from <code>index.php</code> before routing.
+    Order is fixed: later steps depend on earlier ones.
+</p>
 
-    <section id="paths">
-        <h2>Storage path constants</h2>
-        <p>Source: <code>Backend/paths.php</code>.</p>
-        <p>This file defines the <code>RUNAPP</code> request guard and the absolute filesystem paths used by the application.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/index.php
+M-BiTsy/Backend/init.php
+M-BiTsy/Backend/paths.php</code></pre>
 
-        <h3>Request guard</h3>
-        <pre><code>define('RUNAPP', true);</code></pre>
-        <p>Backend function files use this constant to prevent direct execution. They contain a guard similar to:</p>
-        <pre><code>defined('RUNAPP') or exit('No direct access');</code></pre>
-        <p>The intended entry point is the application front controller, which loads the bootstrap and defines this constant before loading guarded files.</p>
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php">Backend/init.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/paths.php">Backend/paths.php</a></li>
+</ul>
 
-        <h3>Defined paths</h3>
-        <table>
-            <thead><tr><th>Constant</th><th>Directory</th><th>Purpose</th></tr></thead>
-            <tbody>
-                <tr><td><code>ATTACHMENT_PATH</code></td><td><code>storage/attachments</code></td><td>Uploaded attachments.</td></tr>
-                <tr><td><code>AVATAR_PATH</code></td><td><code>storage/avatars</code></td><td>Member avatar files.</td></tr>
-                <tr><td><code>CACHE_PATH</code></td><td><code>storage/cache</code></td><td>Application cache files.</td></tr>
-                <tr><td><code>IMAGE_PATH</code></td><td><code>storage/images</code></td><td>Site images and image resources.</td></tr>
-                <tr><td><code>LANG_PATH</code></td><td><code>storage/language</code></td><td>Language packs.</td></tr>
-                <tr><td><code>LOG_PATH</code></td><td><code>storage/logs</code></td><td>Application and tracker logs.</td></tr>
-                <tr><td><code>NFOS_PATH</code></td><td><code>storage/nfos</code></td><td>Torrent NFO files.</td></tr>
-                <tr><td><code>THEME_PATH</code></td><td><code>storage/theme</code></td><td>Installed themes and their assets.</td></tr>
-                <tr><td><code>TORRENT_PATH</code></td><td><code>storage/torrents</code></td><td>Uploaded torrent files.</td></tr>
-                <tr><td><code>TMDB_PATH</code></td><td><code>storage/tmdb</code></td><td>TMDB-related stored resources.</td></tr>
-            </tbody>
-        </table>
-        <p>All these constants are absolute disk paths created from <code>BASEROOT</code>.</p>
-        <pre><code>$avatarFile = AVATAR_PATH . '/user_10.webp';
-$logFile = LOG_PATH . '/error_php.log';</code></pre>
-        <p>Use the path constants for filesystem operations. Use <code>URLROOT</code> and <code>url()</code> when creating public links.</p>
-    </section>
+<h2>How it works</h2>
 
-    <section id="bootstrap">
-        <h2>Bootstrap: Backend/init.php</h2>
-        <p>The bootstrap is loaded once from <code>index.php</code>. Its order is intentional because later components depend on earlier ones.</p>
+<h3>BASEROOT</h3>
+<p>
+    Defined in <code>index.php</code> as the absolute project root
+    (<code>realpath(__DIR__)</code>). Filesystem only — never use as a public URL.
+</p>
 
-        <h3>1. Load paths</h3>
-        <p>Includes <code>Backend/paths.php</code>. This defines <code>RUNAPP</code> and the storage constants before error logging is configured.</p>
+<h3>paths.php</h3>
+<p>Defines <code>RUNAPP</code> and absolute storage constants from <code>BASEROOT</code>:</p>
+<table>
+    <thead><tr><th>Constant</th><th>Directory</th></tr></thead>
+    <tbody>
+        <tr><td><code>ATTACHMENT_PATH</code></td><td><code>storage/attachments</code></td></tr>
+        <tr><td><code>AVATAR_PATH</code></td><td><code>storage/avatars</code></td></tr>
+        <tr><td><code>CACHE_PATH</code></td><td><code>storage/cache</code></td></tr>
+        <tr><td><code>IMAGE_PATH</code></td><td><code>storage/images</code></td></tr>
+        <tr><td><code>LANG_PATH</code></td><td><code>storage/language</code></td></tr>
+        <tr><td><code>LOG_PATH</code></td><td><code>storage/logs</code></td></tr>
+        <tr><td><code>NFOS_PATH</code></td><td><code>storage/nfos</code></td></tr>
+        <tr><td><code>THEME_PATH</code></td><td><code>storage/theme</code></td></tr>
+        <tr><td><code>TORRENT_PATH</code></td><td><code>storage/torrents</code></td></tr>
+        <tr><td><code>TMDB_PATH</code></td><td><code>storage/tmdb</code></td></tr>
+    </tbody>
+</table>
+<p>Guarded files: <code>defined('RUNAPP') or exit('No direct access');</code></p>
 
-        <h3>2. Register error handlers</h3>
-        <p>Includes <code>error_functions.php</code>, defines the application error-mode constants and calls <code>error_register_handlers()</code>.</p>
-        <p>The supplied source sets:</p>
-        <pre><code>APP_TESTING = false
-LOG_PHP_ERRORS = false</code></pre>
-        <p>Testing mode controls whether detailed exception and fatal-error information is displayed. PHP error logging controls whether non-fatal PHP errors are written to the PHP error log.</p>
+<h3>init.php load order</h3>
+<ol>
+    <li><strong>paths.php</strong> — disk constants</li>
+    <li><strong>error_functions.php</strong> — <code>APP_TESTING</code>, <code>LOG_PHP_ERRORS</code>, handlers</li>
+    <li><strong>Autoloader</strong> — <code>Backend\*</code> → <code>BASEROOT/Backend/…</code></li>
+    <li><strong>config.php</strong> + <code>DB::loadSettings(cache.php)</code> → <code>CONFIG</code></li>
+    <li><strong>Timezone + session</strong> — <code>MBITSYSESSID</code>, HttpOnly, SameSite=Lax, Secure on HTTPS</li>
+    <li><strong>language_functions.php</strong> + <code>load_language()</code></li>
+    <li><strong>helper_functions.php</strong></li>
+    <li><strong>tracker_functions.php</strong>, <strong>bbcode_functions.php</strong></li>
+    <li><strong>router_functions.php</strong></li>
+    <li><strong>Auth::user(true)</strong> — session/remember-me + cleanup tick</li>
+</ol>
 
-        <h3>3. Register the class autoloader</h3>
-        <p>Registers a namespace-based autoloader for classes beginning with <code>Backend\</code>.</p>
-        <p>The namespace is converted into a filesystem path under <code>BASEROOT</code>.</p>
-        <pre><code>Backend\Libs\DB
+<h2>Dependencies</h2>
+<ul>
+    <li>Writable storage directories for logs/cache/uploads</li>
+    <li>Valid <code>Backend/config/config.php</code> DB credentials</li>
+</ul>
 
-maps to:
+<h2>Database interaction</h2>
+<p>
+    Settings load may query <code>settings</code> when the PHP cache is missing.
+    Auth may touch <code>users</code> / <code>guests</code>.
+</p>
 
-Backend/Libs/DB.php</code></pre>
-        <p>Classes outside the <code>Backend\</code> namespace are ignored by this autoloader.</p>
+<h2>Examples of use</h2>
+<pre><code>// index.php (simplified)
+define('BASEROOT', realpath(__DIR__) ?: __DIR__);
+require BASEROOT . '/Backend/init.php';
+router_dispatch();</code></pre>
 
-        <h3>4. Load environment configuration and site settings</h3>
-        <p>Includes <code>Backend/config/config.php</code>, then uses <code>DB::loadSettings()</code> to load the settings cache or retrieve settings from the database.</p>
-        <p>The returned array is defined as the global <code>CONFIG</code> constant.</p>
-
-        <h3>5. Configure timezone and session</h3>
-        <p>Sets the PHP default timezone from <code>CONFIG['TIMEZONE']</code>, falling back to <code>Europe/London</code>.</p>
-        <p>Starts a session if one is not already active.</p>
-        <p>The session name is:</p>
-        <pre><code>MBITSYSESSID</code></pre>
-        <p>Session cookie settings:</p>
-        <ul>
-            <li><code>HttpOnly</code> — prevents ordinary JavaScript access to the session cookie.</li>
-            <li><code>SameSite=Lax</code> — provides a basic cross-site request restriction.</li>
-            <li><code>Secure</code> — enabled when the request is detected as HTTPS.</li>
-            <li><code>use_strict_mode</code> — rejects uninitialised session IDs.</li>
-        </ul>
-
-        <h3>6. Load the language system</h3>
-        <p>Includes <code>language_functions.php</code> and calls <code>load_language()</code>.</p>
-        <p>Language selection follows:</p>
-        <ol>
-            <li><code>$_SESSION['language']</code></li>
-            <li><code>CONFIG['DEFAULTLANG']</code></li>
-            <li><code>english</code></li>
-        </ol>
-
-        <h3>7. Load application helpers</h3>
-        <p>Includes <code>helper_functions.php</code>, providing URL, redirect, form, CSRF, theme, alert and pagination functions.</p>
-
-        <h3>8. Load shared helpers</h3>
-        <p>Includes:</p>
-        <ul>
-            <li><code>tracker_functions.php</code></li>
-            <li><code>bbcode_functions.php</code></li>
-        </ul>
-
-        <h3>9. Load the router</h3>
-        <p>Includes <code>router_functions.php</code>, making the routing functions available to the front controller.</p>
-
-        <h3>10. Identify the visitor</h3>
-        <p>Calls <code>Auth::user(true)</code> to identify the current visitor using the existing session or remember-me authentication flow.</p>
-    </section>
-
-    <section id="load-order">
-        <h2>Why the load order matters</h2>
-        <p>The order prevents functions and classes from being used before their dependencies exist.</p>
-        <ul>
-            <li>Paths must exist before error handlers try to write logs.</li>
-            <li>The autoloader must be registered before the database class is used.</li>
-            <li>Database connection constants must exist before the database class connects.</li>
-            <li>Settings must be loaded before language, theme and other settings-dependent functions are used.</li>
-            <li>The session must be active before language and stylesheet preferences are read.</li>
-            <li>Helper functions must be loaded before pages use them.</li>
-            <li>Authentication is initialised after the supporting application components.</li>
-        </ul>
-        <p>When adding a new startup dependency, place it at the correct point rather than simply appending it to the end of the file.</p>
-    </section>
-
-    <section id="developer-notes">
-        <h2>Developer notes</h2>
-        <ul>
-            <li>Do not define storage paths in individual page files. Use the constants from <code>paths.php</code>.</li>
-            <li>Do not use filesystem paths as browser URLs.</li>
-            <li>Do not include Backend function files directly from public requests. Use the normal bootstrap.</li>
-            <li>Do not move database-dependent code above the database configuration and autoloader.</li>
-            <li>Keep secrets and production connection details out of public repositories.</li>
-        </ul>
-    </section>
-</article>
+<h2>Related files</h2>
+<ul>
+    <li><code>Backend/config/config.php</code>, <code>defaults.php</code>, <code>cache.php</code></li>
+    <li>Wiki: Environment Configuration, Settings Reference</li>
+    <li>Wiki: Request Lifecycle, Front Controller</li>
+</ul>

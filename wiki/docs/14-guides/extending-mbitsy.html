@@ -1,0 +1,35 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Extending M-BiTsy</h1>
+<p class="lead">Minimal recipes while page-level wiki is deferred.</p>
+
+<h2>Add a route / page</h2>
+<ol>
+  <li>Create <code>page/…/name.php</code> (path = URL segments).</li>
+  <li>Open via <code>/segment/name</code>; trailing segments → <code>router_param(0)</code>…</li>
+  <li>Enforce login/permissions yourself; use <code>e()</code>, <code>__()</code>, CSRF on POST.</li>
+</ol>
+
+<h2>Add a setting</h2>
+<ol>
+  <li>Default in <code>Backend/config/defaults.php</code>.</li>
+  <li>Row in <code>settings</code> (<code>name</code>, <code>value</code>, <code>type</code>).</li>
+  <li>Admin UI label if needed; read <code>CONFIG['KEY']</code>.</li>
+  <li><code>DB::rebuildSettingsCache(…)</code> after save.</li>
+</ol>
+
+<h2>Add a helper</h2>
+<ol>
+  <li>Class under <code>Backend/Libs/Helpers/</code>, namespace <code>Backend\Libs\Helpers</code>.</li>
+  <li>Static methods; <code>defined('RUNAPP')</code> guard.</li>
+  <li>Call from pages after bootstrap.</li>
+</ol>
+
+<h2>Add language strings</h2>
+<ol>
+  <li>Same key in <code>storage/language/english.php</code>.</li>
+  <li>Output with <code>__('Key')</code> or <code>__('Hi %s', $name)</code>.</li>
+  <li>Escape HTML with <code>e(__('…'))</code>.</li>
+</ol>
+
+<h2>Related</h2>
+<ul><li>Front controller · Settings · Language · Coding conventions</li></ul>

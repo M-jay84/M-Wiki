@@ -1,0 +1,34 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Ratio, Wait, Freeleech and Hit &amp; Run</h1>
+<p class="lead">End-to-end behaviour across announce, settings and cleanup.</p>
+
+<h2>Ratio accounting</h2>
+<ul>
+  <li>Announce credits <strong>deltas</strong> vs previous peer counters (not full client totals each time).</li>
+  <li>Freeleech torrent: credited download delta = 0; real bytes still stored on <code>snatched</code>.</li>
+  <li><code>users.uploaded</code> / <code>downloaded</code> drive displayed ratio.</li>
+</ul>
+
+<h2>Download wait</h2>
+<p>When members-only wait is enabled, class/ratio/volume bands (<code>CLASS_WAIT</code>, <code>GIGS*</code>, <code>RATIO*</code>, <code>A_WAIT</code>…) delay download for low-ratio users. UI columns may show a wait indicator.</p>
+
+<h2>Freeleech</h2>
+<ul>
+  <li>Per-torrent flag on <code>torrents</code>.</li>
+  <li>Optional auto freeleech for large torrents: <code>FREELEECHGBON</code> + <code>FREELEECHGB</code> (cleanup).</li>
+</ul>
+
+<h2>Hit &amp; Run</h2>
+<ul>
+  <li>Requires <code>HNR_ENABLED</code>.</li>
+  <li>Seed time accumulated on <code>snatched</code> while seeding (<code>left = 0</code>).</li>
+  <li>Cleanup marks HnR when requirements (e.g. <code>HNR_SEEDTIME</code>, grace) are not met.</li>
+  <li>Thresholds: <code>HNR_WARN</code>, <code>HNR_STOP_DL</code>; warnings type <code>HnR</code>.</li>
+  <li>Warning ladder can set <code>downloadbanned</code> (staff must clear) or disable account at high warning counts.</li>
+</ul>
+
+<h2>Ratio warnings</h2>
+<p><code>RATIOWARNENABLE</code> + min download / min ratio / days; cleanup issues or clears “Poor Ratio” warnings.</p>
+
+<h2>Related</h2>
+<ul><li>Announce · Cleanup helper · Snatched helper · Settings reference</li></ul>

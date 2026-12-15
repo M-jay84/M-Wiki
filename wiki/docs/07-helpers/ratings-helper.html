@@ -1,155 +1,108 @@
+<div class="eyebrow">HELPER CLASSES</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>RatingsHelper</h1>
-        <p class="lead">Retrieves torrent star ratings, calculates averages and generates the rating display and submission forms.</p>
-    </header>
+<h1>Ratings Helper</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p><code>Backend\Libs\Helpers\RatingsHelper</code> handles the display side of the torrent rating system.</p>
-        <p>Ratings are stored in the <code>ratings</code> table:</p>
-        <table>
-            <thead><tr><th>Column</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>torrent</code></td><td>Torrent being rated.</td></tr>
-                <tr><td><code>user</code></td><td>Member who submitted the rating.</td></tr>
-                <tr><td><code>rating</code></td><td>Star value, from 1 to 5.</td></tr>
-                <tr><td><code>added</code></td><td>Date and time the rating was added.</td></tr>
-            </tbody>
-        </table>
-        <p>The helper provides four public methods: <code>get()</code>, <code>stars()</code>, <code>overall()</code> and <code>rate()</code>.</p>
-    </section>
+<p class="lead">
+    Loads torrent star ratings (1–5), averages, and builds the
+    overall display and rate forms.
+</p>
 
-    <section id="get">
-        <h2>Retrieve rating data</h2>
-        <h3><code>get(int $id, float $fallbackAvg = 0.0, int $fallbackCount = 0): array</code></h3>
-        <p>Calculates the average rating and vote count for a torrent and checks whether the current member has already rated it.</p>
-        <table>
-            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>$id</code></td><td>Torrent ID.</td></tr>
-                <tr><td><code>$fallbackAvg</code></td><td>Fallback average when the ratings table contains no records.</td></tr>
-                <tr><td><code>$fallbackCount</code></td><td>Fallback vote count when the ratings table contains no records.</td></tr>
-            </tbody>
-        </table>
-        <p>Returns an array containing:</p>
-        <table>
-            <thead><tr><th>Key</th><th>Type</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>average</code></td><td>float</td><td>Average rating, rounded to two decimal places.</td></tr>
-                <tr><td><code>count</code></td><td>int</td><td>Total number of rating records.</td></tr>
-                <tr><td><code>stars</code></td><td>int</td><td>Average rounded to the nearest whole star.</td></tr>
-                <tr><td><code>user_rating</code></td><td>int|null</td><td>Current member's rating, or null when they have not rated.</td></tr>
-            </tbody>
-        </table>
-        <p>If the torrent ID is invalid, the method returns the default values.</p>
-        <p>When rating records exist, the average and count are calculated from the <code>ratings</code> table. When no records exist, the supplied fallback values are used. This supports torrent rows that retain cached rating information.</p>
-        <p>If a member is logged in, the helper performs an additional lookup for that member's rating.</p>
-        <pre><code>$rating = RatingsHelper::get(
-    $torrentId,
-    (float) $torrent->rating,
-    (int) $torrent->numratings
-);
+<h2>Purpose</h2>
+<p>
+    <code>RatingsHelper</code> is display-oriented. It does not insert
+    ratings; the <code>rating/add/{id}</code> route owns writes.
+</p>
 
-echo $rating['average'];
-echo $rating['count'];
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/RatingsHelper.php</code></pre>
 
-if ($rating['user_rating'] !== null) {
-    // The member has already rated this torrent.
-}</code></pre>
-        <p>Use fallback values from the actual torrent fields available in the calling view; the example field names above are illustrative.</p>
-    </section>
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/RatingsHelper.php">
+        Backend/Libs/Helpers/RatingsHelper.php
+    </a>
+</p>
 
-    <section id="stars">
-        <h2>Render star icons</h2>
-        <h3><code>stars(int $filled, string $class = ''): string</code></h3>
-        <p>Returns HTML containing five Font Awesome star icons.</p>
-        <table>
-            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>$filled</code></td><td>Number of filled stars, clamped between 0 and 5.</td></tr>
-                <tr><td><code>$class</code></td><td>Optional CSS class added to the outer <code>stars</code> element.</td></tr>
-            </tbody>
-        </table>
-        <p>Filled stars use <code>fa-star</code>; empty stars use <code>fa-star-o</code>.</p>
-        <pre><code>// Three filled stars and two empty stars.
-echo RatingsHelper::stars(3);
+<h2>How it works</h2>
+<p>
+    <code>get()</code> averages rows in <code>ratings</code> for a
+    torrent. If there are no rows, optional fallback average/count
+    (e.g. cached torrent fields) are used. Logged-in users also get
+    their existing rating. UI helpers render stars and forms from that data.
+</p>
 
-// Add a custom CSS class.
-echo RatingsHelper::stars(4, 'torrent-rating-stars');</code></pre>
-        <p>The optional class is escaped before being inserted into the HTML.</p>
-    </section>
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Backend\Libs\DB</code>, <code>Backend\Libs\Auth</code></li>
+    <li><code>url()</code>, <code>e()</code>, <code>__()</code>, optional <code>csrf_field()</code></li>
+</ul>
 
-    <section id="overall">
-        <h2>Display the overall rating</h2>
-        <h3><code>overall(int $id, float $fallbackAvg = 0.0, int $fallbackCount = 0): string</code></h3>
-        <p>Generates the overall torrent rating display.</p>
-        <p>It uses <code>get()</code> to retrieve the average and vote count.</p>
-        <p>When no ratings exist, it returns a translated <strong>No rating yet</strong> message.</p>
-        <p>When ratings exist, it displays:</p>
-        <ul>
-            <li>Filled and empty stars.</li>
-            <li>Average rating formatted to one decimal place.</li>
-            <li>Total number of votes.</li>
-        </ul>
-        <p>Returns an empty string for an invalid torrent ID.</p>
-        <pre><code>echo RatingsHelper::overall(
-    $torrentId,
-    $fallbackAverage,
-    $fallbackCount
-);</code></pre>
-    </section>
+<h2>Database interaction</h2>
+<table>
+    <thead><tr><th>Table</th><th>Fields</th><th>Operation</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><code>ratings</code></td>
+            <td><code>torrent</code>, <code>user</code>, <code>rating</code>, <code>added</code></td>
+            <td>SELECT only in this helper</td>
+        </tr>
+    </tbody>
+</table>
 
-    <section id="rate">
-        <h2>Display the member rating control</h2>
-        <h3><code>rate(int $id): string</code></h3>
-        <p>Generates the current member's rating display or the form controls used to submit a new rating.</p>
-        <p>Behaviour depends on the visitor's login and rating state.</p>
+<h2>Public API</h2>
 
-        <h3>Invalid torrent</h3>
-        <p>Returns an empty string when the torrent ID is less than one.</p>
+<h3>get</h3>
+<pre><code>public static function get(
+    int $id,
+    float $fallbackAvg = 0.0,
+    int $fallbackCount = 0
+): array</code></pre>
+<table>
+    <thead><tr><th>Key</th><th>Type</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td><code>average</code></td><td>float</td><td>Rounded to 2 decimals</td></tr>
+        <tr><td><code>count</code></td><td>int</td><td>Vote count</td></tr>
+        <tr><td><code>stars</code></td><td>int</td><td>Nearest whole star 0–5</td></tr>
+        <tr><td><code>user_rating</code></td><td>int|null</td><td>Current user’s rating if any</td></tr>
+    </tbody>
+</table>
 
-        <h3>Guest visitor</h3>
-        <p>Displays a login link with the translated label <strong>Login to rate</strong>.</p>
+<h3>stars</h3>
+<pre><code>public static function stars(int $filled, string $class = ''): string</code></pre>
+<p>Clamps <code>$filled</code> to 0–5. Font Awesome <code>fa-star</code> / <code>fa-star-o</code>.</p>
 
-        <h3>Member has already rated</h3>
-        <p>Displays the translated <strong>Your rating</strong> label and the member's saved stars. No further rating forms are generated.</p>
+<h3>overall</h3>
+<pre><code>public static function overall(
+    int $id,
+    float $fallbackAvg = 0.0,
+    int $fallbackCount = 0
+): string</code></pre>
+<p>Empty string for invalid id; “No rating yet” when count is 0; otherwise stars + average + vote count.</p>
 
-        <h3>Member has not rated</h3>
-        <p>Displays five individual POST forms, one for each rating value from 1 to 5.</p>
-        <p>Each form submits to:</p>
-        <pre><code>rating/add/{torrentId}</code></pre>
-        <p>Each form contains a hidden <code>rating</code> field and includes the output of <code>csrf_field()</code> when that helper is available.</p>
-        <pre><code>// Display the rating control for a torrent.
+<h3>rate</h3>
+<pre><code>public static function rate(int $id): string</code></pre>
+<ul>
+    <li>Guest → login link</li>
+    <li>Already rated → static “Your rating” stars</li>
+    <li>Not rated → five POST forms to <code>rating/add/{id}</code> with hidden <code>rating</code> 1–5 and optional CSRF</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>use Backend\Libs\Helpers\RatingsHelper;
+
+$data = RatingsHelper::get($torrentId, $cachedAvg, $cachedCount);
+echo RatingsHelper::overall($torrentId, $cachedAvg, $cachedCount);
 echo RatingsHelper::rate($torrentId);</code></pre>
-    </section>
 
-    <section id="submission">
-        <h2>Rating submission route</h2>
-        <p><code>RatingsHelper</code> generates the rating forms but does not process the submitted rating.</p>
-        <p>The <code>rating/add/{torrentId}</code> route must perform the actual submission checks, including:</p>
-        <ul>
-            <li>Member authentication.</li>
-            <li>CSRF validation.</li>
-            <li>Valid torrent ID.</li>
-            <li>Rating value between 1 and 5.</li>
-            <li>Whether the member has already rated the torrent.</li>
-            <li>Whether the member is permitted to rate that torrent.</li>
-        </ul>
-        <p>The route should prevent duplicate rating records and should not trust the form's hidden rating value without server-side validation.</p>
-    </section>
+<h2>Errors and edge cases</h2>
+<ul>
+    <li>Invalid torrent id → empty / zero defaults.</li>
+    <li>Submit route must validate auth, CSRF, rating 1–5, duplicates and permissions.</li>
+</ul>
 
-    <section id="notes">
-        <h2>Implementation notes</h2>
-        <ul>
-            <li>All methods are static.</li>
-            <li>The helper uses <code>Auth::id()</code> and <code>Auth::check()</code> to determine the current member state.</li>
-            <li>Rating values are expected to be between 1 and 5.</li>
-            <li><code>get()</code> uses fallback values only when the ratings table has no records for the torrent.</li>
-            <li><code>overall()</code> and <code>rate()</code> return HTML strings; they do not print directly.</li>
-            <li>The helper uses Font Awesome star classes for its icons.</li>
-            <li>The actual rating submission logic belongs to the rating route/controller, not this helper.</li>
-        </ul>
-    </section>
-</article>
+<h2>Related files</h2>
+<ul>
+    <li>Route <code>rating/add/…</code></li>
+    <li>Torrent detail pages</li>
+    <li><code>Backend/Libs/Auth.php</code>, <code>Backend/Libs/DB.php</code></li>
+</ul>

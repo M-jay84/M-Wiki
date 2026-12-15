@@ -1,0 +1,29 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Cleanup and Scheduled Tasks</h1>
+<p class="lead">How periodic maintenance runs without a framework scheduler.</p>
+
+<h2>Triggers</h2>
+<ul>
+  <li><strong>Web:</strong> <code>Auth::user(true)</code> in bootstrap → <code>CleanupHelper::autoClean()</code>.</li>
+  <li><strong>Cron (optional):</strong> call <code>autoClean()</code> or <code>run()</code> from CLI so work happens without site traffic.</li>
+</ul>
+
+<h2>Rate limit</h2>
+<p><code>tasks</code> row <code>task = 'cleanup'</code>; interval <code>AUTOCLEANINTERVAL</code> (min 60s). Conditional UPDATE claims the tick so concurrent requests don’t double-run.</p>
+
+<h2>What <code>run()</code> does</h2>
+<ol>
+  <li>Delete stale peers; refresh local torrent seeder/leecher counts</li>
+  <li>Hide long-dead local torrents</li>
+  <li>Seedbonus (separate <code>tasks.bonus</code> / <code>ADDBONUS</code>)</li>
+  <li>VIP expiry, pending signups, log trim</li>
+  <li>Auto freeleech by size</li>
+  <li>Ratio warn, expired warnings, warning ladder</li>
+  <li>Auto invites (rules in code)</li>
+  <li>HnR when enabled</li>
+</ol>
+
+<p>Announce also deletes stale peers for the <em>current</em> torrent on each announce.</p>
+
+<h2>Related</h2>
+<ul><li>Cleanup helper · Auth · Settings · Peers</li></ul>

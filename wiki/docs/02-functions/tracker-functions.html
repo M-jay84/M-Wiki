@@ -4,7 +4,30 @@
         <h1>Tracker Functions</h1>
         <p class="lead">Global utilities for torrent sizes, ratios, health, NFO files, timezone display, image uploads and member names.</p>
     </header>
+<div class="eyebrow">GLOBAL FUNCTIONS</div>
 
+<h2>Purpose</h2>
+<p>
+    Display and utility helpers: secrets, sizes, ratios, health, NFO,
+    timezones, image save/data URI, coloured usernames and class names.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/functions/tracker_functions.php</code></pre>
+
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/tracker_functions.php">
+        Backend/functions/tracker_functions.php
+    </a>
+</p>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Backend\Libs\DB</code> (for <code>coloredname</code>, <code>get_user_class_name</code>)</li>
+    <li><code>NFOS_PATH</code>, session <code>tzoffset</code></li>
+    <li><code>e()</code>, <code>url()</code>, <code>__()</code></li>
+</ul>
     <section id="overview">
         <h2>Overview</h2>
         <p>Source: <code>Backend/functions/tracker_functions.php</code>.</p>

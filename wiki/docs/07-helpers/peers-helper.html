@@ -1,147 +1,162 @@
+html
+<div class="eyebrow">HELPER CLASSES</div>
 
-<article class="doc-article">
-    <header class="doc-header">
-        <h1>PeersHelper</h1>
-        <p class="lead">Loads paginated peer information for a torrent, a member's seeding or leeching activity, or a staff-wide peer overview.</p>
-    </header>
+<h1>Peers Helper</h1>
 
-    <section id="overview">
-        <h2>Overview</h2>
-        <p><code>Backend\Libs\Helpers\PeersHelper</code> retrieves peer records from the <code>peers</code> table and joins them to torrent and category information.</p>
-        <p>It supports four modes:</p>
-        <table>
-            <thead><tr><th>Mode</th><th>Purpose</th><th>ID parameter</th></tr></thead>
-            <tbody>
-                <tr><td><code>torrent</code></td><td>Peers currently associated with one torrent.</td><td>Torrent ID.</td></tr>
-                <tr><td><code>admin</code></td><td>All peers for a staff overview.</td><td>Not used to filter the results.</td></tr>
-                <tr><td><code>seeding</code></td><td>Torrents a member is currently seeding.</td><td>User ID.</td></tr>
-                <tr><td><code>leeching</code></td><td>Torrents a member is currently leeching.</td><td>User ID.</td></tr>
-            </tbody>
-        </table>
-    </section>
+<p class="lead">
+    Loads paginated peer rows for a torrent, a member’s seeding or
+    leeching activity, or a staff-wide peer overview.
+</p>
 
-    <section id="get-peers">
-        <h2>Retrieve peer information</h2>
-        <h3><code>getPeers(string $type, int $id, object $current_user, string $paginationPath = ''): array</code></h3>
-        <p>Builds the peer query, applies the relevant access checks, counts matching records and returns the current page of results.</p>
+<h2>Purpose</h2>
+<p>
+    <code>PeersHelper</code> builds the peer list data used by peer
+    pages. It applies mode-specific filters, runs permission checks
+    where required, paginates results, and returns rows joined to
+    torrent and category information.
+</p>
+<p>
+    It does not register or update peers. Peer write paths belong to
+    the announce endpoint and related tracker code.
+</p>
 
-        <h3>Parameters</h3>
-        <table>
-            <thead><tr><th>Parameter</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>$type</code></td><td>One of <code>torrent</code>, <code>admin</code>, <code>seeding</code> or <code>leeching</code>.</td></tr>
-                <tr><td><code>$id</code></td><td>Torrent ID or user ID, depending on the selected mode.</td></tr>
-                <tr><td><code>$current_user</code></td><td>Current user object, normally from <code>Auth::user()</code>.</td></tr>
-                <tr><td><code>$paginationPath</code></td><td>Optional relative path used to build pagination links.</td></tr>
-            </tbody>
-        </table>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/PeersHelper.php</code></pre>
 
-        <h3>Permission checks</h3>
-        <p>For <code>seeding</code> and <code>leeching</code> modes, the helper allows access when the viewer:</p>
-        <ul>
-            <li>Has <code>view_users = 'yes'</code>.</li>
-            <li>Is viewing their own user ID.</li>
-            <li>Is staff according to <code>Auth::isStaff()</code>.</li>
-        </ul>
-        <p>For <code>torrent</code> mode, the helper checks the viewer's <code>view_torrents</code> value, falling back to the <code>torrents</code> property. A viewer whose value is <code>no</code> cannot view another member's torrent peer list unless they are staff.</p>
-        <p>The <code>admin</code> mode does not perform a staff permission check inside this method. The route or controller must restrict access to that mode.</p>
+<h2>GitHub source</h2>
+<p>
+    <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/PeersHelper.php">
+        Backend/Libs/Helpers/PeersHelper.php
+    </a>
+</p>
 
-        <h3>Pagination</h3>
-        <p>The helper uses <code>pagination(25, ...)</code>, so each page contains up to 25 peer records.</p>
-        <p>If <code>$paginationPath</code> is supplied, it is passed through <code>url()</code> and used as the pagination base. Otherwise, the helper builds a URL using:</p>
-        <pre><code>peers/view/{type}/{id}?</code></pre>
+<h2>How it works</h2>
+<p>
+    <code>getPeers()</code> starts with a safe default condition
+    (<code>1=0</code>) so an unknown mode returns no rows. It then
+    selects a mode:
+</p>
+<table>
+    <thead>
+        <tr><th>Mode</th><th>Filter</th><th><code>$id</code></th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>torrent</code></td><td><code>peers.torrent = ?</code></td><td>Torrent ID</td></tr>
+        <tr><td><code>admin</code></td><td><code>torrents.id &gt; 0</code></td><td>Unused for filtering</td></tr>
+        <tr><td><code>seeding</code></td><td><code>peers.userid = ? AND seeder = 'yes'</code></td><td>User ID</td></tr>
+        <tr><td><code>leeching</code></td><td><code>peers.userid = ? AND seeder = 'no'</code></td><td>User ID</td></tr>
+    </tbody>
+</table>
+<p>
+    For seeding/leeching it loads the target user’s
+    <code>id</code>, <code>username</code> and <code>privacy</code>.
+    Results are ordered by <code>peers.last_action DESC</code>,
+    25 per page.
+</p>
 
-        <h3>Return value</h3>
-        <p>Returns an associative array:</p>
-        <table>
-            <thead><tr><th>Key</th><th>Description</th></tr></thead>
-            <tbody>
-                <tr><td><code>stmt</code></td><td>Array of peer rows for the current page.</td></tr>
-                <tr><td><code>pager</code></td><td>Pagination HTML generated by the pagination helper.</td></tr>
-                <tr><td><code>count</code></td><td>Total number of matching peer records before pagination.</td></tr>
-                <tr><td><code>title</code></td><td>Translated page title for the selected mode.</td></tr>
-                <tr><td><code>user</code></td><td>User details loaded for seeding or leeching mode; otherwise an empty array.</td></tr>
-            </tbody>
-        </table>
-    </section>
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Backend\Libs\DB</code> — queries</li>
+    <li><code>Backend\Libs\Auth</code> — staff check, viewer id</li>
+    <li><code>pagination()</code>, <code>url()</code>, <code>redirect()</code>, <code>__()</code>, <code>coloredname()</code></li>
+</ul>
 
-    <section id="result-fields">
-        <h2>Peer result fields</h2>
-        <p>Each row joins peer data with its torrent and category. Important returned aliases and fields include:</p>
-        <table>
-            <thead><tr><th>Field</th><th>Source / meaning</th></tr></thead>
-            <tbody>
-                <tr><td><code>pid</code></td><td>Peer record ID.</td></tr>
-                <tr><td><code>torrent</code></td><td>Torrent ID.</td></tr>
-                <tr><td><code>peer_id</code></td><td>Peer client identifier.</td></tr>
-                <tr><td><code>ip</code>, <code>port</code></td><td>Peer network address and port.</td></tr>
-                <tr><td><code>uploaded</code>, <code>downloaded</code></td><td>Transfer totals reported by the peer.</td></tr>
-                <tr><td><code>to_go</code></td><td>Remaining bytes reported by the peer.</td></tr>
-                <tr><td><code>seeder</code></td><td>Whether the peer is seeding.</td></tr>
-                <tr><td><code>started</code></td><td>Peer session start time.</td></tr>
-                <tr><td><code>last_action</code></td><td>Most recent peer activity timestamp.</td></tr>
-                <tr><td><code>connectable</code></td><td>Stored connectability status.</td></tr>
-                <tr><td><code>client</code></td><td>Reported BitTorrent client.</td></tr>
-                <tr><td><code>userid</code></td><td>Associated member ID.</td></tr>
-                <tr><td><code>passkey</code></td><td>Peer passkey value.</td></tr>
-                <tr><td><code>info_hash</code></td><td>Torrent info hash.</td></tr>
-                <tr><td><code>name</code></td><td>Torrent name.</td></tr>
-                <tr><td><code>size</code></td><td>Torrent size.</td></tr>
-                <tr><td><code>visible</code>, <code>owner</code></td><td>Torrent visibility and owner.</td></tr>
-                <tr><td><code>freeleech</code>, <code>vip</code></td><td>Torrent freeleech and VIP flags.</td></tr>
-                <tr><td><code>seeders</code>, <code>leechers</code></td><td>Torrent's stored swarm counts.</td></tr>
-                <tr><td><code>category</code></td><td>Torrent category ID.</td></tr>
-                <tr><td><code>cat_name</code></td><td>Category name.</td></tr>
-                <tr><td><code>cat_parent</code></td><td>Parent category ID.</td></tr>
-            </tbody>
-        </table>
-        <p><strong>Security note:</strong> the result includes peer IP addresses and passkeys. Do not expose the complete result to ordinary users or public templates. Only display fields that the viewer is authorised to see, and avoid rendering passkeys.</p>
-    </section>
+<h2>Database interaction</h2>
+<table>
+    <thead><tr><th>Table</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>peers</code></td><td>Primary peer rows</td></tr>
+        <tr><td><code>torrents</code></td><td>Name, size, flags, swarm counts</td></tr>
+        <tr><td><code>categories</code></td><td>Category name / parent</td></tr>
+        <tr><td><code>users</code></td><td>Target user for seeding/leeching modes</td></tr>
+    </tbody>
+</table>
 
-    <section id="examples">
-        <h2>Examples</h2>
-        <h3>Peers for a torrent</h3>
-        <pre><code>$data = PeersHelper::getPeers(
-    'torrent',
-    $torrentId,
-    Auth::user()
-);
+<h2>Public API</h2>
 
+<h3>getPeers</h3>
+<pre><code>public static function getPeers(
+    string $type,
+    int $id,
+    object $current_user,
+    string $paginationPath = ''
+): array</code></pre>
+
+<table>
+    <thead>
+        <tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>$type</code></td><td>string</td><td>yes</td><td>—</td><td><code>torrent</code> | <code>admin</code> | <code>seeding</code> | <code>leeching</code></td></tr>
+        <tr><td><code>$id</code></td><td>int</td><td>yes</td><td>—</td><td>Torrent id or user id depending on mode</td></tr>
+        <tr><td><code>$current_user</code></td><td>object</td><td>yes</td><td>—</td><td>Usually <code>Auth::user()</code></td></tr>
+        <tr><td><code>$paginationPath</code></td><td>string</td><td>no</td><td><code>''</code></td><td>Optional relative path for pager links</td></tr>
+    </tbody>
+</table>
+
+<p><strong>Returns:</strong></p>
+<table>
+    <thead><tr><th>Key</th><th>Type</th><th>Description</th></tr></thead>
+    <tbody>
+        <tr><td><code>stmt</code></td><td>array</td><td>Peer rows for the current page</td></tr>
+        <tr><td><code>pager</code></td><td>string</td><td>Pagination HTML</td></tr>
+        <tr><td><code>count</code></td><td>int</td><td>Total matching rows before pagination</td></tr>
+        <tr><td><code>title</code></td><td>string</td><td>Translated page title</td></tr>
+        <tr><td><code>user</code></td><td>array</td><td>Target user for seeding/leeching; otherwise empty</td></tr>
+    </tbody>
+</table>
+
+<h3>Permission behaviour</h3>
+<ul>
+    <li>
+        <strong>seeding / leeching:</strong> allowed if
+        <code>view_users = 'yes'</code>, viewer is the same user, or
+        <code>Auth::isStaff()</code>. Otherwise redirects home.
+    </li>
+    <li>
+        <strong>torrent:</strong> if
+        <code>view_torrents</code> (or fallback <code>torrents</code>)
+        is <code>no</code>, non-staff viewers who are not the same id
+        are redirected.
+    </li>
+    <li>
+        <strong>admin:</strong> no staff check inside the helper —
+        the route must restrict access.
+    </li>
+</ul>
+
+<h3>Pagination URL</h3>
+<p>
+    Custom path if <code>$paginationPath</code> is set; otherwise
+    <code>peers/view/{type}/{id}?</code>.
+</p>
+
+<h2>Examples of use</h2>
+<pre><code>use Backend\Libs\Helpers\PeersHelper;
+use Backend\Libs\Auth;
+
+$data = PeersHelper::getPeers('torrent', $torrentId, Auth::user());
 $peers = $data['stmt'];
-$pager = $data['pager'];</code></pre>
+$pager = $data['pager'];
 
-        <h3>Member seeding list</h3>
-        <pre><code>$data = PeersHelper::getPeers(
-    'seeding',
-    $userId,
-    Auth::user()
-);</code></pre>
+$data = PeersHelper::getPeers('seeding', $userId, Auth::user());
+$data = PeersHelper::getPeers('leeching', $userId, Auth::user());
 
-        <h3>Member leeching list</h3>
-        <pre><code>$data = PeersHelper::getPeers(
-    'leeching',
-    $userId,
-    Auth::user()
-);</code></pre>
+// Staff-only route
+$data = PeersHelper::getPeers('admin', 0, Auth::user());</code></pre>
 
-        <h3>Staff overview</h3>
-        <pre><code>// Only call this from a staff-authorised route.
-$data = PeersHelper::getPeers(
-    'admin',
-    0,
-    Auth::user()
-);</code></pre>
-    </section>
+<h2>Errors and edge cases</h2>
+<ul>
+    <li>Unknown mode keeps <code>WHERE 1=0</code> — no accidental full dump.</li>
+    <li>Permission failures call <code>redirect()</code> and stop the request.</li>
+    <li>Result rows include <code>ip</code> and <code>passkey</code>. Do not expose those to ordinary templates; staff-only where needed, never print passkeys to normal users.</li>
+</ul>
 
-    <section id="notes">
-        <h2>Implementation notes</h2>
-        <ul>
-            <li>Uses parameterised database queries.</li>
-            <li>Results are ordered by <code>peers.last_action DESC</code>.</li>
-            <li>The default safe query condition is <code>1=0</code>, so an unsupported mode does not accidentally return every peer.</li>
-            <li>The method redirects when a permission check fails.</li>
-            <li>Always protect the <code>admin</code> mode at the route/controller level.</li>
-            <li>Peer IP addresses and passkeys are sensitive tracker data. Limit their display to authorised staff and never include passkeys in normal page output.</li>
-        </ul>
-    </section>
-</article>
+<h2>Related files</h2>
+<ul>
+    <li><code>Backend/Libs/Auth.php</code></li>
+    <li><code>Backend/Libs/DB.php</code></li>
+    <li><code>announce.php</code> (peer write path)</li>
+    <li>Page routes under <code>peers/view/…</code></li>
+    <li>Tables: <code>peers</code>, <code>torrents</code>, <code>categories</code>, <code>users</code></li>
+</ul>
