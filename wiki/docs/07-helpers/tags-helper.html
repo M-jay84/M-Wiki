@@ -25,5 +25,19 @@
 <h2>Examples of use</h2>
 <pre><code>TagsHelper::render_tag_picker($selected);
 TagsHelper::save_torrent_tags($tid, $_POST['tags'] ?? []);</code></pre>
+<h3>Load, render and save torrent tags</h3>
+<pre><code>$selected = TagsHelper::get_torrent_tags($torrentId);
+echo TagsHelper::render_tag_picker($selected);
+
+// Call from the validated upload/edit POST handler.
+$tagIds = $_POST['tags'] ?? [];
+TagsHelper::save_torrent_tags(
+    $torrentId,
+    is_array($tagIds) ? $tagIds : []
+);
+
+// Render saved badges on the torrent detail page.
+echo TagsHelper::render_torrent_tags($torrentId);</code></pre>
+<p>The helper limits assignments to five unique positive tag IDs. The calling page must still enforce login, authorisation, POST and CSRF checks.</p>
 <h2>Related files</h2>
 <ul><li>Upload/edit torrent pages (later)</li></ul>
