@@ -23,6 +23,15 @@ M-BiTsy/storage/theme/default/js/</code></pre>
 <li><strong>JavaScript</strong> — Theme-specific behaviour (modals, tag picker, BBCode UI). Keep critical flows working without JS where possible.</li>
 <li>Some UI is emitted directly from helpers (e.g. <code>ForumsHelper::latestforumposts</code>) rather than block files; check both when customising.</li>
 </ul>
+<h3>Managing installed themes</h3>
+<p>
+    The staff theme manager lives under <code>page/stylesheet/</code>. It lists the rows in
+    <code>stylesheets</code> and provides add/delete actions for theme folders. A database
+    entry alone does not create a working theme: the corresponding directory under
+    <code>storage/theme/</code> must contain the expected header, footer, stylesheet and
+    compatible assets.
+</p>
+
 <h2>Dependencies</h2>
 <ul><li>Active theme path; feature flags in <code>CONFIG</code></li></ul>
 <h2>Database interaction</h2>
