@@ -1,41 +1,126 @@
 <div class="eyebrow">LANGUAGE</div>
 <h1>Language and Translation System</h1>
 <p class="lead">
-    File-based language packs under <code>LANG_PATH</code> and the global <code>__()</code>
-    translator with optional <code>vsprintf</code> arguments.
+    File-based language packs loaded during application bootstrap and the global
+    <code>__()</code> translator, which supports optional <code>vsprintf()</code> arguments.
 </p>
+
 <h2>Purpose</h2>
 <p>
-    Localise UI strings without embedding copy in PHP controllers. Default pack is English.
+    Keep interface text separate from page logic so the same source key can be displayed in
+    different languages. The English pack is the fallback and the reference list of translation
+    keys for other packs.
 </p>
+
 <h2>Location</h2>
-<pre><code>M-BiTsy/storage/language/english.php
-M-BiTsy/Backend/functions/language_functions.php</code></pre>
+<pre><code>M-BiTsy/Backend/functions/language_functions.php
+M-BiTsy/storage/language/english.php
+M-BiTsy/Backend/paths.php</code></pre>
+
 <h2>GitHub source</h2>
 <ul>
-<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/storage/language/english.php" target="_blank" rel="noopener">english.php</a></li>
-<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/language_functions.php" target="_blank" rel="noopener">language_functions.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/language_functions.php" target="_blank" rel="noopener">Language loading and translation functions</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/storage/language/english.php" target="_blank" rel="noopener">English language pack</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">Bootstrap load order</a></li>
 </ul>
+
 <h2>How it works</h2>
-<ul>
-<li>Bootstrap loads a language pack from <code>LANG_PATH/{name}.php</code> based on user/session language or <code>CONFIG['DEFAULTLANG']</code>.</li>
-<li>Packs return/define a string map consumed by <code>__(string $key, mixed ...$args)</code>.</li>
-<li>Missing keys typically fall back to the key itself so missing translations remain visible.</li>
-<li>Scalar args are applied with <code>vsprintf</code>-style formatting where supported.</li>
-<li>Language directory is protected by <code>.htaccess</code> from direct web execution.</li>
-</ul>
+
+<h3>1. Selecting a language</h3>
 <p>
-    To add a language: copy <code>english.php</code>, rename, translate values, keep keys identical.
+    <code>load_language(): void</code> is called by <code>Backend/init.php</code> after the
+    session has started and after <code>CONFIG</code> is available. It selects the language in
+    this order:
 </p>
+<ol>
+    <li><code>$_SESSION['language']</code></li>
+    <li><code>CONFIG['DEFAULTLANG']</code></li>
+    <li><code>english</code> as the hard fallback</li>
+</ol>
+<p>
+    The selected name is sanitised to letters only and converted to lowercase before it is
+    appended to <code>LANG_PATH</code>. If the selected file does not exist, the loader tries
+    <code>english.php</code>. If that file is also missing, it returns without defining the
+    language map; the translator then returns source keys unchanged. The resolved language code
+    is stored in <code>$GLOBALS['MBITSY_LANG']</code> and can be read with
+    <code>current_language(): string</code>.
+</p>
+
+<h3>2. Language pack format</h3>
+<p>
+    A language file is PHP and defines the <code>LANG</code> constant as an associative array.
+    The English pack uses source phrases as keys and translated text as values. Keep the keys
+    identical across language packs; translate the values only.
+</p>
+<pre><code>// Simplified language pack example
+define('LANG', [
+    'Home' =&gt; 'Home',
+    'No permission' =&gt; 'You do not have permission',
+    'Peers details for Torrent %s' =&gt; 'Peers details for Torrent %s',
+]);</code></pre>
+
+<h3>3. Translating a string</h3>
+<p>
+    <code>__(string $key, mixed ...$args): string</code> looks up the key in
+    <code>LANG</code>. If the pack is not loaded, the key is missing, or its value is not a
+    string, the original key is returned. When extra arguments are supplied, scalar and null
+    values are passed to <code>vsprintf()</code>; non-scalar arguments are replaced with an
+    empty string. If formatting fails, the unformatted translated string is returned.
+</p>
+<pre><code>echo e(__('Home'));
+
+echo e(__('Peers details for Torrent %s', $torrentName));
+
+echo e(__('You have %d new messages', $messageCount));</code></pre>
+<p>
+    The translator returns text; it does not HTML-escape it. Escape translated output at the
+    point where it is inserted into HTML, for example with <code>e()</code>.
+</p>
+
+<h3>4. Adding another language</h3>
+<ol>
+    <li>Copy <code>storage/language/english.php</code> to a new file using a letters-only language code, for example <code>croatian.php</code>.</li>
+    <li>Keep every array key exactly the same as the English pack.</li>
+    <li>Translate the values and preserve all formatting placeholders such as <code>%s</code>, <code>%d</code> and <code>%.2f</code>.</li>
+    <li>Save the file as UTF-8 so characters outside basic ASCII remain intact.</li>
+    <li>Set the user's language preference or the <code>DEFAULTLANG</code> setting to the new file name without the <code>.php</code> extension.</li>
+</ol>
+<p>
+    For languages using characters such as Š, Đ, Ž, Ć and Č, retain UTF-8 throughout the
+    language file, database connection and HTML output. The application default charset is
+    configured separately in <code>CONFIG['CHARSET']</code>; translation files should not be
+    converted to legacy encodings.
+</p>
+
 <h2>Dependencies</h2>
-<ul><li><code>LANG_PATH</code>, <code>DEFAULTLANG</code>, session/user language</li></ul>
+<ul>
+    <li><code>RUNAPP</code> guard and <code>LANG_PATH</code> from <code>Backend/paths.php</code>.</li>
+    <li><code>CONFIG['DEFAULTLANG']</code> and the active PHP session.</li>
+    <li><code>Backend/init.php</code> loads this file and calls <code>load_language()</code>.</li>
+    <li><code>e()</code> is a separate HTML-escaping helper used when displaying translated strings.</li>
+</ul>
+
 <h2>Database interaction</h2>
-<p><code>users.language</code> stores preferred pack name.</p>
+<p>
+    The loader itself does not query the database. The selected member language is stored in
+    <code>users.language</code> and is made available through the authenticated user's session
+    state. The language pack is read from the filesystem on each request where the bootstrap
+    loads it.
+</p>
+
 <h2>Examples of use</h2>
-<pre><code>echo e(__('No permission'));
-echo e(__('Peers details for Torrent %s', $name));</code></pre>
+<pre><code>// Translate and safely display a label.
+echo e(__('Upload torrent'));
+
+// Use a placeholder in a translated string.
+echo e(__('Peers details for Torrent %s', $name));
+
+// Read the resolved language code after load_language().
+$lang = current_language();</code></pre>
+
 <h2>Related files</h2>
 <ul>
-<li><code>docs/02-functions/language-functions.html</code></li>
-<li><code>docs/09-storage/storage-directories.html</code></li>
+    <li><code>docs/02-functions/language-functions.html</code></li>
+    <li><code>docs/09-storage/storage-directories.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code> — <code>DEFAULTLANG</code> and <code>CHARSET</code></li>
 </ul>
