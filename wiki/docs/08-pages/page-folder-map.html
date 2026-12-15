@@ -189,13 +189,58 @@ wiki/navigation.json   ← sidebar order for Pages</code></pre>
             <td><code>mass-email.html</code></td>
             <td>Staff mass e-mail</td>
         </tr>
+
+        <tr>
+            <td><code>home.php</code> (root file)</td>
+            <td><code>home.html</code></td>
+            <td>Homepage entry script</td>
+        </tr>
+        <tr>
+            <td><code>request/</code></td>
+            <td><code>requests.html</code></td>
+            <td>Request board, votes, fill and reset</td>
+        </tr>
+        <tr>
+            <td><code>rss/</code></td>
+            <td><code>rss.html</code></td>
+            <td>RSS feed and custom filter builder</td>
+        </tr>
+        <tr>
+            <td><code>like/</code></td>
+            <td><code>social.html</code></td>
+            <td>Like / thanks reactions</td>
+        </tr>
+        <tr>
+            <td><code>rating/</code>, <code>tag/</code></td>
+            <td><code>torrent-detail.html</code></td>
+            <td>Torrent ratings and tags</td>
+        </tr>
+        <tr>
+            <td><code>topten/</code></td>
+            <td><code>torrents.html</code></td>
+            <td>Top-N rankings</td>
+        </tr>
+        <tr>
+            <td><code>inactive/</code>, <code>log/</code></td>
+            <td><code>admin-map.html</code></td>
+            <td>Inactive-member and log review tools</td>
+        </tr>
+        <tr>
+            <td><code>stylesheet/</code></td>
+            <td><code>theme-blocks-and-javascript.html</code></td>
+            <td>Theme/stylesheet administration</td>
+        </tr>
+        <tr>
+            <td><code>task/</code></td>
+            <td><code>cleanup-and-tasks.html</code></td>
+            <td>Manual and scheduled maintenance</td>
+        </tr>
     </tbody>
 </table>
 
 <div class="callout">
     There is no <code>page/home/</code> directory. Homepage composition lives in routing defaults
-    and theme/helpers (news, shoutbox, stats). Additional folders under <code>page/</code> that
-    appear later should be added to this table and to <code>navigation.json</code> in the same PR.
+    and theme/helpers (news, shoutbox, stats). The table above is checked against the current page-folder inventory. If a new route folder is added later, update this map and its feature article in the same change.
 </div>
 
 <h2>Dependencies</h2>
