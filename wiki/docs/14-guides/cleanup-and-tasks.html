@@ -44,6 +44,14 @@
 </ol>
 <p>Announce also removes stale peers for the <em>current</em> torrent on each announce request.</p>
 
+<h3>Manual task route</h3>
+<p>
+    Staff can force the cleanup pass through <code>/task/cleanup</code>. The handler resets the
+    <code>tasks</code> row for <code>cleanup</code>, calls <code>CleanupHelper::run()</code>,
+    then redirects to the admin dashboard. This bypasses the normal interval gate, so use it
+    deliberately rather than as a regular page refresh.
+</p>
+
 <h2>Dependencies</h2>
 <ul>
     <li><code>CONFIG</code> intervals and feature flags</li>
