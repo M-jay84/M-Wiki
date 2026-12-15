@@ -94,6 +94,14 @@ M-BiTsy/page/report/    submit.php admin.php adminsubmit.php</code></pre>
     posting to <code>report/submit</code> with hidden <code>type</code> and <code>id</code>.
 </div>
 
+<h3>Inactive member review</h3>
+<p>
+    <code>page/inactive/view.php</code> is a staff-only list at
+    <code>/inactive/view/{days?}</code>. It defaults to a 30-day inactivity threshold and
+    accepts a CSRF-protected POST to change the threshold. It is a review tool; inspect the
+    selected account and the related account policy before taking action.
+</p>
+
 <h2>Dependencies</h2>
 <ul>
     <li><code>Auth</code>, <code>DB</code>, CSRF</li>
