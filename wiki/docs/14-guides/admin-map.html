@@ -1,74 +1,98 @@
 <div class="eyebrow">GUIDES</div>
-<h1>Staff / Admin Map</h1>
+<h1>Staff and Admin Map</h1>
 <p class="lead">
-    Where staff work lives in the UI and which wiki pages document it.
+    A route-oriented index of staff tools, the PHP folders behind them and the wiki articles
+    that explain their behaviour. Staff access is checked in each handler; seeing a menu item
+    is not a substitute for server-side permission checks.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Help administrators and developers locate a moderation or configuration task quickly,
+    then follow the linked feature article for route details, permissions and database effects.
+</p>
+
+<h2>Location</h2>
+<p>
+    Staff-facing page handlers are grouped under <code>M-BiTsy/page/</code>. The shared
+    admin shell is in <code>page/admin/</code>; feature-specific actions remain in their
+    respective folders.
+</p>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/admin" target="_blank" rel="noopener">Admin shell and dashboard</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page" target="_blank" rel="noopener">All routed page handlers</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php" target="_blank" rel="noopener">Authentication and permissions</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php" target="_blank" rel="noopener">Scheduled cleanup helper</a></li>
+</ul>
+
+<h2>How it works</h2>
+<p>
+    The admin header and footer provide the control-panel layout. Individual handlers then
+    check <code>Auth::isStaff()</code> or a specific permission on the authenticated user.
+    The exact check varies by feature: for example, editing torrents uses torrent permissions,
+    while account moderation uses user-management permissions. Do not assume that all staff
+    classes have identical capabilities.
 </p>
 
 <table>
-    <thead>
-        <tr><th>Area</th><th>What it controls</th><th>Wiki</th></tr>
-    </thead>
+    <thead><tr><th>Area</th><th>What it controls</th><th>Source location</th><th>Wiki article</th></tr></thead>
     <tbody>
-        <tr>
-            <td><strong>Settings</strong></td>
-            <td>Site-wide <code>CONFIG</code> (name, tracker, HnR, mail, features)</td>
-            <td><code>docs/08-pages/admin-settings.html</code> · Settings Reference</td>
-        </tr>
-        <tr>
-            <td><strong>Admin CP</strong></td>
-            <td>Dashboard chrome, status strip</td>
-            <td><code>docs/08-pages/admin.html</code></td>
-        </tr>
-        <tr>
-            <td><strong>Users / groups</strong></td>
-            <td>Accounts, classes, permissions, warns, bans</td>
-            <td><code>groups-and-permissions.html</code> · <code>moderation.html</code> · <code>users.html</code></td>
-        </tr>
-        <tr>
-            <td><strong>Torrents</strong></td>
-            <td>Edit, ban, freeleech, categories, external flags</td>
-            <td><code>torrent-detail.html</code> · <code>categories.html</code> · <code>upload.html</code></td>
-        </tr>
-        <tr>
-            <td><strong>Clients / cheats</strong></td>
-            <td>Agent allow/deny; cheat lists</td>
-            <td><code>clients-and-cheats.html</code></td>
-        </tr>
-        <tr>
-            <td><strong>Forums</strong></td>
-            <td>Categories, forums, min class, reorder</td>
-            <td><code>forumcat.html</code> · <code>forum.html</code></td>
-        </tr>
-        <tr>
-            <td><strong>Reports / moderation</strong></td>
-            <td>Reports, invites, warnings, bans</td>
-            <td><code>moderation.html</code></td>
-        </tr>
-        <tr>
-            <td><strong>News / rules / FAQ / contact</strong></td>
-            <td>Public content</td>
-            <td><code>site-content.html</code></td>
-        </tr>
-        <tr>
-            <td><strong>Bonus shop</strong></td>
-            <td>Catalogue costs/types</td>
-            <td><code>bonus.html</code></td>
-        </tr>
-        <tr>
-            <td><strong>Mass e-mail</strong></td>
-            <td>Staff broadcast</td>
-            <td><code>mass-email.html</code></td>
-        </tr>
+        <tr><td>Admin dashboard</td><td>Control-panel landing page and shared admin chrome</td><td><code>page/admin/</code></td><td><code>docs/08-pages/admin.html</code></td></tr>
+        <tr><td>Site settings</td><td>Site name, tracker, HnR, mail and feature switches</td><td><code>page/admin/settings.php</code></td><td><code>docs/08-pages/admin-settings.html</code> and Settings Reference</td></tr>
+        <tr><td>Users and groups</td><td>Accounts, classes and permission sets</td><td><code>page/group/</code>, <code>page/permissions/</code>, <code>page/inactive/</code></td><td><code>groups-and-permissions.html</code>, <code>moderation.html</code></td></tr>
+        <tr><td>Bans and warnings</td><td>IP/account bans, warnings and escalation</td><td><code>page/ban/</code>, <code>page/warning/</code></td><td><code>moderation.html</code></td></tr>
+        <tr><td>Invites and reports</td><td>Invite administration, pending members and report queue</td><td><code>page/invite/</code>, <code>page/report/</code></td><td><code>moderation.html</code></td></tr>
+        <tr><td>Torrents</td><td>Edit, delete, ban, freeleech and external flags</td><td><code>page/torrent/</code>, <code>page/torrents/</code></td><td><code>torrent-detail.html</code>, <code>torrents.html</code></td></tr>
+        <tr><td>Categories and tags</td><td>Browse categories and maintain torrent tag catalogue</td><td><code>page/categorie/</code>, <code>page/tag/</code></td><td><code>categories.html</code>, <code>torrent-detail.html</code></td></tr>
+        <tr><td>Clients and cheat review</td><td>Client allow/deny rules and duplicate-IP/cheat review tools</td><td><code>page/client/</code>, <code>page/cheat/</code></td><td><code>clients-and-cheats.html</code></td></tr>
+        <tr><td>Forums</td><td>Categories, forums, minimum class and ordering</td><td><code>page/forumcat/</code></td><td><code>forumcat.html</code></td></tr>
+        <tr><td>News, rules, FAQ and contact</td><td>Public content and staff contact inbox</td><td><code>page/news/</code>, <code>page/rule/</code>, <code>page/faq/</code>, <code>page/contact/</code></td><td><code>site-content.html</code></td></tr>
+        <tr><td>Seedbonus shop</td><td>Catalogue items, point costs and rewards</td><td><code>page/bonus/</code></td><td><code>bonus.html</code></td></tr>
+        <tr><td>Theme management</td><td>Available stylesheet/theme choices</td><td><code>page/stylesheet/</code></td><td><code>docs/10-theme/</code></td></tr>
+        <tr><td>Logs</td><td>Search and review application log entries</td><td><code>page/log/</code></td><td><code>docs/07-helpers/logs.html</code></td></tr>
+        <tr><td>Maintenance</td><td>Force cleanup and cache-related tasks</td><td><code>page/task/</code></td><td><code>docs/14-guides/cleanup-and-tasks.html</code></td></tr>
+        <tr><td>Mass e-mail</td><td>Staff broadcast e-mail workflow</td><td><code>page/email/</code></td><td><code>docs/08-pages/mass-email.html</code> and Email System</td></tr>
     </tbody>
 </table>
+
+<h3>Important operational notes</h3>
+<ul>
+    <li>Use the specific permission flags documented in the feature page; do not grant a broad staff class solely to expose one tool.</li>
+    <li>Deleting or changing users, torrents, warnings, bans or forum content may have related records. Read the feature article before changing the handler.</li>
+    <li>Manual cleanup is a forced maintenance run. Prefer the scheduled/rate-limited path for routine operation.</li>
+    <li>Configuration changes are persisted through the settings editor and its cache-refresh flow; do not edit generated cache files as the permanent source of truth.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code> and the permission flags loaded onto the current user.</li>
+    <li><code>DB</code> for persistent admin changes.</li>
+    <li>Admin theme helpers for the control-panel layout.</li>
+    <li>CSRF and request helpers for state-changing forms.</li>
+</ul>
+
+<h2>Database interaction</h2>
 <p>
-    Staff routes require <code>control_panel</code> / staff checks as implemented on each page.
-    Prefer the Pages section for implementation detail; this map is the staff-oriented index.
+    There is no single admin table. Each tool writes to its feature tables, including
+    <code>settings</code>, <code>users</code>, <code>groups</code>, <code>permissions</code>,
+    <code>torrents</code>, <code>categories</code>, <code>tags</code>, <code>bans</code>,
+    <code>warnings</code>, <code>reports</code> and <code>log</code>.
 </p>
 
-<h2>Related</h2>
+<h2>Examples of use</h2>
+<ul>
+    <li>Change a feature flag: open Admin CP → Settings, update the setting and use the page's save/refresh flow.</li>
+    <li>Change a user's class: open Groups and Permission Sets, inspect the group and permission-set relationship, then save the intended class.</li>
+    <li>Review a report: open the staff report queue, inspect the target and reason, then use the appropriate resolution action.</li>
+    <li>Run maintenance manually: use the cleanup task only when needed; normal operation should use the configured rate-limited cleanup process.</li>
+</ul>
+
+<h2>Related files</h2>
 <ul>
     <li><code>docs/08-pages/page-folder-map.html</code></li>
+    <li><code>docs/08-pages/admin.html</code> and <code>admin-settings.html</code></li>
     <li><code>docs/14-guides/permissions-and-groups.html</code></li>
     <li><code>docs/14-guides/security-checklist.html</code></li>
 </ul>
