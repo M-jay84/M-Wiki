@@ -153,7 +153,7 @@ $magnet = $t-&gt;getMagnetLink();
 </div>
 
 <h3>Inspect a torrent before saving it</h3>
-<pre><code>use Backend\\Libs\\Torrents\\TorrentFile;
+<pre><code>use Backend\Libs\Torrents\TorrentFile;
 
 $torrent = TorrentFile::loadFromString($uploadedBytes);
 $details = $torrent->parse();
