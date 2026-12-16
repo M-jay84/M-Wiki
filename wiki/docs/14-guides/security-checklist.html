@@ -78,9 +78,11 @@
         <strong>Announce permission enforcement is incomplete.</strong>
         <code>announce.php</code> checks the permission set's <code>can_download</code> value
         but does not check the user's <code>downloadbanned</code> flag, which the warning system
-        sets. Its permissions join also uses the user class directly instead of following
-        <code>groups.permission_id</code>. Align announce checks with the authentication and
-        download permission lookup, and test restricted accounts against the live endpoint.
+        sets. The torrent download handler also applies its <code>downloadbanned</code> and
+        <code>can_download</code> checks only when <code>MEMBERSONLY</code> is enabled. The
+        announce permissions join uses the user class directly instead of following
+        <code>groups.permission_id</code>. Align both endpoint checks with the same effective
+        user permission and ban state, and test restricted accounts against the live endpoint.
     </li>
     <li>
         <strong>The announce transaction does not match the supplied table engines.</strong>
@@ -109,6 +111,14 @@
         The bundled PHPMailer source identifies itself as LGPL-2.1 licensed. Include the
         applicable upstream licence text and preserve its notices; the project's custom
         M-BFAL terms do not replace third-party component licences.
+    </li>
+    <li>
+        <strong>Generated runtime files need explicit ignore rules.</strong>
+        No <code>.gitignore</code> is present in the current project tree. The generated
+        <code>Backend/config/cache.php</code> contains database-backed settings and may include
+        the remember-me secret, mail credentials or API keys. Runtime logs, cache files,
+        uploaded torrents, attachments and avatars should not be committed. Add reviewed ignore
+        rules and check the Git change list before every release commit.
     </li>
 </ul>
 <p>
