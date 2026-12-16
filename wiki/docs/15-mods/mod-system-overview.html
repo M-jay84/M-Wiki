@@ -5,13 +5,23 @@
     M-BiTsy core. This guide defines where mod classes, functions and routed pages belong.
 </p>
 
-<h2>Status: architecture specification</h2>
+<h2>Status: partially supported by the current application</h2>
 <p>
-    The directory and code examples in this section describe the agreed structure for future
-    mods. They are not a claim that a mod loader, mod registry, enable/disable screen or
-    <code>Backend/Libs/Mods/</code> directory already exists in the current application.
-    The current main branch has a class autoloader and a file-based page router, but no Mods
-    directory or mod loader yet.
+    The <code>Backend/Libs/Mods/</code> directory is not currently present in the repository,
+    but the existing class autoloader already supports the namespace convention described here.
+    It handles classes beginning with <code>Backend\\</code> by mapping the namespace to a
+    matching path beneath the application root. Therefore, a class placed at
+    <code>Backend/Libs/Mods/Donation/Donation.php</code> with the namespace
+    <code>Backend\\Libs\\Mods\\Donation</code> can be autoloaded without Composer or a
+    separate class loader.
+</p>
+<p>
+    The existing router also resolves page handlers placed under <code>page/</code>, so a
+    mod can use <code>page/donation/</code> for browser routes. Standalone function files are
+    different: the class autoloader does not load functions. They need an explicit
+    <code>require_once</code>. The current application does not yet have a central mod
+    registry, enabled-mod list, function-file loader, install/uninstall manager or mod settings
+    manager. Those remain future work.
 </p>
 
 <h2>The rule: keep each responsibility in its own place</h2>
