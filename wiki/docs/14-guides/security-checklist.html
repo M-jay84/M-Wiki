@@ -43,6 +43,91 @@
     <li><strong>Backups:</strong> back up the database and required user data under <code>storage/</code>. Test restoration rather than assuming a successful backup job is sufficient.</li>
 </ul>
 
+
+<h2>Findings from the latest source review</h2>
+<p>
+    A second static review of the M-BiTsy main branch on 16 December 2026 checked the changes since the previous review. The notes below distinguish improvements already present in the source from remaining release blockers. This is not a penetration test or runtime verification.
+</p>
+<ul>
+    <li>
+        <strong>CSRF defaults are now enabled, but handler coverage is incomplete.</strong>
+        The current main branch sets <code>CSRF_Token</code> to true in both
+        <code>Backend/config/defaults.php</code> and <code>Full Database.sql</code>, which is an
+        improvement over the previous snapshot. However, the request vote, request fill,
+        request reset and logout handlers still perform state changes without consistently
+        requiring POST and a valid token. For example, <code>request/addvote</code>,
+        <code>request/reqfilled</code>, <code>request/reqreset</code> and
+        <code>authorise/logout</code> need method and token enforcement. Audit every mutating
+        browser action; a secure default does not protect handlers that never call the verifier.
+    </li>
+    <li>
+        <strong>The shipped remember-me secret is public.</strong>
+        <code>SITE_SECRET</code> has the same fixed value in the defaults and SQL seed.
+        Treat that value as compromised. Generate a unique random secret for every installation
+        and never commit a production secret to source control.
+    </li>
+    <li>
+        <strong>Initial administrator creation needs protection.</strong>
+        The signup handler assigns the Administrator group to the first account when the
+        <code>users</code> table is empty. Free registration is enabled in the supplied defaults.
+        Restrict access to a fresh installation until the intended administrator account has
+        been created. A one-time setup lock or equivalent controlled bootstrap should be part
+        of the release plan.
+    </li>
+    <li>
+        <strong>Announce permission enforcement is incomplete.</strong>
+        <code>announce.php</code> checks the permission set's <code>can_download</code> value
+        but does not check the user's <code>downloadbanned</code> flag, which the warning system
+        sets. The torrent download handler also applies its <code>downloadbanned</code> and
+        <code>can_download</code> checks only when <code>MEMBERSONLY</code> is enabled. The
+        announce permissions join uses the user class directly instead of following
+        <code>groups.permission_id</code>. Align both endpoint checks with the same effective
+        user permission and ban state, and test restricted accounts against the live endpoint.
+    </li>
+    <li>
+        <strong>Database engine mismatch: resolved in the current install dump, verify upgrades.</strong>
+        The latest <code>Full Database.sql</code> now defines all 42 tables as InnoDB, so the
+        earlier MyISAM-versus-transaction mismatch is no longer present in the supplied fresh
+        install schema. The announce handler still relies on transactions and
+        <code>SELECT ... FOR UPDATE</code>; verify that existing installations are migrated to
+        InnoDB as well, and run concurrent announce tests against the actual target database.
+    </li>
+    <li>
+        <strong>External tracker scraping needs SSRF protection.</strong>
+        The HTTP/HTTPS and UDP scraper paths accept tracker hosts without rejecting private,
+        loopback, link-local or other reserved destination addresses. Validate resolved
+        addresses before connecting, prevent DNS rebinding for HTTP requests, and apply the
+        same internal-network restrictions to UDP scraping.
+    </li>
+    <li>
+        <strong>Automated verification is still required.</strong>
+        The repository currently has no automated test suite or CI workflow. Run PHP syntax
+        checks and clean-install, authentication, permission, upload/download, announce/scrape,
+        warning, and concurrent-announce tests before declaring the release ready.
+    </li>
+    <li>
+        <strong>Third-party licence notices need to accompany the custom project licence.</strong>
+        The bundled PHPMailer source identifies itself as LGPL-2.1 licensed. Include the
+        applicable upstream licence text and preserve its notices; the project's custom
+        M-BFAL terms do not replace third-party component licences.
+    </li>
+    <li>
+        <strong>Generated runtime files need explicit ignore rules.</strong>
+        No <code>.gitignore</code> is present in the current project tree. The generated
+        <code>Backend/config/cache.php</code> contains database-backed settings and may include
+        the remember-me secret, mail credentials or API keys. Runtime logs, cache files,
+        uploaded torrents, attachments and avatars should not be committed. Add reviewed ignore
+        rules and check the Git change list before every release commit.
+    </li>
+</ul>
+<p>
+    The current source review confirms two improvements since the previous snapshot: CSRF is
+    enabled in shipped defaults, and all 42 tables in the supplied SQL dump use InnoDB. The
+    remaining handler-level CSRF gaps and other findings above still need correction and
+    runtime retesting. Revisit this section after fixes are merged; do not mark an item resolved
+    solely because the default setting or fresh-install schema has changed.
+</p>
+
 <h2>Dependencies</h2>
 <ul>
     <li>Web-server virtual host, TLS certificate and rewrite/access rules.</li>
@@ -68,7 +153,7 @@
 <h2>Related files</h2>
 <ul>
     <li><code>docs/00-start/installation.html</code></li>
-    <li><code>docs/03-ibraries/auth.html</code> and <code>db.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code> and <code>db.html</code></li>
     <li><code>docs/13-mail/email-system.html</code></li>
     <li><code>docs/09-storage/storage-directories.html</code></li>
 </ul>
