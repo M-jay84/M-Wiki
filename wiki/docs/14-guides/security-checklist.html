@@ -43,6 +43,79 @@
     <li><strong>Backups:</strong> back up the database and required user data under <code>storage/</code>. Test restoration rather than assuming a successful backup job is sufficient.</li>
 </ul>
 
+
+<h2>Release blockers identified in the current source review</h2>
+<p>
+    A static review of the M-BiTsy main branch on 16 December 2026 identified the items below.
+    They are open findings, not a penetration-test result. Treat them as release blockers until
+    the implementation is corrected and the relevant behaviour is retested.
+</p>
+<ul>
+    <li>
+        <strong>CSRF is disabled in the shipped defaults.</strong>
+        <code>CSRF_Token</code> is false in both <code>Backend/config/defaults.php</code> and
+        <code>Full Database.sql</code>. The <code>csrf_verify()</code> helper returns true when
+        the setting is empty. The request vote, request fill, request reset and logout handlers
+        also perform state changes without consistently requiring POST and a valid token.
+        Enable CSRF in both fresh-install defaults and reset defaults, then audit every
+        state-changing browser action for POST-only handling and token verification.
+    </li>
+    <li>
+        <strong>The shipped remember-me secret is public.</strong>
+        <code>SITE_SECRET</code> has the same fixed value in the defaults and SQL seed.
+        Treat that value as compromised. Generate a unique random secret for every installation
+        and never commit a production secret to source control.
+    </li>
+    <li>
+        <strong>Initial administrator creation needs protection.</strong>
+        The signup handler assigns the Administrator group to the first account when the
+        <code>users</code> table is empty. Free registration is enabled in the supplied defaults.
+        Restrict access to a fresh installation until the intended administrator account has
+        been created. A one-time setup lock or equivalent controlled bootstrap should be part
+        of the release plan.
+    </li>
+    <li>
+        <strong>Announce permission enforcement is incomplete.</strong>
+        <code>announce.php</code> checks the permission set's <code>can_download</code> value
+        but does not check the user's <code>downloadbanned</code> flag, which the warning system
+        sets. Its permissions join also uses the user class directly instead of following
+        <code>groups.permission_id</code>. Align announce checks with the authentication and
+        download permission lookup, and test restricted accounts against the live endpoint.
+    </li>
+    <li>
+        <strong>The announce transaction does not match the supplied table engines.</strong>
+        The SQL dump defines 38 of its 42 tables as MyISAM. In particular,
+        <code>peers</code>, <code>torrents</code>, <code>users</code> and <code>snatched</code>
+        are MyISAM, while the announce handler relies on a transaction and
+        <code>SELECT ... FOR UPDATE</code>. MyISAM does not provide the transactional row-locking
+        and rollback behaviour expected here. Review the required tables for InnoDB migration
+        and test the migration and concurrent announce behaviour before relying on this flow.
+    </li>
+    <li>
+        <strong>External tracker scraping needs SSRF protection.</strong>
+        The HTTP/HTTPS and UDP scraper paths accept tracker hosts without rejecting private,
+        loopback, link-local or other reserved destination addresses. Validate resolved
+        addresses before connecting, prevent DNS rebinding for HTTP requests, and apply the
+        same internal-network restrictions to UDP scraping.
+    </li>
+    <li>
+        <strong>Automated verification is still required.</strong>
+        The repository currently has no automated test suite or CI workflow. Run PHP syntax
+        checks and clean-install, authentication, permission, upload/download, announce/scrape,
+        warning, and concurrent-announce tests before declaring the release ready.
+    </li>
+    <li>
+        <strong>Third-party licence notices need to accompany the custom project licence.</strong>
+        The bundled PHPMailer source identifies itself as LGPL-2.1 licensed. Include the
+        applicable upstream licence text and preserve its notices; the project's custom
+        M-BFAL terms do not replace third-party component licences.
+    </li>
+</ul>
+<p>
+    Revisit this section after fixes are merged. Remove or mark findings resolved only after
+    the changed code and fresh-install SQL have both been checked.
+</p>
+
 <h2>Dependencies</h2>
 <ul>
     <li>Web-server virtual host, TLS certificate and rewrite/access rules.</li>
@@ -68,7 +141,7 @@
 <h2>Related files</h2>
 <ul>
     <li><code>docs/00-start/installation.html</code></li>
-    <li><code>docs/03-ibraries/auth.html</code> and <code>db.html</code></li>
+    <li><code>docs/03-libraries/auth.html</code> and <code>db.html</code></li>
     <li><code>docs/13-mail/email-system.html</code></li>
     <li><code>docs/09-storage/storage-directories.html</code></li>
 </ul>
