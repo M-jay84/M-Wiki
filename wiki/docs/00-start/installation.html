@@ -119,6 +119,16 @@ define('PASSKEYURL',   URLROOT . '/announce.php?passkey=%s');
     Other servers need equivalent rewrite and deny rules.
 </p>
 
+
+<div class="callout">
+    <strong>Important — first administrator bootstrap:</strong>
+    on a fresh database, the first free registration is assigned the Administrator group.
+    The supplied defaults also allow open registration. Do not expose a new installation to
+    public traffic before the intended first administrator has been created. Keep initial
+    access restricted, create the administrator deliberately, then review registration and
+    invite settings. A one-time setup lock is preferable for a distributable production release.
+</div>
+
 <h3>5. Staff panel checks</h3>
 
 <p>
