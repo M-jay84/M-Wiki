@@ -33,7 +33,7 @@ page/donation/
     <thead><tr><th>File or folder</th><th>Responsibility</th></tr></thead>
     <tbody>
         <tr><td><code>Donation.php</code></td><td>Main class and public operations for the mod.</td></tr>
-        <tr><td><code>Functions.php</code></td><td>Optional namespaced functions. It is included explicitly by the future mod-loading mechanism.</td></tr>
+        <tr><td><code>Functions.php</code></td><td>Optional namespaced functions. They must be explicitly included; the current class autoloader does not load function files and no central function loader exists yet.</td></tr>
         <tr><td><code>Helpers/</code></td><td>Supporting classes that are specific to this mod and not useful as core helpers.</td></tr>
         <tr><td><code>page/donation/view.php</code></td><td>Displays the mod's page after applying the required access checks.</td></tr>
         <tr><td><code>page/donation/submit.php</code></td><td>Handles a form submission or action; validates the request and delegates work to the mod class.</td></tr>
@@ -57,14 +57,17 @@ page/donation/
     <li>Add <code>Functions.php</code> only if the mod needs procedural functions.</li>
     <li>Create <code>page/mod-slug/</code> only if the mod has browser routes.</li>
     <li>Document any settings, storage requirements, database changes, permissions and dependencies.</li>
-    <li>When a mod loader is implemented, register the mod through that mechanism rather than adding ad-hoc includes throughout the application.</li>
+    <li>The class autoloader already resolves correctly namespaced mod classes. Function files still need an explicit <code>require_once</code>; when a central function loader is added, keep that include in one bootstrap location rather than repeating it in page handlers.</li>
 </ol>
 
 <h2>Current application status</h2>
 <p>
-    The current application already uses <code>Backend/Libs/</code> for namespaced classes and
-    <code>page/</code> for routed scripts. The dedicated <code>Mods/</code> directory and
-    central mod registration/loading process are planned additions, not existing features.
+    The <code>Backend/Libs/Mods/</code> folder has not yet been added to the repository, but
+    the generic <code>Backend\\</code> namespace autoloader already supports classes placed
+    there when their namespace and filename match. The normal router already supports mod
+    page handlers under <code>page/</code>. What is not implemented is a central registry,
+    enable/disable manager or automatic loader for standalone function files. Those functions
+    must be included explicitly until a central function-loading mechanism is added.
 </p>
 
 <h2>Related guides</h2>
