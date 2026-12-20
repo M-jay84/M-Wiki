@@ -1,0 +1,148 @@
+<div class="eyebrow">GLOBAL FUNCTIONS</div>
+
+<h1>Application Helper Functions</h1>
+
+<p class="lead">
+    Shared website helpers: URLs, redirects, flash messages, CSRF, escaping, request input,
+    Turnstile captcha, public and admin themes, UI blocks, alerts, stop pages and pagination.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Stable procedural API used across pages. Loaded from bootstrap via
+    <code>helper_functions.php</code>.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/functions/helper_functions.php</code></pre>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/helper_functions.php" target="_blank" rel="noopener">helper_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>URL and redirect</h3>
+
+<ul>
+    <li><code>url(string $path = ''): string</code> — join with <code>URLROOT</code>; leave absolute http(s) and paths already starting with root unchanged.</li>
+    <li><code>redirect(string $path = '', ?string $message = null, string $type = 'info'): never</code> —
+        optional <code>flash_set</code>, then HTTP 302 or JS/meta fallback; always exits.</li>
+</ul>
+
+<h3>Flash</h3>
+
+<ul>
+    <li><code>flash_set(string $message, string $type = 'info'): void</code> — session <code>_flash</code>.</li>
+    <li><code>flash_get(): ?array</code> — read and clear <code>{message, type}</code>.</li>
+    <li><code>flash_has(): bool</code></li>
+    <li><code>render_flash(): void</code> — <code>flash_get</code> + <code>alert</code> (call after <code>theme_header</code>).</li>
+</ul>
+
+<h3>CSRF</h3>
+
+<ul>
+    <li><code>csrf_token(): string</code> — creates session <code>_csrf_token</code> (32 random bytes hex); requires active session.</li>
+    <li><code>csrf_field(): string</code> — hidden <code>_token</code> input.</li>
+    <li><code>csrf_verify(): bool</code> — if <code>CONFIG['CSRF_Token']</code> empty, returns true; else <code>hash_equals</code> on POST <code>_token</code>.</li>
+</ul>
+
+<h3>Escaping and request</h3>
+
+<ul>
+    <li><code>e(mixed $value): string</code> — HTML escape; non-scalar non-Stringable → <code>''</code>.</li>
+    <li><code>is_get()</code> / <code>is_post()</code></li>
+    <li><code>get</code> / <code>post</code> / <code>req</code> — superglobal readers.</li>
+    <li><code>input_string</code> — trim + strip_tags from POST.</li>
+    <li><code>input_int</code> — <code>FILTER_VALIDATE_INT</code>.</li>
+    <li><code>input_email</code> — validates or <code>redirect</code>s with flash (unless empty allowed).</li>
+    <li><code>input_multi_ids</code> — positive int list from array or CSV → comma-separated string.</li>
+</ul>
+
+<h3>Captcha (Cloudflare Turnstile)</h3>
+
+<ul>
+    <li><code>captcha_response(mixed $captcha): bool</code> — skipped when captcha off; otherwise verifies via cURL siteverify or redirects on failure.</li>
+    <li><code>captcha_html(): string</code> — widget markup or empty when disabled / no site key.</li>
+</ul>
+
+<h3>Theme</h3>
+
+<ul>
+    <li>Public: <code>theme_header(?string $title)</code> / <code>theme_footer()</code> —
+        theme name from session → <code>CONFIG['DEFAULTTHEME']</code> → <code>default</code>;
+        require <code>THEME_PATH/{theme}/header.php|footer.php</code>.</li>
+    <li>Admin: <code>theme_admin_header</code>, <code>theme_admin_footer</code>,
+        <code>theme_admin_panel</code> — fixed files under <code>page/admin/</code>.</li>
+</ul>
+
+<h3>UI</h3>
+
+<ul>
+    <li><code>block_begin(string $caption = '-', int $padding = 3)</code> / <code>block_end()</code></li>
+    <li><code>alert(string $message, string $type = 'info')</code> — types: success, warning, info, error</li>
+</ul>
+
+<h3><code>error(string $text, int|string $type = 500): never</code></h3>
+
+<p>
+    If <code>$type</code> is int → HTTP status and red alert; if alert name → HTTP 200 with that alert class.
+    Titles for 404/401/403/400; themed page with home link; plain HTML fallback. Always exits.
+</p>
+
+<h3><code>pagination(int $rowsperpage, int $countresult, string $url): array</code></h3>
+
+<p>
+    Returns <code>[html, "LIMIT offset, count"]</code>. Reads <code>$_GET['page']</code>
+    (supports <code>last</code>). Sliding window of page links (±3). Caller must pass a base
+    <code>$url</code> already ending so <code>page=N</code> can be appended.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code>, <code>URLROOT</code>, <code>CONFIG</code>, <code>THEME_PATH</code>, <code>BASEROOT</code></li>
+    <li>Active session for flash/CSRF</li>
+    <li>cURL for Turnstile when captcha is enabled</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>None in this file.</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>theme_header(__('Browse'));
+render_flash();
+
+if (is_post()) {
+    if (!csrf_verify()) {
+        redirect('home', __('Invalid token'), 'warning');
+    }
+    $title = input_string('title');
+    // …
+}
+
+[$pager, $limit] = pagination(25, $total, url('torrents/browse') . '?');
+// use $limit in SQL, echo $pager in the view
+
+theme_footer();
+</code></pre>
+
+<div class="callout">
+    <strong>CSRF:</strong>
+    Checks run only when <code>CONFIG['CSRF_Token']</code> is enabled. Prefer verifying on every state-changing POST when the site turns the feature on.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/02-functions/error-functions.html</code></li>
+    <li><code>docs/02-functions/language-functions.html</code></li>
+    <li><code>docs/10-theme/</code></li>
+    <li><code>docs/01-core/settings-defaults.html</code> (CSRF / captcha flags)</li>
+</ul>

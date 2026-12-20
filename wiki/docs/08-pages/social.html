@@ -1,0 +1,110 @@
+<div class="eyebrow">PAGES</div>
+<h1>Friends, Bookmarks and Shoutbox</h1>
+<p class="lead">
+    Friend/enemy lists, torrent bookmarks, and shoutbox post/history under
+    <code>friend/</code>, <code>bookmark/</code>, and <code>shoutbox/</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Lightweight social features that sit beside profiles and the homepage chat strip.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/friend/view.php submit.php
+M-BiTsy/page/bookmark/view.php action.php
+M-BiTsy/page/shoutbox/add.php chat.php delete.php edit.php history.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/friend" target="_blank" rel="noopener">page/friend/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/bookmark" target="_blank" rel="noopener">page/bookmark/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/shoutbox" target="_blank" rel="noopener">page/shoutbox/</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Friends</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/friend/view/{userId?}/{friend|enemy}</code></td><td>List; defaults to current user</td></tr>
+        <tr><td><code>/friend/submit/{id}/{type}/…</code></td><td>Add/remove friend or enemy</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Login required; <code>view_users</code> or staff.</li>
+    <li>Only owner or staff may view a given user’s list.</li>
+    <li>Join <code>friends</code> → <code>users</code>; actions link to PM, profile, delete.</li>
+</ul>
+
+<h3>Bookmarks</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/bookmark/view/{userId}</code></td><td>List bookmarked torrents</td></tr>
+        <tr><td><code>/bookmark/action/{torrentId}</code></td><td>Toggle bookmark</td></tr>
+        <tr><td>POST bulk delete</td><td><code>mode=delete</code> + <code>ids[]</code></td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Toggle: if row exists delete, else insert <code>type = torrent</code>.</li>
+    <li>Redirects back to torrent view with flash message.</li>
+    <li>UI toggle also via <code>BookmarksHelper::toggleLink</code> on torrent detail.</li>
+</ul>
+
+<h3>Shoutbox</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/shoutbox/add</code></td><td>POST new shout</td></tr>
+        <tr><td><code>/shoutbox/chat</code></td><td>Chat UI / feed</td></tr>
+        <tr><td><code>/shoutbox/history</code></td><td>Older messages</td></tr>
+        <tr><td><code>/shoutbox/edit</code> · <code>delete</code></td><td>Moderation</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Add: login, CSRF, not <code>shoutboxpos = yes</code> (banned).</li>
+    <li>Ignores duplicate identical message from same username within 30 seconds.</li>
+    <li>Inserts into <code>shoutbox</code>; homepage and system events also write here.</li>
+    <li>Enabled by <code>CONFIG['SHOUTBOX']</code>.</li>
+</ul>
+
+<h3>Likes and thanks</h3>
+<p>
+    <code>page/like/submit.php</code> handles <code>like</code>, <code>unlike</code>,
+    <code>thanks</code> and <code>unthanks</code> actions for <code>torrent</code>,
+    <code>forum</code>, <code>comment</code> and <code>user</code> targets. The route is
+    <code>/like/submit/{id}/{type}/{action}</code>. It requires login and only accepts
+    the allow-listed target types and actions; the helper builds the corresponding POST form.
+</p>
+<ul>
+    <li>Likes and thanks are separate reactions, so removing one does not imply removing the other.</li>
+    <li>Return destinations are selected by target type: torrent, forum post, comment or user profile.</li>
+    <li>The backing table is <code>likes</code>; the helper article documents the read/count/button API.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>FriendsHelper</code>, <code>BookmarksHelper</code></li>
+    <li><code>Auth</code>, <code>DB</code>, CSRF</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>friends</code> — userid, friendid, friend (friend|enemy)</li>
+    <li><code>bookmarks</code> — userid, targetid, type</li>
+    <li><code>shoutbox</code> — userid, user, message, date</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('friend/view/' . Auth::id() . '/friend')
+url('bookmark/action/' . $torrentId)
+// POST shoutbox/add with message + csrf</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/profile.html</code></li>
+    <li><code>docs/07-helpers/friends.html</code></li>
+    <li><code>docs/07-helpers/bookmarks.html</code></li>
+</ul>

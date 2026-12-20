@@ -1,0 +1,46 @@
+<div class="eyebrow">DATABASE</div>
+<h1>Core Database Tables</h1>
+<p class="lead">
+    Foundational tables for accounts, groups, settings, torrents, peers, and tracker stats.
+</p>
+<h2>Purpose</h2>
+<p>Orient developers to the tables every request or announce path is likely to touch.</p>
+<h2>Location</h2>
+<p>MySQL/MariaDB schema used by M-BiTsy (no ORM).</p>
+<h2>GitHub source</h2>
+<ul>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/Full%20Database.sql" target="_blank" rel="noopener">Full Database.sql</a> — committed MySQL/MariaDB schema and initial data</li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php" target="_blank" rel="noopener">DB.php</a></li>
+</ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Table</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>users</code></td><td>Accounts: credentials, passkey, class, ratio stats, flags (enabled, status, vip, downloadbanned, …), profile fields.</td></tr>
+<tr><td><code>groups</code></td><td>Ranks: <code>group_id</code>, <code>level</code>, colour, staff flags, <code>maxslots</code>, <code>permission_id</code>.</td></tr>
+<tr><td><code>permissions</code></td><td>Capability flags merged onto the Auth user object.</td></tr>
+<tr><td><code>settings</code></td><td><code>name</code>, <code>value</code>, <code>type</code> → runtime <code>CONFIG</code>.</td></tr>
+<tr><td><code>torrents</code></td><td>Listings: hashes, size, owner, freeleech, external, seeders/leechers, visibility, banned, announce list, media fields.</td></tr>
+<tr><td><code>peers</code></td><td>Live swarm rows maintained by announce + cleanup.</td></tr>
+<tr><td><code>snatched</code></td><td>Per-user per-torrent progress, seed time, HnR flags.</td></tr>
+<tr><td><code>categories</code></td><td>Torrent categories / icons.</td></tr>
+<tr><td><code>bonus</code></td><td>Seedbonus shop catalogue: item title, point cost, value and item type.</td></tr>
+<tr><td><code>guests</code></td><td>Guest presence for online counts.</td></tr>
+<tr><td><code>tasks</code></td><td>Cleanup/bonus tick timestamps.</td></tr>
+<tr><td><code>clients</code></td><td>Banned client agent identifiers.</td></tr>
+<tr><td><code>bans</code></td><td>IP/username/email/domain bans.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li>PDO via <code>Backend\Libs\DB</code>; announce/scrape use their own PDO</li></ul>
+<h2>Database interaction</h2>
+<p>All access should use prepared statements through <code>DB::run()</code> (website) or announce helpers.</p>
+<h2>Examples of use</h2>
+<pre><code>$row = DB::run('SELECT * FROM torrents WHERE id = ?', [$id])-&gt;fetch();</code></pre>
+<h2>Related files</h2>
+<ul>
+<li><code>docs/12-database/forums-messaging-and-community.html</code></li>
+<li><code>docs/12-database/database-relationships.html</code> — logical joins and data flows</li>
+<li><code>docs/05-tracker/announce-endpoint.html</code></li>
+<li><code>docs/03-libraries/auth.html</code></li>
+</ul>

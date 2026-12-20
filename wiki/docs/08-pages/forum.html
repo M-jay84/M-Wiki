@@ -1,0 +1,83 @@
+<div class="eyebrow">PAGES</div>
+<h1>Forum Index, Search and Unread</h1>
+<p class="lead">
+    Top-level forum pages under <code>page/forum/</code>: category index, search,
+    unread list, and mark-all-read.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Entry points for the forum system when <code>CONFIG['FORUMS']</code> is enabled.
+    All public forum pages go through <code>ForumsHelper::forum_guard()</code>.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/forum/
+  view.php
+  search.php
+  unread.php
+  markread.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/forum" target="_blank" rel="noopener">page/forum/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/forum/view.php" target="_blank" rel="noopener">view.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/forum/search.php" target="_blank" rel="noopener">search.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/forum/unread.php" target="_blank" rel="noopener">unread.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/forum/markread.php" target="_blank" rel="noopener">markread.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/forum/view</code></td><td><code>view.php</code></td><td>Categories + forums index</td></tr>
+        <tr><td><code>/forum/search</code></td><td><code>search.php</code></td><td>Search posts/topics</td></tr>
+        <tr><td><code>/forum/unread</code></td><td><code>unread.php</code></td><td>Unread topics for current user</td></tr>
+        <tr><td><code>/forum/markread</code></td><td><code>markread.php</code></td><td>Mark topics read</td></tr>
+    </tbody>
+</table>
+
+<h3>Index (<code>view.php</code>)</h3>
+<ol>
+    <li><code>ForumsHelper::forum_guard()</code> returns the current user (enforces forums on + access rules).</li>
+    <li>Load <code>forumcats</code> ordered by sort.</li>
+    <li>Load forums with topic/post counts (LEFT JOIN topics/posts, GROUP BY forum).</li>
+    <li>Compute latest post per forum; for logged-in users, load <code>forum_readposts</code> for those topic ids.</li>
+    <li>Render category tables: name, description (BBCode), topic/post counts, last post link to <code>post/view/{topicId}/last/#last</code>.</li>
+    <li>Icons: unread (red), read, plus legend for locked/sticky.</li>
+    <li><code>ForumsHelper::forumheader()</code> and <code>latestforumposts()</code> above the tables.</li>
+</ol>
+
+<div class="callout">
+    Forum links use <code>topic/view/{forumId}</code> (topic list for that forum).
+    Thread content is <code>post/view/{topicId}</code>.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>ForumsHelper</code> (guard, header, latest posts)</li>
+    <li><code>DB</code>, theme helpers, <code>format_comment</code>, <code>coloredname</code></li>
+    <li><code>CONFIG['FORUMS']</code>, <code>FORUMS_GUESTREAD</code> (enforced inside guard / per-forum flags)</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>forumcats</code>, <code>forum_forums</code>, <code>forum_topics</code>, <code>forum_posts</code></li>
+    <li><code>forum_readposts</code> — per-user last-read markers</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('forum/view')
+url('topic/view/' . $forumId)
+url('post/view/' . $topicId . '/last/#last')</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/topic-and-post.html</code></li>
+    <li><code>docs/08-pages/forumcat.html</code></li>
+    <li><code>docs/07-helpers/forums-helper.html</code></li>
+    <li><code>docs/12-database/forums-messaging-and-community.html</code></li>
+</ul>

@@ -1,0 +1,111 @@
+<div class="eyebrow">GLOBAL FUNCTIONS</div>
+
+<h1>BBCode Functions</h1>
+
+<p class="lead">
+    BBCode toolbar output, shared editor JavaScript, and safe conversion of stored BBCode to HTML for display.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Provide the full post editor (<code>textbbcode</code>), the compact shoutbox editor
+    (<code>shoutbbcode</code>), and <code>format_comment()</code> for rendering user content
+    without allowing arbitrary HTML.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/functions/bbcode_functions.php</code></pre>
+
+<p>
+    Loaded during bootstrap after tracker functions.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/bbcode_functions.php" target="_blank" rel="noopener">bbcode_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    A file-level <code>$emoji</code> map (character → tooltip title) drives emoji pickers.
+    Editors call <code>bbcode_js_once()</code> so insert/smile helpers are printed only once per request.
+</p>
+
+<h3><code>bbcode_js_once(): void</code></h3>
+
+<p>
+    Prints JavaScript defining <code>bbGetField</code>, <code>bbInsert</code>, <code>bbSmile</code>
+    and legacy <code>SmileIT</code>. Field resolution order: element id →
+    <code>document.forms[formName].elements[fieldName]</code> → first
+    <code>[name="…"]</code>.
+</p>
+
+<h3><code>format_comment(string $text): string</code></h3>
+
+<ol>
+    <li>Escape the entire string with <code>htmlspecialchars</code> (UTF-8, ENT_QUOTES | ENT_SUBSTITUTE).</li>
+    <li>Auto-link bare <code>http(s)</code>/<code>ftp</code> URLs (with <code>rel="nofollow noopener"</code>).</li>
+    <li>Replace allowed BBCode via regex: <code>b</code>, <code>i</code>, <code>u</code>, <code>s</code>,
+        <code>center</code>, <code>list</code>/<code>*</code>, <code>hr</code>, <code>code</code>,
+        <code>df</code> (marquee), <code>align</code>, named/hex <code>color</code>, <code>size</code> 1–7,
+        <code>font</code>, <code>url</code>, <code>img</code> (gif/jpg/png/webp/bmp over http/https).</li>
+    <li>Expand nested <code>[quote]</code> / <code>[quote=Name]</code> up to 20 passes each.</li>
+    <li><code>nl2br</code> and convert double spaces to space + <code>&amp;nbsp;</code>.</li>
+</ol>
+
+<h3><code>textbbcode(string $form, string $name, string $content = '', string $id = ''): void</code></h3>
+
+<p>
+    Echoes full toolbar (bold/italic/underline/strike, list, quote, code, url, img, align,
+    scroll <code>[df]</code>, Imgur/YouTube links, emoji panel, colour and size selects)
+    plus a 12-row <code>textarea</code>. HTML id defaults to <code>$name</code> when
+    <code>$id</code> is empty — pass a unique id for modals.
+</p>
+
+<h3><code>shoutbbcode(string $form, string $name, string $content = '', string $id = ''): void</code></h3>
+
+<p>
+    Compact toolbar (subset of tags), emoji panel, single-line input and submit button,
+    plus a link to shoutbox history.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code></li>
+    <li><code>e()</code>, <code>url()</code>, <code>__()</code> for safe attribute/label output</li>
+    <li>Theme CSS classes such as <code>bbcode-wrap</code>, <code>bb-btn</code>, <code>bb-quote</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>None. Callers store and load plain BBCode text themselves.</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>&lt;form name="postForm" method="post"&gt;
+    &lt;?= csrf_field() ?&gt;
+    &lt;?php textbbcode('postForm', 'body', $existing, 'reply_body'); ?&gt;
+&lt;/form&gt;
+
+&lt;!-- Display stored body --&gt;
+&lt;div class="comment"&gt;&lt;?= format_comment($row['body']) ?&gt;&lt;/div&gt;
+</code></pre>
+
+<div class="callout">
+    <strong>Security:</strong>
+    Always run user content through <code>format_comment()</code> (or equivalent) before HTML output.
+    Do not echo raw BBCode into pages.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/02-functions/helper-functions.html</code> (<code>e</code>, <code>url</code>)</li>
+    <li><code>docs/02-functions/language-functions.html</code></li>
+    <li>Forum / comments / shoutbox pages under <code>page/</code> (documented later)</li>
+</ul>

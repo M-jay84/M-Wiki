@@ -1,0 +1,184 @@
+<div class="eyebrow">TORRENT LIBRARIES</div>
+
+<h1>Torrent File Library</h1>
+
+<p class="lead">
+    Read and write <code>.torrent</code> metafiles for BitTorrent v1 (BEP 3), v2 (BEP 52) and
+    hybrid torrents, preserving original info bytes for stable info-hashes until info is edited.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Load uploaded torrents, inspect name/files/hashes/protocol, adjust announce/private/source
+    for the site, and dump a metafile for storage or download.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/Torrents/TorrentFile.php</code></pre>
+
+<p>
+    Namespace: <code>Backend\Libs\Torrents</code>.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Torrents/TorrentFile.php" target="_blank" rel="noopener">Backend/Libs/Torrents/TorrentFile.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    Construction requires a valid <code>info</code> dictionary with positive integer
+    <code>piece length</code> and non-empty string <code>name</code>. Loading from string extracts
+    raw <code>info</code> via <code>Bencode::extractDictionaryValue</code>.
+</p>
+
+<h3>Constants</h3>
+
+<ul>
+    <li>Protocol: <code>PROTOCOL_V1</code>, <code>PROTOCOL_V2</code>, <code>PROTOCOL_HYBRID</code></li>
+    <li>File mode: <code>FILEMODE_SINGLE</code>, <code>FILEMODE_MULTI</code></li>
+</ul>
+
+<h3>Load / save</h3>
+
+<table>
+    <thead>
+        <tr><th>Method</th><th>Behaviour</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>load(string $path): self</code></td><td>Read disk path → <code>loadFromString</code>.</td></tr>
+        <tr><td><code>loadFromString(string $string): self</code></td><td>Decode + preserve original info bytes.</td></tr>
+        <tr><td><code>dump(string $path): bool</code></td><td>Write encoded bytes with lock.</td></tr>
+        <tr><td><code>dumpToString(): string</code></td><td>Hash-preserving encode when original info bytes still held.</td></tr>
+    </tbody>
+</table>
+
+<h3>Root and info fields</h3>
+
+<ul>
+    <li>Root: <code>getRootData</code>, <code>get/set/unsetRootField</code>,
+        <code>cleanRootFields</code> (always keeps announce, info, piece layers).</li>
+    <li>Convenience: announce, announce-list, comment, created by, creation date,
+        httpseeds, nodes, url-list.</li>
+    <li>Info: <code>getInfoData</code>, <code>get/set/unsetInfoField</code>,
+        <code>cleanInfoFields</code> — mutating info calls <code>invalidateInfo()</code>
+        (drops original bytes and memo cache).</li>
+</ul>
+
+<h3>Protocol, mode, name</h3>
+
+<ul>
+    <li><code>getProtocol()</code> — no meta version → v1; meta version 2 + pieces → hybrid; meta version 2 only → v2.</li>
+    <li><code>getFileMode()</code> — v1/hybrid: presence of <code>length</code>; v2: structure of <code>file tree</code>.</li>
+    <li><code>getName()</code> prefers <code>name.utf-8</code> / <code>name.utf8</code> then <code>name</code>.</li>
+    <li><code>setName()</code> rejects empty, <code>.</code>/<code>..</code>, path separators, null bytes.</li>
+</ul>
+
+<h3>Hashes</h3>
+
+<ul>
+    <li><code>getInfoHashV1(bool $binary = false)</code> — SHA-1 of info string; null for pure v2.</li>
+    <li><code>getInfoHashV2(bool $binary = false)</code> — SHA-256; null for pure v1.</li>
+    <li><code>getInfoHash()</code> — v1 if available, else v2.</li>
+    <li><code>getInfoHashs()</code> — both keys.</li>
+    <li>Announce forms: full binary v1; v2 truncated to first 20 bytes of SHA-256 (BEP 52).</li>
+</ul>
+
+<h3>Private / source / magnet</h3>
+
+<ul>
+    <li><code>isPrivate()</code> / <code>setPrivate(bool)</code> — private flag 1 or unset.</li>
+    <li><code>setSource(string)</code> — sets source; removes <code>x_cross_seed</code> and <code>unique</code>.</li>
+    <li><code>getMagnetLink(bool $dn = true, bool $tr = true)</code> — <code>btih</code> and/or
+        <code>btmh:1220…</code>, optional display name and tracker list.</li>
+</ul>
+
+<h3>File list</h3>
+
+<ul>
+    <li><code>setParseValidator(?Closure)</code> — optional per-file callback during parse.</li>
+    <li><code>parse(): array</code> — cached structure with <code>total_size</code>, <code>count</code>,
+        <code>files</code> (path/size list), <code>fileTree</code>; validates path components and
+        v1 <code>pieces</code> length (multiple of 20).</li>
+</ul>
+
+<p>
+    Additional helpers on the class (file list accessors, size helpers, etc.) follow the same
+    validation rules; always check the source when extending upload logic.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code></li>
+    <li><code>Backend\Libs\Torrents\Bencode</code></li>
+    <li><code>error()</code> / <code>__()</code> on invalid metafiles</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>
+    None inside this class. Upload/import pages persist hashes, sizes and paths using the
+    returned values.
+</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>use Backend\Libs\Torrents\TorrentFile;
+
+$t = TorrentFile::loadFromString($uploadContents);
+
+$hash = $t->getInfoHash();           // hex preferred hash
+$hashes = $t->getInfoHashs();        // v1 / v2
+$protocol = $t->getProtocol();
+$parsed = $t->parse();               // files + total_size
+
+$t->setAnnounce(ANNOUNCELIST)
+  -&gt;setPrivate(true)
+  -&gt;setSource(CONFIG['SITENAME'])
+  -&gt;dump(TORRENT_PATH . '/' . $hash . '.torrent');
+
+$magnet = $t-&gt;getMagnetLink();
+</code></pre>
+
+<div class="callout">
+    <strong>Hash changes:</strong>
+    Any <code>setInfoField</code> / <code>cleanInfoFields</code> / name or private change that
+    mutates info clears original info bytes. Re-encoding then produces a new info-hash.
+    Changing only announce/comment via root fields keeps the original info when dumping.
+</div>
+
+<h3>Inspect a torrent before saving it</h3>
+<pre><code>use Backend\Libs\Torrents\TorrentFile;
+
+$torrent = TorrentFile::loadFromString($uploadedBytes);
+$details = $torrent->parse();
+
+printf(
+    'Name: %s; files: %d; bytes: %d; protocol: %s',
+    $torrent->getName(),
+    $torrent->getFileCount(),
+    $torrent->getSize(),
+    $torrent->getProtocol()
+);
+
+// Root announce metadata can change without rewriting the info dictionary.
+$originalHash = $torrent->getInfoHash();
+$torrent->setAnnounce(ANNOUNCELIST);
+$stillSameHash = $torrent->getInfoHash();</code></pre>
+<h3>Changing info changes the hash</h3>
+<pre><code>$torrent->setName('New torrent name');
+$newHash = $torrent->getInfoHash();</code></pre>
+<p>Changing the name, private flag or another info field invalidates the preserved original info bytes. Recalculate and persist hash values whenever the info dictionary changes.</p>
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/04-torrents/bencode.html</code></li>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/01-core/paths.html</code> (<code>TORRENT_PATH</code>)</li>
+    <li>Upload / download pages under <code>page/</code> (later)</li>
+</ul>

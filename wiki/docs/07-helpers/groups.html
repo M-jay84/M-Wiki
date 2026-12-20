@@ -1,0 +1,25 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Groups Helper</h1>
+<p class="lead">Look up group level names by id or CSV list.</p>
+<h2>Purpose</h2>
+<p>Display ranks without joining groups in every query.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/GroupsHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/GroupsHelper.php" target="_blank" rel="noopener">GroupsHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>fetchlevel(string $idsCsv): array</code></td><td>Distinct <code>level</code> for positive group_ids in CSV.</td></tr>
+<tr><td><code>GetUserClassName(int $groupId): string</code></td><td>Single rank name.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li><code>DB</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>groups</code> — <code>group_id</code>, <code>level</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>echo GroupsHelper::GetUserClassName((int)$user-&gt;class);</code></pre>
+<h2>Related files</h2>
+<ul><li><code>docs/03-libraries/auth.html</code></li></ul>

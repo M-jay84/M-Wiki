@@ -1,0 +1,78 @@
+<div class="eyebrow">CORE APPLICATION</div>
+<h1>Application Bootstrap</h1>
+<p class="lead">
+    Canonical description of <code>Backend/init.php</code>: load order from paths
+    through authentication before <code>router_dispatch()</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Prepare the PHP environment for every normal web request. Standalone announce/scrape
+    scripts do not use this bootstrap.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/index.php
+M-BiTsy/Backend/init.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">index.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">Backend/init.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Front controller</h3>
+<pre><code>define('BASEROOT', realpath(__DIR__) ?: __DIR__);
+require BASEROOT . '/Backend/init.php';
+router_dispatch();</code></pre>
+
+<h3>init.php load order</h3>
+<table>
+    <thead><tr><th>Step</th><th>Component</th><th>Notes</th></tr></thead>
+    <tbody>
+        <tr><td>1</td><td>paths.php</td><td>See <strong>Application Paths</strong> for constants</td></tr>
+        <tr><td>2</td><td>error_functions.php</td><td><code>APP_TESTING</code>, <code>LOG_PHP_ERRORS</code>, handlers</td></tr>
+        <tr><td>3</td><td>SPL autoloader</td><td><code>Backend\*</code> → files under BASEROOT</td></tr>
+        <tr><td>4</td><td>config + settings</td><td><code>config.php</code>, <code>DB::loadSettings</code> → <code>CONFIG</code></td></tr>
+        <tr><td>5</td><td>Timezone + session</td><td><code>MBITSYSESSID</code>, HttpOnly, SameSite=Lax, Secure on HTTPS</td></tr>
+        <tr><td>6</td><td>language_functions</td><td><code>load_language()</code></td></tr>
+        <tr><td>7</td><td>helper_functions</td><td>Theme / UI helpers</td></tr>
+        <tr><td>8</td><td>tracker + bbcode functions</td><td>Shared helpers</td></tr>
+        <tr><td>9</td><td>router_functions</td><td>URL → page file</td></tr>
+        <tr><td>10</td><td>Auth::user(true)</td><td>Session/remember-me; may run cleanup tick</td></tr>
+    </tbody>
+</table>
+
+<div class="callout">
+    Do not rearrange this order casually. Paths before errors; autoload before classes;
+    CONFIG before helpers that read it; Auth before page dispatch.
+</div>
+
+<p>
+    Full setting keys and defaults: <strong>Settings Reference</strong>
+    (<code>docs/06-configuration/settings-reference.html</code>).
+    Path constant table: <strong>Application Paths</strong> (<code>docs/01-core/paths.html</code>).
+</p>
+
+<h2>Dependencies</h2>
+<ul>
+    <li>Writable storage dirs; valid DB credentials in <code>config.php</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+<p>Settings load may read <code>settings</code>; Auth may touch users/guests; cleanup may run via Auth.</p>
+
+<h2>Examples of use</h2>
+<pre><code>// Only via index.php for web UI
+require BASEROOT . '/Backend/init.php';</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/01-core/paths.html</code> (canonical paths)</li>
+    <li><code>docs/01-core/request-lifecycle.html</code></li>
+    <li><code>docs/01-core/front-controller.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code> (canonical CONFIG)</li>
+    <li><code>docs/07-helpers/cleanup-helper.html</code></li>
+</ul>

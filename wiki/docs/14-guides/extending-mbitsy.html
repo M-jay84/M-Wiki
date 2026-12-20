@@ -1,0 +1,71 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Extending M-BiTsy</h1>
+<p class="lead">
+    Minimal recipes for routes, settings, helpers, and language strings while page-level wiki is deferred.
+</p>
+
+<h2>Purpose</h2>
+<p>Show the smallest correct change for common extensions without forking architecture.</p>
+
+<h2>Location</h2>
+<pre><code>page/…                 → routes
+Backend/config/defaults.php
+Backend/Libs/Helpers/
+storage/language/</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page" target="_blank" rel="noopener">page/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php" target="_blank" rel="noopener">defaults.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/Backend/Libs/Helpers" target="_blank" rel="noopener">Helpers/</a></li>
+</ul>
+
+<h2>How it works</h2>
+<h3>Add a route / page</h3>
+<ol>
+    <li>Create <code>page/…/name.php</code> (path segments match the URL).</li>
+    <li>Open via <code>/segment/name</code>; trailing segments become <code>router_param(0)</code>…</li>
+    <li>Enforce login/permissions yourself; use <code>e()</code>, <code>__()</code>, CSRF on POST.</li>
+</ol>
+<h3>Add a setting</h3>
+<ol>
+    <li>Default in <code>Backend/config/defaults.php</code>.</li>
+    <li>Row in <code>settings</code> (<code>name</code>, <code>value</code>, <code>type</code>).</li>
+    <li>Admin UI label if needed; read <code>CONFIG['KEY']</code>.</li>
+    <li>Call <code>DB::rebuildSettingsCache(…)</code> after save.</li>
+</ol>
+<h3>Add a helper</h3>
+<ol>
+    <li>Class under <code>Backend/Libs/Helpers/</code>, namespace <code>Backend\Libs\Helpers</code>.</li>
+    <li>Static methods; <code>RUNAPP</code> guard.</li>
+    <li>Call from pages only after full bootstrap.</li>
+</ol>
+<h3>Add language strings</h3>
+<ol>
+    <li>Same key in every language pack (start with <code>english.php</code>).</li>
+    <li>Output with <code>__('Key')</code> or formatted <code>__('Hi %s', $name)</code>.</li>
+    <li>Escape for HTML: <code>e(__('…'))</code>.</li>
+</ol>
+
+<h2>Dedicated Mods architecture</h2>
+<p>For feature work that should remain separate from the core and survive normal core updates, follow the <a href="../15-mods/mod-system-overview.html">Mods section</a>. It defines the planned locations for mod classes, namespaced functions and routed page handlers. The mod loader itself is not implemented yet; do not treat the examples as an active registration API.</p>
+
+<h2>Dependencies</h2>
+<ul><li>Front controller routing, settings cache, autoloader</li></ul>
+
+<h2>Database interaction</h2>
+<p>New features usually need explicit tables or columns — document and migrate carefully.</p>
+
+<h2>Examples of use</h2>
+<pre><code>// New setting default
+'MY_FEATURE' =&gt; false,
+
+// Read at runtime
+if (!empty(CONFIG['MY_FEATURE'])) { /* … */ }</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/01-core/front-controller.html</code></li>
+    <li><code>docs/06-configuration/site-settings.html</code></li>
+    <li><code>docs/14-guides/coding-conventions.html</code></li>
+</ul>

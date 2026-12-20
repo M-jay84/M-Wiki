@@ -1,0 +1,148 @@
+<div class="eyebrow">CORE LIBRARIES</div>
+
+<h1>Authentication Library</h1>
+
+<p class="lead">
+    Resolve the current visitor (member, remember-me, or guest), enforce IP bans and site
+    closed / members-only rules, track guest presence, and handle login/logout cookies.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Called once from bootstrap via <code>Auth::user(true)</code>. Exposes a request-scoped
+    user object with group/permission fields merged for members.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/Auth.php</code></pre>
+
+<p>
+    Namespace: <code>Backend\Libs</code>.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php" target="_blank" rel="noopener">Backend/Libs/Auth.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Public API</h3>
+
+<table>
+    <thead>
+        <tr><th>Method</th><th>Returns / effect</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>user(bool $autoclean = false): object</code></td><td>Current user; loads once per request. When <code>$autoclean</code> is true, runs <code>CleanupHelper::autoClean()</code> after load.</td></tr>
+        <tr><td><code>id(): int</code></td><td>User id, or 0 for guests.</td></tr>
+        <tr><td><code>check(): bool</code></td><td>True when <code>loggedin</code> is set.</td></tr>
+        <tr><td><code>isStaff(): bool</code></td><td>True when group level is Moderator, Super Moderator or Administrator.</td></tr>
+        <tr><td><code>guestCount(): int</code></td><td>Prunes guests older than 300s, returns count.</td></tr>
+        <tr><td><code>loginUser(array $userRow, int $days = 0): void</code></td><td>Session login; optional remember cookie; ensures passkey exists.</td></tr>
+        <tr><td><code>createRememberCookie(int $userId, string $passkey, int $days = 30): void</code></td><td>Sets HttpOnly Lax cookie <code>remember</code> = <code>id:hmac</code>.</td></tr>
+        <tr><td><code>destroyCookies(): void</code></td><td>Clear remember + legacy cookies, destroy session, reset static state.</td></tr>
+        <tr><td><code>ipBanned(): void</code></td><td>Exit with warning page if IP is banned.</td></tr>
+        <tr><td><code>isClosed(int|string $class = 0): void</code></td><td>If site offline: non-staff exit with message; staff see soft notice.</td></tr>
+    </tbody>
+</table>
+
+<h3>Load order (private <code>load</code>)</h3>
+
+<ol>
+    <li><code>ipBanned()</code></li>
+    <li>Session member (<code>$_SESSION['id']</code> + <code>loggedin</code>) →
+        <code>fetchMember</code> (enabled + confirmed) or clear to guest</li>
+    <li>Else remember-me cookie: <code>{id}:{hmac}</code> where
+        HMAC = <code>hash_hmac('sha256', id|passkey, SITE_SECRET)</code></li>
+    <li>Else guest object</li>
+    <li><code>isClosed</code>, <code>trackPresence</code>, <code>enforceMembersOnly</code></li>
+    <li>Optional autoclean</li>
+</ol>
+
+<p>
+    <code>attachGroupAndPermissions</code> merges permissions row, group row, then user row
+    (later keys win). Hydration strips <code>password</code> and <code>secret</code> from the
+    in-memory object and syncs session stylesheet/language/tzoffset.
+</p>
+
+<p>
+    Members-only redirect (when configured) allows a fixed list of public paths such as
+    login, signup, contact and recover routes, compared against <code>$_GET['url']</code>.
+</p>
+
+<p>
+    Guest presence: members delete their IP from <code>guests</code>; guests upsert
+    <code>(ip, time)</code> with 5-minute TTL pruning.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>Backend\Libs\DB</code>, <code>Backend\Libs\Ip</code></li>
+    <li><code>Backend\Libs\Helpers\BansHelper</code>, <code>CleanupHelper</code></li>
+    <li><code>CONFIG</code> (<code>SITE_SECRET</code>, <code>SITE_ONLINE</code>, members-only flags, defaults)</li>
+    <li>Theme helpers for ban/closed pages when available</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<ul>
+    <li><code>users</code> — load member; update <code>passkey</code>, <code>last_access</code>, <code>ip</code>, <code>page</code></li>
+    <li><code>groups</code>, <code>permissions</code> — class and permission merge</li>
+    <li><code>guests</code> — presence tracking and counts</li>
+</ul>
+
+<h2>Examples of use</h2>
+
+<pre><code>use Backend\Libs\Auth;
+
+// Bootstrap
+Auth::user(true);
+
+if (!Auth::check()) {
+    redirect('authorise/login');
+}
+
+if (Auth::isStaff()) {
+    // staff-only UI
+}
+
+$user = Auth::user();
+echo e($user->username);
+</code></pre>
+
+<div class="callout">
+    <strong>Security:</strong>
+    Change <code>SITE_SECRET</code> in production. Remember-me depends on passkey + secret HMAC.
+    Individual pages must still enforce their own permission flags from the user object.
+</div>
+
+<h3>Permission-aware page guard</h3>
+<pre><code>use Backend\Libs\Auth;
+
+$user = Auth::user();
+if (!Auth::check()) {
+    redirect('authorise/login');
+}
+
+// Authentication is not authorisation: check the capability needed by this page.
+if (($user->view_torrents ?? 'no') !== 'yes') {
+    error('You do not have permission to view torrents');
+}
+
+if (($user->edit_users ?? 'no') === 'yes') {
+    // Render user-management controls.
+}</code></pre>
+<p>Check the exact permission flag required for an operation. <code>Auth::isStaff()</code> identifies staff groups but does not replace page-specific capability checks.</p>
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/03-libraries/ip.html</code></li>
+    <li><code>docs/07-helpers/bans-helper.html</code></li>
+    <li><code>docs/07-helpers/cleanup-helper.html</code></li>
+</ul>

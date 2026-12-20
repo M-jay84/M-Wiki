@@ -1,0 +1,149 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Cleanup Helper</h1>
+<p class="lead">
+    Periodic maintenance: peers, invisible torrents, seedbonus, VIP, pending users,
+    logs, freeleech, auto-invites, ratio/HnR warnings, and the warning ladder.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Keep swarm stats honest, expire privileges, enforce ratio/HnR policy, and prune
+    stale data without a separate always-on worker. Triggered from web requests
+    (rate-limited) or CLI/cron via <code>run()</code>.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php" target="_blank" rel="noopener">CleanupHelper.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Entry points</h3>
+<table>
+    <thead><tr><th>Method</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><code>autoClean()</code></td>
+            <td>
+                Interval gate on <code>tasks</code> row <code>task = 'cleanup'</code>.
+                Interval = max(60, <code>CONFIG['AUTOCLEANINTERVAL']</code>) seconds (default 600).
+                Conditional <code>UPDATE … WHERE last_time = ?</code> so only one concurrent request claims the tick, then calls <code>run()</code>.
+                First ever call inserts the task row and returns without cleaning.
+            </td>
+        </tr>
+        <tr>
+            <td><code>run()</code></td>
+            <td>Runs all jobs below with no interval check (cron-safe).</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>Typical web path: <code>Auth::user(true)</code> during bootstrap may call <code>autoClean()</code>.</p>
+
+<h3><code>run()</code> job order</h3>
+<ol>
+    <li><code>deletePeers()</code></li>
+    <li><code>makeInvisible()</code></li>
+    <li><code>bonus()</code> (own task interval)</li>
+    <li><code>vipUntil()</code></li>
+    <li><code>pendingUser()</code></li>
+    <li><code>deleteLogs()</code></li>
+    <li><code>freeleech()</code></li>
+    <li><code>ratioWarn()</code> if <code>RATIOWARNENABLE</code></li>
+    <li><code>expiredWarn()</code></li>
+    <li><code>isWarned()</code></li>
+    <li><code>autoInvite(true)</code></li>
+    <li><code>hitAndRun()</code> if <code>HNR_ENABLED</code></li>
+</ol>
+
+<h3>Peers and torrents</h3>
+<ul>
+    <li><strong>deletePeers</strong> — Timeout = max(600, <code>ANNOUNCEINTERVAL</code>) × 2. Delete peers with <code>last_action</code> older than that; recompute local torrent seeders/leechers from remaining peers.</li>
+    <li><strong>makeInvisible</strong> — If <code>MAXDEADTORRENTTIMEOUT</code> &gt; 0, set <code>visible = 'no'</code> on local torrents with no seeders/leechers and stale <code>last_action</code>. External torrents skipped.</li>
+</ul>
+
+<h3>Bonus, VIP, accounts, logs, freeleech</h3>
+<ul>
+    <li><strong>bonus</strong> — Separate <code>tasks.bonus</code> interval max(60, <code>ADDBONUS</code>). Award <code>BONUSPERTIME × seed_count</code> per seeder with <code>userid &gt; 0</code>.</li>
+    <li><strong>vipUntil</strong> — Clear expired VIP; system PM; set <code>vip = 0</code>, <code>vipuntil = NULL</code>.</li>
+    <li><strong>pendingUser</strong> — Delete <code>status = 'pending'</code> older than <code>SIGNUPTIMEOUT</code> seconds.</li>
+    <li><strong>deleteLogs</strong> — Delete <code>log</code> rows older than <code>LOGCLEAN</code> days (min 1).</li>
+    <li><strong>freeleech</strong> — If <code>FREELEECHGBON</code>, set <code>freeleech = 1</code> on unbanned torrents with size ≥ <code>FREELEECHGB</code> bytes; write site log.</li>
+</ul>
+
+<h3>Auto invites</h3>
+<ul>
+    <li><code>autoInvite(true)</code> applies hard-coded rules in <code>autoInviteRules()</code> (edit source to change policy).</li>
+    <li>Default rules (examples): +10 invites / 30 days if net ≥ 10 GB; +2 if account age ≥ 180 days; cap <code>max</code> 50; requires enabled, confirmed, not warned.</li>
+    <li>Updates <code>invites</code> and <code>invitedate</code>; logs grants.</li>
+</ul>
+
+<h3>Warning ladder</h3>
+<ul>
+    <li><code>applyWarningLadder($uid)</code> — Active warning count → <code>warned</code> / <code>ratiowarned</code>.</li>
+    <li>May <strong>set</strong> <code>downloadbanned = yes</code> from warn count, HnR count, or ratio hold; <strong>never auto-clears</strong> download ban (staff only).</li>
+    <li>At <code>WARN_BAN_COUNT</code> active warnings → disable account + modcomment + log.</li>
+    <li><code>syncAfterHnrChange($uid)</code> — Deactivate HnR warnings when under <code>HNR_WARN</code>, then ladder.</li>
+</ul>
+
+<h3>Ratio warnings</h3>
+<ul>
+    <li>Issue when enabled, download ≥ <code>RATIOWARN_MINGIGS</code> GB, ratio &lt; <code>RATIOWARNMINRATIO</code>, not already ratiowarned; optional class exclusions.</li>
+    <li>Insert warning type <code>Poor Ratio</code>; optional immediate download ban if <code>RATIOWARN_STOP_DL</code>.</li>
+    <li>Clear only when ratio recovers (not by calendar expiry in <code>expiredWarn</code>).</li>
+</ul>
+
+<h3>Expired warnings</h3>
+<ul>
+    <li>Deactivate expired non–Poor Ratio warnings.</li>
+    <li>HnR: expired warning + still active HnRs + no active HnR warning → may disable account.</li>
+    <li>Re-run ladder for recently expired rows; safety clears <code>warned</code> / <code>ratiowarned</code> when no matching active rows.</li>
+</ul>
+
+<h3>Hit &amp; Run</h3>
+<ul>
+    <li>Mark completed snatches with insufficient <code>last_time</code>, not currently seeding, past grace (<code>HNR_GRACE_HOURS</code>), optional min ratio.</li>
+    <li>Cure by seed time and/or ratio; promote <code>hitrunwarn</code> pending → yes after <code>HNR_WARN_DAYS</code>.</li>
+    <li>Per-user: issue/clear HnR warnings at <code>HNR_WARN</code>; notify at <code>HNR_STOP_DL</code>; disable at <code>HNR_BAN</code>; always finish with <code>applyWarningLadder</code>.</li>
+</ul>
+
+<div class="callout">
+    Prefer a single cron calling <code>CleanupHelper::run()</code> (or rely on traffic + <code>autoClean</code>).
+    Do not run many uncoordinated workers against the same <code>tasks</code> rows without understanding claim semantics.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>DB</code>, <code>LogsHelper</code>, <code>MessagesHelper</code></li>
+    <li>CONFIG keys listed above (cleanup, announce, bonus, HnR, ratio, warn ladder)</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>tasks</code> — cleanup / bonus ticks</li>
+    <li><code>peers</code>, <code>torrents</code>, <code>users</code>, <code>log</code></li>
+    <li><code>warnings</code>, <code>snatched</code>, <code>messages</code> (via helper)</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>// Web (rate-limited)
+CleanupHelper::autoClean();
+
+// Cron / CLI
+CleanupHelper::run();
+
+// After HnR trade
+CleanupHelper::syncAfterHnrChange($userId);</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/03-libraries/auth.html</code> (bootstrap may call autoClean)</li>
+    <li><code>docs/08-pages/bonus.html</code></li>
+    <li><code>docs/08-pages/moderation.html</code></li>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code> (canonical CONFIG list)</li>
+</ul>

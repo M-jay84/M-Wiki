@@ -1,0 +1,111 @@
+<div class="eyebrow">PAGES</div>
+<h1>News, Rules, FAQ and Contact</h1>
+<p class="lead">
+    Editorial and public-help pages: staff news CMS, class-gated rules, FAQ sections/items,
+    and the contact-staff form with staff inbox.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Keep site-facing text and member↔staff communication in the database so operators
+    can update content without deploying code.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/news/     view.php submit.php delete.php
+M-BiTsy/page/rule/     view.php edit.php delete.php
+M-BiTsy/page/faq/      view.php section.php item.php delete.php
+M-BiTsy/page/contact/  view.php submit.php admin.php delete.php</code></pre>
+
+<div class="callout">
+    There is no <code>page/home/</code> directory in the tree. The homepage route is resolved
+    elsewhere (router default / theme blocks) and typically surfaces news, shoutbox, and
+    stats via helpers rather than a dedicated <code>page/home</code> folder.
+</div>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/news" target="_blank" rel="noopener">page/news/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/rule" target="_blank" rel="noopener">page/rule/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/faq" target="_blank" rel="noopener">page/faq/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/contact" target="_blank" rel="noopener">page/contact/</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>News (staff CMS)</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/news/view</code></td><td>Staff list + add/edit modal (admin chrome)</td></tr>
+        <tr><td><code>/news/submit</code></td><td>POST insert (<code>id &lt; 1</code>) or update</td></tr>
+        <tr><td><code>/news/delete/{id}</code></td><td>Delete item</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li><code>Auth::isStaff()</code> required.</li>
+    <li>Table <code>news</code>: userid, added, title, body (BBCode).</li>
+    <li>Public homepage may render recent news separately from this admin list.</li>
+</ul>
+
+<h3>Rules</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/rule/view</code></td><td>Public (or members-only) rules display</td></tr>
+        <tr><td><code>/rule/edit</code></td><td>POST add/update (staff)</td></tr>
+        <tr><td><code>/rule/delete/{id}</code></td><td>Delete (staff)</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Guests blocked only when <code>CONFIG['MEMBERSONLY']</code>.</li>
+    <li>Each rule: <code>public = yes</code> or viewer class ≥ rule <code>class</code>.</li>
+    <li>Staff see inline edit/delete and an add modal (title, text, public, min class).</li>
+    <li>Note field name <code>classs</code> on the form for min class (as implemented).</li>
+</ul>
+
+<h3>FAQ</h3>
+<ul>
+    <li><code>/faq/view</code> — sections and items for members/public.</li>
+    <li><code>section.php</code> / <code>item.php</code> — staff create/update section or Q&amp;A row.</li>
+    <li><code>delete.php</code> — remove section or item.</li>
+    <li>Admin sidebar Content → FAQ.</li>
+</ul>
+
+<h3>Contact staff</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/contact/view</code></td><td>Public form (subject, message, captcha)</td></tr>
+        <tr><td><code>/contact/submit</code></td><td>POST with flood/captcha checks</td></tr>
+        <tr><td><code>/contact/admin</code></td><td>Staff inbox of tickets</td></tr>
+        <tr><td><code>/contact/delete/…</code></td><td>Staff dispose of a ticket</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Form posts to submit; staff manage via admin chrome.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, CSRF, captcha helpers, BBCode (<code>format_comment</code> / <code>textbbcode</code>)</li>
+    <li>Admin theme for news; public theme for rules/FAQ/contact</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>news</code>, <code>rules</code>, FAQ tables (sections/items), contact/staff message table</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('rule/view')
+url('faq/view')
+url('contact/view')
+url('news/view')   // staff</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/admin.html</code></li>
+    <li><code>docs/02-functions/bbcode-functions.html</code></li>
+    <li><code>docs/13-mail/email-system.html</code> (if contact notifies by e-mail)</li>
+</ul>

@@ -1,0 +1,142 @@
+<div class="eyebrow">CORE LIBRARIES</div>
+
+<h1>Cache Library</h1>
+
+<p class="lead">
+    Pluggable site cache with Redis, Memcached, APCu or disk backends, selected from
+    <code>CONFIG['CACHE_TYPE']</code>.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Store and retrieve short-lived application data with per-key TTL. Prefer the configured
+    backend; fall back to disk files under <code>CACHE_PATH</code> when the preferred backend
+    is unavailable.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/Cache.php</code></pre>
+
+<p>
+    Namespace: <code>Backend\Libs</code>. Instantiated with <code>new Cache()</code> (not a singleton).
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Cache.php" target="_blank" rel="noopener">Backend/Libs/Cache.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Construction</h3>
+
+<ul>
+    <li>Key prefix from sanitised <code>CONFIG['SITENAME']</code>.</li>
+    <li>Backend: <code>apcu</code> / <code>redis</code> / <code>memcached</code> (alias <code>memcache</code>) / <code>disk</code>.</li>
+    <li>Redis host/port from <code>REDIS_HOST</code> / <code>REDIS_PORT</code> (defaults 127.0.0.1:6379).</li>
+    <li>Memcached from <code>MEMCACHE_HOST</code> / <code>MEMCACHE_PORT</code> (defaults in settings).</li>
+    <li>Disk: about 1 in 100 requests runs <code>clean()</code> to drop expired/corrupt <code>*.cache</code> files.</li>
+</ul>
+
+<h3>Public API</h3>
+
+<table>
+    <thead>
+        <tr><th>Method</th><th>Behaviour</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>set(string $key, mixed $value, int $expire = 0): bool</code></td>
+            <td>Store for <code>$expire</code> seconds. Empty key or <code>$expire &lt;= 0</code> → false.</td>
+        </tr>
+        <tr>
+            <td><code>get(string $key, int $expire = 0): mixed</code></td>
+            <td>Cached value, or <code>false</code> on miss/expiry/error. Second argument is ignored (legacy).</td>
+        </tr>
+        <tr>
+            <td><code>delete(string $key): bool</code></td>
+            <td>Remove disk file and/or backend key.</td>
+        </tr>
+        <tr>
+            <td><code>getType(): string</code></td>
+            <td>Active backend name.</td>
+        </tr>
+        <tr>
+            <td><code>clean(): int</code></td>
+            <td>Disk only: remove expired/invalid files; returns count removed.</td>
+        </tr>
+        <tr>
+            <td><code>clear(): int</code></td>
+            <td>Disk only: delete all <code>*.cache</code> files in the cache directory.</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    Disk entries store serialised payloads with <code>expires_at</code>. Redis values are
+    serialised; Memcached stores PHP values natively. Empty arrays are valid hits —
+    only <code>false</code> means miss.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code>, <code>CACHE_PATH</code>, <code>CONFIG</code></li>
+    <li>Optional PHP extensions: APCu, Redis, Memcached</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>None. Callers load data from the database on cache miss.</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>use Backend\Libs\Cache;
+
+$cache = new Cache();
+$data = $cache->get('latestuploads');
+
+if ($data === false) {
+    $data = DB::run('SELECT …')->fetchAll();
+    $cache->set('latestuploads', $data, 900);
+}
+</code></pre>
+
+<div class="callout">
+    <strong>Note:</strong>
+    Site settings use a separate PHP cache file via <code>DB::loadSettings()</code>, not this class.
+</div>
+
+<h3>Practical read-through cache</h3>
+<pre><code>use Backend\Libs\Cache;
+use Backend\Libs\DB;
+
+$cache = new Cache();
+$key = 'torrent.latest.visible';
+$rows = $cache->get($key);
+
+if ($rows === false) {
+    $rows = DB::run(
+        "SELECT id, name, seeders, leechers
+         FROM torrents
+         WHERE visible = 'yes' AND banned = 'no'
+         ORDER BY added DESC
+         LIMIT 10"
+    )->fetchAll();
+
+    $cache->set($key, $rows, 900); // 15 minutes
+}
+
+// Invalidate after an upload or moderation change.
+$cache->delete($key);</code></pre>
+<p>Test misses with <code>=== false</code>: an empty array is a valid cached result. TTL is supplied to <code>set()</code>; the legacy second argument to <code>get()</code> is ignored.</p>
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/settings-defaults.html</code> (<code>CACHE_TYPE</code>)</li>
+    <li><code>docs/01-core/paths.html</code> (<code>CACHE_PATH</code>)</li>
+    <li><code>docs/09-storage/storage-directories.html</code></li>
+</ul>

@@ -1,0 +1,48 @@
+<div class="eyebrow">DATABASE</div>
+<h1>Forums, Messaging and Community Tables</h1>
+<p class="lead">
+    Schema areas for forums, private messages, friends, likes, comments, and related social features.
+</p>
+<h2>Purpose</h2>
+<p>Map community features to their primary tables and key columns.</p>
+<h2>Location</h2>
+<p>Same database as core tables.</p>
+<h2>GitHub source</h2>
+<ul>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/ForumsHelper.php" target="_blank" rel="noopener">ForumsHelper.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/MessagesHelper.php" target="_blank" rel="noopener">MessagesHelper.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LikesHelper.php" target="_blank" rel="noopener">LikesHelper.php</a></li>
+</ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Table</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>forumcats</code></td><td>Categories (<code>id</code>, <code>name</code>, <code>sort</code>).</td></tr>
+<tr><td><code>forum_forums</code></td><td>Forums: category, sort, minclassread, guest_read, …</td></tr>
+<tr><td><code>forum_topics</code></td><td>Topics: subject, forumid, userid, views, lastpost.</td></tr>
+<tr><td><code>forum_posts</code></td><td>Posts: topicid, userid, body, added.</td></tr>
+<tr><td><code>forum_readposts</code></td><td>Per-user forum read markers used to track read/unread topics and posts.</td></tr>
+<tr><td><code>attachments</code></td><td>Forum files: content_id (post), topicid, file_hash, filename.</td></tr>
+<tr><td><code>messages</code></td><td>PMs: sender, receiver, subject, msg, unread, location, history.</td></tr>
+<tr><td><code>friends</code></td><td>userid, friendid, friend (<code>friend</code>|<code>enemy</code>).</td></tr>
+<tr><td><code>likes</code></td><td>user, liked, type, reaction (<code>like</code>|<code>thanks</code>).</td></tr>
+<tr><td><code>comments</code></td><td>Torrent/news/request comments (joined to users in TableHelper).</td></tr>
+<tr><td><code>bookmarks</code></td><td>userid, targetid, type.</td></tr>
+<tr><td><code>ratings</code></td><td>torrent, user, rating (1–5), added.</td></tr>
+<tr><td><code>shoutbox</code></td><td>Chat messages, author, timestamp and staff marker.</td></tr>
+<tr><td><code>staffmessages</code></td><td>Contact messages sent to staff, including answer status and response.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li>Feature flags: <code>FORUMS</code>, <code>ALLOWLIKES</code>, etc.</li></ul>
+<h2>Database interaction</h2>
+<p>Helpers under <code>docs/07-helpers/</code> encapsulate common queries; pages may issue additional joins.</p>
+<h2>Examples of use</h2>
+<pre><code>ForumsHelper::forum_guard();
+MessagesHelper::newinsert([/* … */]);</code></pre>
+<h2>Related files</h2>
+<ul>
+<li><code>docs/07-helpers/forums-helper.html</code></li>
+<li><code>docs/07-helpers/attachments-helper.html</code></li>
+<li><code>docs/07-helpers/messages.html</code></li>
+</ul>

@@ -1,0 +1,28 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Snatched Helper</h1>
+<p class="lead">Whitelisted paginated snatch lists and HnR bonus cost helpers.</p>
+<h2>Purpose</h2>
+<p>Safe filters for user/torrent/staff snatch views without interpolating client SQL.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/SnatchedHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/SnatchedHelper.php" target="_blank" rel="noopener">SnatchedHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>seedLimit(): int</code></td><td><code>HNR_SEEDTIME</code> seconds.</td></tr>
+<tr><td><code>hnrBonusCost(int $sizeBytes): int</code></td><td>10 points per 500 MB (ceil), min 10.</td></tr>
+<tr><td><code>join(string $mode, int|string $value = 0): array</code></td><td>Modes: user, torrent, complete, incomplete, hnr, pending, seeded, uploaded, allcomplete, allseeded, myhnr, mycomplete, myseeded. Unknown mode redirects.</td></tr>
+</tbody>
+</table>
+<p>Returns <code>stmt</code>, <code>pager</code>, <code>count</code> (25 per page). Joins confirmed users and non-banned torrents; includes whether currently seeding.</p>
+<h2>Dependencies</h2>
+<ul><li><code>DB</code>, <code>CONFIG</code>, <code>pagination()</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>snatched</code>, <code>users</code>, <code>torrents</code>, <code>peers</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>$list = SnatchedHelper::join('myhnr', Auth::id());
+$cost = SnatchedHelper::hnrBonusCost((int)$torrent['size']);</code></pre>
+<h2>Related files</h2>
+<ul><li><code>docs/05-tracker/announce-endpoint.html</code></li><li><code>docs/07-helpers/cleanup-helper.html</code></li></ul>

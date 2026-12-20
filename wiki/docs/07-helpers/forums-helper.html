@@ -1,0 +1,30 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Forums Helper</h1>
+<p class="lead">Forum access guard, admin category/forum lists, sort reorder, and index UI blocks.</p>
+<h2>Purpose</h2>
+<p>Central forum permission gate and staff maintenance helpers.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/ForumsHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/ForumsHelper.php" target="_blank" rel="noopener">ForumsHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>forum_guard(): object</code></td><td>Require FORUMS; guest read if configured; reject forumbanned / view_forum=no; return user.</td></tr>
+<tr><td><code>getCats(): array</code></td><td>All <code>forumcats</code>.</td></tr>
+<tr><td><code>getForums(int $id = 0): array</code></td><td>Categories, forums (filtered or all), groups for admin.</td></tr>
+<tr><td><code>reorder</code> / <code>reorderForum</code></td><td>Swap sort values; redirect.</td></tr>
+<tr><td><code>latestforumposts()</code></td><td>Print HTML table of latest readable topics.</td></tr>
+<tr><td><code>forumheader(string $location)</code></td><td>Controls + breadcrumb HTML.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li><code>Auth</code>, <code>DB</code>, <code>CONFIG</code>, <code>redirect</code>, <code>coloredname</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>forumcats</code>, <code>forum_forums</code>, <code>forum_topics</code>, <code>forum_posts</code>, <code>groups</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>$user = ForumsHelper::forum_guard();
+ForumsHelper::forumheader(e($forumName));</code></pre>
+<h2>Related files</h2>
+<ul><li><code>docs/06-configuration/settings-reference.html</code> (FORUMS flags)</li></ul>

@@ -1,0 +1,62 @@
+<div class="eyebrow">STORAGE</div>
+<h1>Storage Directories</h1>
+<p class="lead">
+    Disk layout under <code>storage/</code> and the path constants defined in
+    <code>Backend/paths.php</code>. These are filesystem locations, not public URL bases.
+</p>
+<h2>Purpose</h2>
+<p>
+    Hold uploaded and generated files (torrents, avatars, NFOs, cache, logs, themes, languages)
+    outside application code while remaining under the install root.
+</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/storage/
+M-BiTsy/Backend/paths.php</code></pre>
+<h2>GitHub source</h2>
+<ul>
+<li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/storage" target="_blank" rel="noopener">storage/</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/paths.php" target="_blank" rel="noopener">Backend/paths.php</a></li>
+</ul>
+<h2>How it works</h2>
+<p>
+    <code>paths.php</code> defines <code>RUNAPP</code> and absolute paths from <code>BASEROOT</code>.
+    Never echo path constants into HTML; build public links with <code>url()</code> / <code>URLROOT</code>.
+</p>
+<table>
+<thead><tr><th>Constant</th><th>Directory</th><th>Typical use</th></tr></thead>
+<tbody>
+<tr><td><code>ATTACHMENT_PATH</code></td><td><code>storage/attachments</code></td><td>Forum attachments</td></tr>
+<tr><td><code>AVATAR_PATH</code></td><td><code>storage/avatars</code></td><td>User avatars</td></tr>
+<tr><td><code>CACHE_PATH</code></td><td><code>storage/cache</code></td><td>Disk cache backend (<code>*.cache</code>)</td></tr>
+<tr><td><code>IMAGE_PATH</code></td><td><code>storage/images</code></td><td>Site / torrent images</td></tr>
+<tr><td><code>LANG_PATH</code></td><td><code>storage/language</code></td><td>Language packs (e.g. <code>english.php</code>)</td></tr>
+<tr><td><code>LOG_PATH</code></td><td><code>storage/logs</code></td><td>PHP, DB, announce, scrape logs</td></tr>
+<tr><td><code>NFOS_PATH</code></td><td><code>storage/nfos</code></td><td>NFO files</td></tr>
+<tr><td><code>THEME_PATH</code></td><td><code>storage/theme</code></td><td>Themes (<code>default/</code>, …)</td></tr>
+<tr><td><code>TORRENT_PATH</code></td><td><code>storage/torrents</code></td><td>Stored <code>.torrent</code> files</td></tr>
+<tr><td><code>TMDB_PATH</code></td><td><code>storage/tmdb</code></td><td>Local media posters</td></tr>
+</tbody>
+</table>
+<p>
+    Root <code>storage/index.html</code> is empty (directory listing deterrent). Subfolders should be
+    writable by the PHP user. Web server rules should block execution of uploaded content where
+    possible; serve only intentional static assets via controlled routes or static mapping.
+</p>
+<div class="callout">
+    <strong>Tracker scripts</strong> redefine <code>LOG_PATH</code> as relative
+    <code>storage/logs</code> when not using full bootstrap.
+</div>
+<h2>Dependencies</h2>
+<ul><li><code>BASEROOT</code> from bootstrap</li><li>Writable filesystem for uploads/logs/cache</li></ul>
+<h2>Database interaction</h2>
+<p>None. File names/hashes are stored in DB columns by feature code.</p>
+<h2>Examples of use</h2>
+<pre><code>$path = TORRENT_PATH . '/' . $infoHash . '.torrent';
+$avatar = AVATAR_PATH . '/' . basename($file);</code></pre>
+<h2>Related files</h2>
+<ul>
+<li><code>docs/01-core/paths.html</code></li>
+<li><code>docs/03-libraries/cache.html</code></li>
+<li><code>docs/10-theme/default-theme.html</code></li>
+<li><code>docs/11-language/language-system.html</code></li>
+</ul>

@@ -1,0 +1,19 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Logs Helper</h1>
+<p class="lead">Append truncated lines to the site activity log.</p>
+<h2>Purpose</h2>
+<p>Staff-visible audit trail for deletes, freeleech, cleanup, etc.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/LogsHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LogsHelper.php" target="_blank" rel="noopener">LogsHelper.php</a></li></ul>
+<h2>How it works</h2>
+<p><code>write(string $text)</code> — ignore empty; truncate to 2000 chars + ellipsis; INSERT into <code>log (added, txt)</code>.</p>
+<h2>Dependencies</h2>
+<ul><li><code>DB</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>log</code> table. Retention via <code>CleanupHelper::deleteLogs</code> / <code>LOGCLEAN</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>LogsHelper::write('Torrent #' . $id . ' deleted by staff');</code></pre>
+<h2>Related files</h2>
+<ul><li><code>docs/07-helpers/cleanup-helper.html</code></li></ul>

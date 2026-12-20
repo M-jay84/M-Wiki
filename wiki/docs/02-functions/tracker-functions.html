@@ -1,0 +1,129 @@
+<div class="eyebrow">GLOBAL FUNCTIONS</div>
+
+<h1>Tracker Functions</h1>
+
+<p class="lead">
+    Cross-cutting utilities used by the site and tracker-related UI: secrets, sizes, ratios,
+    health, NFO display, timezones, image save/data-URI, and coloured usernames.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Shared helpers with stable names for call sites across the application (not the announce
+    protocol implementation itself — that lives in <code>announce.php</code> / libraries).
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/functions/tracker_functions.php</code></pre>
+
+<p>
+    Loaded in bootstrap before BBCode functions.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/tracker_functions.php" target="_blank" rel="noopener">tracker_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Secrets, sizes, strings</h3>
+
+<table>
+    <thead>
+        <tr><th>Function</th><th>Summary</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>mksecret(int $len = 20): string</code></td><td>Alphanumeric secret via <code>random_int</code> (min length 1).</td></tr>
+        <tr><td><code>mksize(int|float|string|null $s, int $precision = 2): string</code></td><td>Human size using 1024 powers (B…YB); non-finite/≤0 → <code>0 B</code>.</td></tr>
+        <tr><td><code>CutName(string $vTxt, int $car): string</code></td><td>Truncate with <code>...</code>; prefers mbstring.</td></tr>
+        <tr><td><code>strtobytes(string $str): float</code></td><td>Parse <code>1.5 GB</code>-style strings; invalid → 0.0.</td></tr>
+        <tr><td><code>get_ratio_color(…): string</code></td><td>HTML span colour bands for ratio (&lt;0.5 red … ≥2 blue); <code>---</code> handled.</td></tr>
+        <tr><td><code>health(int $leechers, int $seeders): int</code></td><td>Icon index 0–10 from seeder/leecher balance.</td></tr>
+        <tr><td><code>displaynfo(int $id): void</code></td><td>Echoes <code>NFOS_PATH/{id}.nfo</code> as escaped <code>&lt;pre&gt;</code>; CP437→UTF-8 when possible.</td></tr>
+    </tbody>
+</table>
+
+<h3>Time</h3>
+
+<ul>
+    <li>Global <code>$tzs</code> — offset minutes → [label, PHP timezone id] for dropdowns.</li>
+    <li><code>user_timezone_date(mixed $timestamp = null, bool $return_int = false): string|int</code>
+        — apply <code>$_SESSION['tzoffset']</code> minutes; format <code>Y-m-d H:i:s</code> or int.</li>
+    <li><code>timeZoneDropDown(int|string|null $tzoffset = 0): string</code> — <code>&lt;option&gt;</code> list.</li>
+    <li><code>get_elapsed_time(int|string $input): string</code> — short “ago” string (max two units), or <code>in future</code> / <code>&lt; 1 min</code>.</li>
+</ul>
+
+<h3>Images</h3>
+
+<ul>
+    <li>
+        <code>save_image(string $source, string $directory, string $filename, int $maxWidth = 1600, int $maxHeight = 1600): string|false</code>
+        — requires real upload; jpeg/png/gif/webp only; may convert jpeg/png to WebP (quality 85)
+        after downscale only; gif/webp stored as-is; returns basename or false.
+    </li>
+    <li>
+        <code>data_uri(string $path): string</code> — local readable image → base64 data URI;
+        per-request static cache; empty string on failure. Relative paths are resolved using
+        <code>URLROOT</code> in the current implementation (callers should prefer absolute disk paths when embedding files from storage).
+    </li>
+</ul>
+
+<h3>Users / display</h3>
+
+<ul>
+    <li>
+        <code>coloredname(int|string|null $id): string</code> —
+        joins <code>users</code> and <code>groups</code>; coloured profile link; donation star,
+        warn/disabled icons; invalid id → translated “System”.
+    </li>
+    <li>
+        <code>get_user_class_name(int|string|null $i): string</code> —
+        <code>groups.level</code> for <code>group_id</code>, or empty string.
+    </li>
+</ul>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code>, <code>Backend\Libs\DB</code></li>
+    <li><code>NFOS_PATH</code>, <code>url()</code>, <code>e()</code>, <code>__()</code></li>
+    <li>GD optional for resize/WebP in <code>save_image</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<ul>
+    <li><code>coloredname</code>: <code>SELECT</code> from <code>users</code> + <code>groups</code> by user id.</li>
+    <li><code>get_user_class_name</code>: <code>SELECT level FROM groups WHERE group_id = ?</code>.</li>
+</ul>
+
+<h2>Examples of use</h2>
+
+<pre><code>echo mksize($torrent['size']);
+echo get_ratio_color($ratio);
+$icon = health((int) $leechers, (int) $seeders);
+
+$secret = mksecret(32);
+echo coloredname($uploaderId);
+
+[$label] = [get_elapsed_time($row['added'])];
+</code></pre>
+
+<div class="callout">
+    <strong>Note:</strong>
+    Announce/scrape protocol responses and peer updates are not defined in this file.
+    See Tracker endpoint articles and torrent libraries.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/05-tracker/scrape-endpoint.html</code></li>
+    <li><code>docs/03-ibraries/db.html</code></li>
+    <li><code>docs/07-helpers/</code></li>
+</ul>

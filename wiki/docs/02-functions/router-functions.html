@@ -1,0 +1,105 @@
+<div class="eyebrow">GLOBAL FUNCTIONS</div>
+
+<h1>Router Functions</h1>
+
+<p class="lead">
+    File-based router: map <code>?url=</code> path segments to a PHP file under <code>page/</code>
+    and expose leftover segments as route parameters.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Implement <code>router_dispatch()</code> and helpers used by the front controller after bootstrap.
+    Authorisation is not performed here — pages enforce permissions themselves.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/functions/router_functions.php</code></pre>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">router_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<table>
+    <thead>
+        <tr><th>Function</th><th>Signature</th><th>Behaviour</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>router_dispatch</code></td>
+            <td><code>(): void</code></td>
+            <td>Get segments; optional single-segment hyphen split; default <code>home</code>; resolve file or <code>error(…, 404)</code>; set <code>$GLOBALS['params']</code>; <code>require</code> page.</td>
+        </tr>
+        <tr>
+            <td><code>router_get_url</code></td>
+            <td><code>(): array</code></td>
+            <td>Parse string <code>$_GET['url']</code>: decode, normalise slashes, strip controls, split, drop empties.</td>
+        </tr>
+        <tr>
+            <td><code>router_sanitize</code></td>
+            <td><code>(string $value): string</code></td>
+            <td>Keep <code>[a-z0-9_-]</code>, lowercase.</td>
+        </tr>
+        <tr>
+            <td><code>router_resolve_file</code></td>
+            <td><code>(array $segments, array &amp;$params): ?string</code></td>
+            <td>Walk <code>BASEROOT/page</code>; match <code>*.php</code> or folder <code>index.php</code>; leftovers → params; reject <code>.</code>/<code>..</code>.</td>
+        </tr>
+        <tr>
+            <td><code>router_is_under_base</code></td>
+            <td><code>(string $path, string $base): bool</code></td>
+            <td><code>realpath</code> containment check.</td>
+        </tr>
+        <tr>
+            <td><code>router_param</code></td>
+            <td><code>(int $index, mixed $default = null): mixed</code></td>
+            <td>Read leftover segment by index from <code>$GLOBALS['params']</code>.</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    Hyphen conversion applies only when there is exactly one segment containing
+    <code>-</code> (e.g. <code>account-signup</code> → <code>account</code>/<code>signup</code>).
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code>, <code>BASEROOT</code></li>
+    <li><code>error()</code> for missing routes</li>
+    <li>Root rewrite supplying <code>url</code> query parameter</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>None.</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>// index.php after bootstrap
+router_dispatch();
+
+// Inside page/torrent/view.php for URL /torrent/view/123
+$id = (int) router_param(0, 0);
+</code></pre>
+
+<div class="callout">
+    <strong>Edge cases:</strong>
+    Missing <code>page/</code> directory → no match → 404.
+    Route params are strings — cast and validate before SQL.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/web-routing.html</code></li>
+    <li><code>docs/01-core/front-controller.html</code></li>
+    <li><code>docs/02-functions/error-functions.html</code> / helper <code>error()</code></li>
+</ul>

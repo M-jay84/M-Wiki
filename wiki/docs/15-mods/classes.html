@@ -1,0 +1,99 @@
+<div class="eyebrow">MODS</div>
+<h1>Mod Classes and Autoloading</h1>
+<p class="lead">
+    Put reusable mod logic in classes under <code>Backend/Libs/Mods/</code>. The existing
+    namespace autoloader can resolve these classes when their namespace and path match.
+</p>
+
+<h2>Class location and namespace</h2>
+<p>
+    The current bootstrap registers an autoloader for the <code>Backend\</code> namespace.
+    It converts the namespace separators to directory separators and appends
+    <code>.php</code> to the resulting path beneath the application root. Therefore a class
+    named <code>Backend\Libs\Mods\Donation\Donation</code> maps to:
+</p>
+<pre><code>Backend/Libs/Mods/Donation/Donation.php</code></pre>
+<p>
+    This is the existing class-autoloading rule; it does not require Composer or a separate
+    Composer package. Keep filenames and namespace segments aligned exactly, especially on
+    case-sensitive Linux hosting.
+</p>
+
+<h2>Minimal class example</h2>
+<pre><code>&lt;?php
+
+declare(strict_types=1);
+
+namespace Backend\Libs\Mods\Donation;
+
+defined('RUNAPP') or exit('No direct access');
+
+final class Donation
+{
+    public static function isEnabled(): bool
+    {
+        return !empty(CONFIG['DONATION_ENABLED']);
+    }
+
+    public static function minimumAmount(): int
+    {
+        return 1;
+    }
+}</code></pre>
+
+<h2>Calling the class</h2>
+<p>
+    Once the application bootstrap has registered the autoloader, the class can be referenced
+    by its fully qualified name. PHP loads the class file when it is first needed.
+</p>
+<pre><code>// Fully qualified call
+$enabled = \Backend\Libs\Mods\Donation\Donation::isEnabled();
+
+// Or import the class at the top of a PHP file:
+use Backend\Libs\Mods\Donation\Donation;
+
+$enabled = Donation::isEnabled();</code></pre>
+
+<h2>Supporting classes</h2>
+<p>
+    A mod may contain as many supporting classes as needed. Give each class its own file and
+    namespace them below the mod namespace. For example:
+</p>
+<pre><code>Backend/Libs/Mods/Donation/Helpers/RewardCalculator.php
+
+namespace Backend\Libs\Mods\Donation\Helpers;</code></pre>
+<p>
+    Its class name would be
+    <code>Backend\Libs\Mods\Donation\Helpers\RewardCalculator</code> and the
+    existing autoloader resolves it to the matching path.
+</p>
+
+<h2>Class design rules</h2>
+<ul>
+    <li>Use <code>declare(strict_types=1);</code> and the <code>RUNAPP</code> guard, consistent with the application libraries.</li>
+    <li>Keep database queries and business rules in the class or a focused repository/service class, not in page handlers.</li>
+    <li>Use the existing core services where appropriate, such as <code>Backend\Libs\DB</code>, rather than creating duplicate core infrastructure.</li>
+    <li>Keep public methods small and give them explicit parameter and return types.</li>
+    <li>Do not create a class file with a namespace that does not match its directory.</li>
+</ul>
+
+<h2>Important: autoloading does not include function files</h2>
+<p>
+    The autoloader is for classes, interfaces, traits and other autoloadable class-like
+    declarations. It does not automatically load standalone PHP functions. A mod's
+    <code>Functions.php</code> needs the explicit loading process described in the Functions
+    guide. Do not try to make the class autoloader discover functions.
+</p>
+
+<h2>Current implementation reference</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">Backend/init.php — current autoloader</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/Backend/Libs" target="_blank" rel="noopener">Backend/Libs — current class library</a></li>
+</ul>
+
+<h2>Related guides</h2>
+<ul>
+    <li><code>docs/15-mods/directory-structure.html</code></li>
+    <li><code>docs/15-mods/functions.html</code></li>
+    <li><code>docs/03-libraries/db.html</code></li>
+</ul>

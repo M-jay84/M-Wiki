@@ -1,0 +1,53 @@
+<div class="eyebrow">CONFIGURATION</div>
+<h1>Application Bootstrap and Paths</h1>
+<p class="lead">
+    Configuration entry point for bootstrap and disk paths.
+    Detail lives under Core Application to avoid duplicated tables.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Route operators and developers to the canonical bootstrap sequence and path constants
+    without maintaining a second full copy of the load-order documentation.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/index.php
+M-BiTsy/Backend/init.php
+M-BiTsy/Backend/paths.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">init.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/paths.php" target="_blank" rel="noopener">paths.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+<ol>
+    <li><strong>Application Bootstrap</strong> — <code>docs/01-core/bootstrap.html</code></li>
+    <li><strong>Application Paths</strong> — <code>docs/01-core/paths.html</code></li>
+    <li><strong>Settings Reference</strong> — <code>docs/06-configuration/settings-reference.html</code></li>
+    <li><strong>Site settings UI</strong> — <code>docs/06-configuration/site-settings.html</code></li>
+</ol>
+<p>
+    Summary: <code>index.php</code> sets <code>BASEROOT</code>, requires <code>init.php</code>,
+    then <code>router_dispatch()</code>. Paths and <code>RUNAPP</code> come from <code>paths.php</code>.
+</p>
+
+<h2>Dependencies</h2>
+<p>See linked Core articles.</p>
+
+<h2>Database interaction</h2>
+<p>Settings load and Auth as described in Core Bootstrap.</p>
+
+<h2>Examples of use</h2>
+<pre><code>define('BASEROOT', realpath(__DIR__) ?: __DIR__);
+require BASEROOT . '/Backend/init.php';
+router_dispatch();</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/01-core/paths.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+</ul>

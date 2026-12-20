@@ -1,0 +1,163 @@
+<div class="eyebrow">CORE LIBRARIES</div>
+
+<h1>Database Library</h1>
+
+<p class="lead">
+    Shared PDO connection, prepared query helpers, error logging, and site settings cache
+    load/rebuild.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Provide a single database access point for the application:
+    <code>DB::run()</code> for queries, proxy methods for PDO lifecycle, and
+    <code>loadSettings()</code> for the <code>CONFIG</code> array used after bootstrap.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/DB.php</code></pre>
+
+<p>
+    Namespace: <code>Backend\Libs</code>. Autoloaded when first referenced.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php" target="_blank" rel="noopener">Backend/Libs/DB.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    The class cannot be constructed, cloned or unserialized. Connection is lazy via
+    <code>instance()</code>.
+</p>
+
+<h3>Connection — <code>instance(): PDO</code></h3>
+
+<ul>
+    <li>DSN from <code>DB_HOST</code>, <code>DB_NAME</code>, <code>DB_CHAR</code> with
+        <code>DB_USER</code> / <code>DB_PASS</code>.</li>
+    <li>Options: <code>ERRMODE_EXCEPTION</code>, <code>FETCH_ASSOC</code>,
+        <code>EMULATE_PREPARES = false</code>.</li>
+    <li>On failure: log, HTTP 500, exit with detailed message only when
+        <code>$GLOBALS['MBITSY_ERROR_TESTING']</code> is set; otherwise a generic unavailable message.</li>
+</ul>
+
+<h3>Queries — <code>run(string $sql, array $args = []): PDOStatement</code></h3>
+
+<ul>
+    <li>Empty <code>$args</code> → <code>PDO::query</code>; otherwise prepare + execute.</li>
+    <li>On <code>PDOException</code>: log caller file/line, SQL and sanitised params to
+        <code>LOG_PATH/db_errors.log</code>, then rethrow for the global exception handler.</li>
+</ul>
+
+<h3><code>__callStatic</code></h3>
+
+<p>
+    Proxies unknown static calls to the PDO instance (<code>lastInsertId</code>,
+    <code>beginTransaction</code>, <code>commit</code>, etc.).
+</p>
+
+<h3>Settings</h3>
+
+<table>
+    <thead>
+        <tr><th>Method</th><th>Behaviour</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>loadSettings(string $cacheFile): array</code></td>
+            <td>If cache file returns an array, use it. Else
+                <code>SELECT name, value, type FROM settings</code>, cast types
+                (<code>bool</code>/<code>int</code>/<code>float</code>/<code>array</code>/string),
+                write PHP cache atomically, return array.</td>
+        </tr>
+        <tr>
+            <td><code>rebuildSettingsCache(string $cacheFile): void</code></td>
+            <td>Delete cache file then <code>loadSettings</code>.</td>
+        </tr>
+        <tr>
+            <td><code>loadDefaultSettings(string $defaultsFile): array</code></td>
+            <td><code>require</code> defaults file; must return an array or call <code>error()</code>.</td>
+        </tr>
+        <tr>
+            <td><code>valueToStorage(mixed $value, string $type): string</code></td>
+            <td>Convert PHP value to settings table string by type.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code></li>
+    <li>Constants: <code>DB_HOST</code>, <code>DB_USER</code>, <code>DB_PASS</code>,
+        <code>DB_NAME</code>, <code>DB_CHAR</code></li>
+    <li><code>LOG_PATH</code> for <code>db_errors.log</code></li>
+    <li>PDO MySQL extension</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<ul>
+    <li>All application SQL should go through this class.</li>
+    <li>Settings table columns: <code>name</code>, <code>value</code>, <code>type</code>.</li>
+    <li>Cache path used by bootstrap: <code>Backend/config/cache.php</code>.</li>
+</ul>
+
+<h2>Examples of use</h2>
+
+<pre><code>use Backend\Libs\DB;
+
+$row  = DB::run('SELECT * FROM users WHERE id = ?', [$id])->fetch();
+$rows = DB::run('SELECT * FROM users')->fetchAll();
+$id   = DB::lastInsertId();
+
+// Bootstrap
+$config = DB::loadSettings(BASEROOT . '/Backend/config/cache.php');
+define('CONFIG', $config);
+</code></pre>
+
+<div class="callout">
+    <strong>Errors:</strong>
+    Query failures are logged then rethrown. Connection failures exit immediately and do not
+    throw into page code.
+</div>
+
+<h3>Practical query and insert</h3>
+<pre><code>use Backend\Libs\DB;
+
+// Bind values rather than concatenating them into SQL.
+$user = DB::run(
+    'SELECT id, username FROM users WHERE id = ? LIMIT 1',
+    [$userId]
+)->fetch();
+
+// Insert, then obtain the generated id.
+DB::run(
+    'INSERT INTO log (added, txt) VALUES (UTC_TIMESTAMP(), ?)',
+    ['A sample activity entry']
+);
+$logId = (int) DB::lastInsertId();</code></pre>
+<h3>Transaction example</h3>
+<pre><code>DB::beginTransaction();
+try {
+    DB::run('UPDATE users SET seedbonus = seedbonus + ? WHERE id = ?', [$points, $userId]);
+    DB::run('INSERT INTO log (added, txt) VALUES (UTC_TIMESTAMP(), ?)', ['Seedbonus adjustment']);
+    DB::commit();
+} catch (\Throwable $e) {
+    DB::rollBack();
+    throw $e;
+}</code></pre>
+<p>Use a transaction when one logical action changes multiple rows. Keep SQL identifiers fixed in code and bind values through placeholders.</p>
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/01-core/settings-defaults.html</code></li>
+    <li><code>docs/12-database/</code></li>
+</ul>

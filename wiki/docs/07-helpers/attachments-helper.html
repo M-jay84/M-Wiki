@@ -1,0 +1,33 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Attachments Helper</h1>
+<p class="lead">Forum attachment upload, listing, and disk/DB cleanup for posts and topics.</p>
+<h2>Purpose</h2>
+<p>Store and remove forum attachments under <code>ATTACHMENT_PATH</code>, with image MIME checks and legacy hash filename support.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/AttachmentsHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/AttachmentsHelper.php" target="_blank" rel="noopener">AttachmentsHelper.php</a></li>
+</ul>
+<h2>How it works</h2>
+<p>Allowed extensions: <code>webp,jpg,jpeg,png,gif,zip,rar</code>. Images verified with <code>getimagesize</code> MIME map.</p>
+<p><strong>Disk names:</strong> new scheme <code>{userId}.{topicId}.{postId}.{attachmentId}.{ext}</code>; legacy <code>{file_hash}.data</code> or <code>{file_hash}.{ext}</code> (32/50 hex).</p>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>deleteAll(int $id, bool $byPost = false)</code></td><td>Delete by post (<code>content_id</code>) or topic (<code>topicid</code>): unlink files + DELETE rows.</td></tr>
+<tr><td><code>deleteSelected(array $attachmentIds, int $postId)</code></td><td>Delete listed ids belonging to one post only.</td></tr>
+<tr><td><code>getAttachments(int $contentId): array</code></td><td>Rows with mime, is_image, is_archive, data_path, has_data.</td></tr>
+<tr><td><code>set_attachment(array $data)</code></td><td>Multi-upload from <code>$_FILES['file']</code>; needs <code>postid</code>, <code>topicid</code>, logged-in user; images via <code>save_image()</code>, archives moved as-is.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li><code>DB</code>, <code>Auth</code>, <code>ATTACHMENT_PATH</code>, <code>save_image()</code>, <code>redirect()</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>attachments</code> — <code>content_id</code>, <code>user_id</code>, <code>topicid</code>, <code>filename</code>, <code>file_hash</code>, <code>file_size</code>, <code>upload_date</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>AttachmentsHelper::set_attachment(['postid' =&gt; $postId, 'topicid' =&gt; $topicId]);
+$list = AttachmentsHelper::getAttachments($postId);
+AttachmentsHelper::deleteAll($topicId, false);</code></pre>
+<h2>Related files</h2>
+<ul><li><code>docs/01-core/paths.html</code></li><li>Forum page controllers (later)</li></ul>

@@ -1,0 +1,76 @@
+<div class="eyebrow">MODS</div>
+<h1>Mod Directory Structure</h1>
+<p class="lead">
+    Every mod has one code directory under <code>Backend/Libs/Mods/</code> and, when it
+    provides browser routes, a matching route directory under <code>page/</code>.
+</p>
+
+<h2>Standard locations</h2>
+<pre><code>Backend/Libs/Mods/       Mod classes, functions and internal helpers
+page/                    Routed browser page handlers
+storage/                 Runtime files and generated data
+storage/theme/           Theme assets and presentation resources</code></pre>
+
+<h2>One directory per mod</h2>
+<p>
+    Use a stable PascalCase name for the code directory and namespace, such as
+    <code>Donation</code>, <code>Arcade</code> or <code>Gallery</code>. Use a lowercase URL
+    slug for the page directory, such as <code>donation</code>, <code>arcade</code> or
+    <code>gallery</code>. Keep the mapping obvious and document it if the names differ.
+</p>
+<pre><code>Backend/Libs/Mods/Donation/
+├── Donation.php
+├── Functions.php
+└── Helpers/
+    └── RewardCalculator.php
+
+page/donation/
+├── view.php
+└── submit.php</code></pre>
+
+<h2>What goes in each file?</h2>
+<table>
+    <thead><tr><th>File or folder</th><th>Responsibility</th></tr></thead>
+    <tbody>
+        <tr><td><code>Donation.php</code></td><td>Main class and public operations for the mod.</td></tr>
+        <tr><td><code>Functions.php</code></td><td>Optional namespaced functions. It is included explicitly by the future mod-loading mechanism.</td></tr>
+        <tr><td><code>Helpers/</code></td><td>Supporting classes that are specific to this mod and not useful as core helpers.</td></tr>
+        <tr><td><code>page/donation/view.php</code></td><td>Displays the mod's page after applying the required access checks.</td></tr>
+        <tr><td><code>page/donation/submit.php</code></td><td>Handles a form submission or action; validates the request and delegates work to the mod class.</td></tr>
+    </tbody>
+</table>
+
+<h2>Keep mod code out of the wrong folders</h2>
+<ul>
+    <li>Do not add mod classes to the core <code>Backend/Libs/</code> root. Use <code>Backend/Libs/Mods/ModName/</code>.</li>
+    <li>Do not add mod-only functions to the global <code>Backend/functions/</code> files.</li>
+    <li>Do not put page handlers beside classes in <code>Backend/Libs/Mods/</code>.</li>
+    <li>Do not store uploaded files, cache entries or logs beside PHP source files.</li>
+    <li>Do not use a mod folder as a public document root. Browser requests should go through the normal router.</li>
+</ul>
+
+<h2>Adding a new mod</h2>
+<ol>
+    <li>Choose a unique PascalCase code name and a lowercase route slug.</li>
+    <li>Create <code>Backend/Libs/Mods/ModName/</code>.</li>
+    <li>Add the main class using the matching namespace and filename.</li>
+    <li>Add <code>Functions.php</code> only if the mod needs procedural functions.</li>
+    <li>Create <code>page/mod-slug/</code> only if the mod has browser routes.</li>
+    <li>Document any settings, storage requirements, database changes, permissions and dependencies.</li>
+    <li>When a mod loader is implemented, register the mod through that mechanism rather than adding ad-hoc includes throughout the application.</li>
+</ol>
+
+<h2>Current application status</h2>
+<p>
+    The current application already uses <code>Backend/Libs/</code> for namespaced classes and
+    <code>page/</code> for routed scripts. The dedicated <code>Mods/</code> directory and
+    central mod registration/loading process are planned additions, not existing features.
+</p>
+
+<h2>Related guides</h2>
+<ul>
+    <li><code>docs/00-start/project-structure.html</code></li>
+    <li><code>docs/15-mods/classes.html</code></li>
+    <li><code>docs/15-mods/functions.html</code></li>
+    <li><code>docs/15-mods/pages-and-routing.html</code></li>
+</ul>

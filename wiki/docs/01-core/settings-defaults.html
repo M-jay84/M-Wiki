@@ -1,0 +1,49 @@
+<div class="eyebrow">CORE APPLICATION</div>
+<h1>Default Settings Reference</h1>
+<p class="lead">
+    Defaults live in <code>Backend/config/defaults.php</code> and feed the site
+    <code>CONFIG</code> constant. The full catalogue is maintained in one place.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Point developers to the canonical settings documentation so keys are not
+    duplicated across Core and Configuration sections.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/config/defaults.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php" target="_blank" rel="noopener">defaults.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+<p>
+    Bootstrap loads settings via <code>DB::loadSettings()</code> (cache + database + defaults merge).
+    Application code reads <code>CONFIG['KEY']</code>.
+</p>
+<p>
+    <strong>Canonical article:</strong>
+    <code>docs/06-configuration/settings-reference.html</code>
+</p>
+<p>
+    Bootstrap load order: <code>docs/01-core/bootstrap.html</code>
+</p>
+
+<h2>Dependencies</h2>
+<p>See Settings Reference.</p>
+
+<h2>Database interaction</h2>
+<p><code>settings</code> table and/or <code>Backend/config/cache.php</code>.</p>
+
+<h2>Examples of use</h2>
+<pre><code>$name = CONFIG['SITENAME'] ?? 'M-BiTsy';</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+    <li><code>docs/06-configuration/site-settings.html</code></li>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+</ul>

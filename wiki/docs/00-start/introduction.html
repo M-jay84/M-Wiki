@@ -1,0 +1,100 @@
+<div class="eyebrow">GETTING STARTED</div>
+
+<h1>Introduction</h1>
+
+<p class="lead">
+    M-BiTsy is a community-focused BitTorrent tracker built with plain PHP, HTML and CSS.
+    It implements tracker protocol handling (announce, scrape, bencoding, v1/v2/hybrid hashes)
+    together with community features such as forums, shoutbox, private messaging and a staff panel.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    This wiki is a developer manual for the actual M-BiTsy source code. It explains what each
+    component does, how it works internally, what it depends on, how data is stored, and how
+    to use or extend it correctly. Descriptions are checked against the public repository;
+    anything not verified in source is called out as such.
+</p>
+
+<h2>Location</h2>
+
+<p>
+    Application code lives in the <code>M-BiTsy/</code> directory of the repository.
+    Documentation lives in the separate M-Wiki repository under <code>wiki/docs/</code>.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li>Project: <a href="https://github.com/M-jay84/M-BiTsy" target="_blank" rel="noopener">https://github.com/M-jay84/M-BiTsy</a></li>
+    <li>Wiki: <a href="https://github.com/M-jay84/M-Wiki" target="_blank" rel="noopener">https://github.com/M-jay84/M-Wiki</a></li>
+    <li>Front controller: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">M-BiTsy/index.php</a></li>
+    <li>Bootstrap: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">M-BiTsy/Backend/init.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    Normal website requests enter through <code>index.php</code>. That file defines
+    <code>BASEROOT</code>, loads <code>Backend/init.php</code>, then calls
+    <code>router_dispatch()</code> to map the URL to a PHP file under <code>page/</code>.
+</p>
+
+<p>
+    The bootstrap loads paths, error handlers, the class autoloader, configuration and site
+    settings, session, language, helpers, router functions and authentication — in a fixed order.
+</p>
+
+<p>
+    BitTorrent clients use separate entry points: <code>announce.php</code> and
+    <code>scrape.php</code>. Those scripts do not run the full website bootstrap.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li>PHP 8.2 or newer (target 8.6 per project README)</li>
+    <li>PDO with the MySQL driver</li>
+    <li>MySQL 8 or MariaDB 10+</li>
+    <li>Web server with URL rewriting (Apache + mod_rewrite supported via supplied <code>.htaccess</code>)</li>
+    <li>Writable storage directories for cache, logs, attachments, torrents, etc.</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>
+    Site behaviour settings are loaded from the database (and cached) via
+    <code>Backend\Libs\DB::loadSettings()</code> during bootstrap. Connection credentials
+    and public URL constants are defined in <code>Backend/config/config.php</code>.
+    Schema and seed data are supplied in the repository root as
+    <code>Full Database.sql</code>.
+</p>
+
+<h2>Examples of use</h2>
+
+<p>
+    Typical development path:
+</p>
+
+<ol>
+    <li>Read Installation and Requirements, then Project Structure.</li>
+    <li>Follow a request through Front Controller and Routing and the Core Application articles.</li>
+    <li>When changing behaviour, open the relevant library, helper or page file and its
+        dependencies before editing.</li>
+</ol>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/00-start/installation.html</code> — setup and requirements</li>
+    <li><code>docs/00-start/project-structure.html</code> — directory layout</li>
+    <li><code>docs/00-start/front-controller-and-routing.html</code> — request flow and router</li>
+    <li><code>docs/01-core/</code> — deeper core application topics</li>
+</ul>
+
+<div class="callout">
+    <strong>Important:</strong>
+    Always verify behaviour against the current source. If the code changes, update the matching
+    wiki article. The <code>page/</code> directory is documented separately later.
+</div>

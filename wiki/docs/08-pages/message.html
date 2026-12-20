@@ -1,0 +1,85 @@
+<div class="eyebrow">PAGES</div>
+<h1>Private Messages</h1>
+<p class="lead">
+    Inbox/outbox, compose, read, delete, staff mass tools under <code>page/message/</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Site PM system with optional saved copy for the sender, conversation history id,
+    and staff admin listing.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/message/
+  mailbox.php create.php submit.php view.php delete.php
+  finduser.php admin.php admindelete.php submitmasspm.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/message" target="_blank" rel="noopener">page/message/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/message/mailbox.php" target="_blank" rel="noopener">mailbox.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/message/submit.php" target="_blank" rel="noopener">submit.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/message/mailbox/inbox</code></td><td><code>mailbox.php</code></td><td>Inbox list</td></tr>
+        <tr><td><code>/message/mailbox/outbox</code></td><td><code>mailbox.php</code></td><td>Outbox list</td></tr>
+        <tr><td><code>/message/create/{userId?}</code></td><td><code>create.php</code></td><td>Compose form</td></tr>
+        <tr><td><code>/message/submit</code></td><td><code>submit.php</code></td><td>POST send</td></tr>
+        <tr><td><code>/message/view/{id}</code></td><td><code>view.php</code></td><td>Read message / thread</td></tr>
+        <tr><td><code>/message/delete/{inbox|outbox}</code></td><td><code>delete.php</code></td><td>Bulk delete / mark read</td></tr>
+        <tr><td><code>/message/finduser</code></td><td><code>finduser.php</code></td><td>Username suggest AJAX/helper</td></tr>
+        <tr><td><code>/message/admin</code></td><td><code>admin.php</code></td><td>Staff message tools</td></tr>
+        <tr><td><code>/message/submitmasspm</code></td><td><code>submitmasspm.php</code></td><td>Mass PM</td></tr>
+    </tbody>
+</table>
+
+<h3>Mailbox</h3>
+<ul>
+    <li>Login required.</li>
+    <li>Inbox: <code>receiver = me AND location IN ('in','both')</code>.</li>
+    <li>Outbox: <code>sender = me AND location IN ('out','both')</code>.</li>
+    <li>25 per page; unread highlighted in inbox; bulk delete and mark-read POST.</li>
+</ul>
+
+<h3>Compose / send</h3>
+<ul>
+    <li>Optional prefilled receiver id; else username with client-side suggestion box.</li>
+    <li>Subject min length 3; body min 5 on submit.</li>
+    <li>Receiver resolved from numeric id or username lookup.</li>
+    <li><code>location = both</code> if “Save Copy”, else <code>in</code> (recipient only).</li>
+    <li>New threads set <code>history</code> to the new message id after insert.</li>
+    <li>Redirect to outbox.</li>
+</ul>
+
+<div class="callout">
+    Prefer <code>MessagesHelper::newinsert</code> for system PMs from other modules;
+    the UI path inserts into <code>messages</code> directly in <code>submit.php</code>.
+    Respect recipient <code>acceptpms</code> / blocks if those checks exist on view/submit paths when extending.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, CSRF, BBCode editor on compose</li>
+    <li><code>MessagesHelper</code> for system mail elsewhere</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p><code>messages</code> — sender, receiver, subject, msg, unread, location, history, added.</p>
+
+<h2>Examples of use</h2>
+<pre><code>url('message/create/' . $userId)
+url('message/mailbox/inbox')
+url('message/view/' . $messageId)</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/profile.html</code></li>
+    <li><code>docs/07-helpers/messages.html</code></li>
+</ul>

@@ -1,0 +1,45 @@
+<div class="eyebrow">DATABASE</div>
+<h1>Site Content, Requests and Moderation Tables</h1>
+<p class="lead">
+    Tables for news, requests, reports, warnings, logs, and staff moderation state.
+</p>
+<h2>Purpose</h2>
+<p>Document moderation and editorial storage separate from core tracker entities.</p>
+<h2>Location</h2>
+<p>Same application database.</p>
+<h2>GitHub source</h2>
+<ul>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php" target="_blank" rel="noopener">CleanupHelper.php</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/LogsHelper.php" target="_blank" rel="noopener">LogsHelper.php</a></li>
+</ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Table / area</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>news</code></td><td>Site news items (when <code>NEWSON</code>).</td></tr>
+<tr><td><code>faq</code></td><td>FAQ sections and question/answer entries.</td></tr>
+<tr><td><code>requests</code></td><td>Request records: requester, title/description, category, filled state and filler.</td></tr>
+<tr><td><code>addedrequests</code></td><td>Tracks which users have added or supported a request.</td></tr>
+<tr><td><code>warnings</code></td><td>Active/historical warnings (Poor Ratio, HnR, Manual, …); ladder in cleanup.</td></tr>
+<tr><td><code>log</code></td><td>Site activity log (<code>added</code>, <code>txt</code>); trimmed by <code>LOGCLEAN</code>.</td></tr>
+<tr><td><code>reports</code></td><td>Reports against torrents or other content, reporter, reason, staff handler and completion state.</td></tr>
+<tr><td><code>rules</code></td><td>Site rules, visibility and minimum class access.</td></tr>
+<tr><td>Invite-related rows</td><td>Invite codes / counts on users; auto-invite rules in cleanup.</td></tr>
+</tbody>
+</table>
+<p>
+    Moderation outcomes often update <code>users</code> flags (<code>warned</code>,
+    <code>downloadbanned</code>, <code>enabled</code>) rather than living only in satellite tables.
+</p>
+<h2>Dependencies</h2>
+<ul><li><code>CONFIG</code> ratio/HnR/warning thresholds</li></ul>
+<h2>Database interaction</h2>
+<p>Cleanup and staff pages are the primary writers; always use transactions when applying multi-row discipline actions.</p>
+<h2>Examples of use</h2>
+<pre><code>LogsHelper::write('Staff action …');
+// CleanupHelper::ratioWarn / hitAndRun maintain warnings + user flags</code></pre>
+<h2>Related files</h2>
+<ul>
+<li><code>docs/07-helpers/cleanup-helper.html</code></li>
+<li><code>docs/06-configuration/settings-reference.html</code></li>
+</ul>

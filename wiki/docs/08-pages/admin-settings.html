@@ -1,0 +1,141 @@
+<div class="eyebrow">PAGES</div>
+<h1>Admin Settings and Environment Check</h1>
+<p class="lead">
+    Administrator-only pages: edit all database settings with cache rebuild, and run a PHP/host environment report.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    <code>settings.php</code> is the live configuration UI for the <code>settings</code> table and
+    <code>Backend/config/cache.php</code>. <code>setup.php</code> audits PHP version, extensions,
+    ini recommendations, disk, OPcache, writable storage paths, and required database tables.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/admin/settings.php
+M-BiTsy/page/admin/setup.php
+M-BiTsy/Backend/config/defaults.php   ← reset source
+M-BiTsy/Backend/config/cache.php     ← rebuilt after save</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/admin/settings.php" target="_blank" rel="noopener">settings.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/admin/setup.php" target="_blank" rel="noopener">setup.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php" target="_blank" rel="noopener">defaults.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Access</th></tr></thead>
+    <tbody>
+        <tr><td><code>/admin/settings</code></td><td><code>settings.php</code></td><td>Staff + <code>level === 'Administrator'</code></td></tr>
+        <tr><td><code>/admin/setup</code></td><td><code>setup.php</code></td><td>Same</td></tr>
+        <tr><td><code>/admin/setup?phpinfo=1</code></td><td><code>setup.php</code></td><td>Full <code>phpinfo()</code> then exit</td></tr>
+    </tbody>
+</table>
+
+<h3>Access control</h3>
+<pre><code>if (!$admin || !$admin->isStaff || $admin->level !== 'Administrator') {
+    redirect('home', 'Only Administrator Allowed', 'info');
+}</code></pre>
+<p>Moderators/staff who are not Administrators cannot open these routes.</p>
+
+<h3>Settings editor — save flow</h3>
+<ol>
+    <li>POST without <code>reset_setting</code>: CSRF check.</li>
+    <li>Load all <code>settings</code> rows (<code>name</code>, <code>value</code>, <code>type</code>).</li>
+    <li>For each submitted field under <code>settings[…]</code>, normalise by type via <code>normaliseSettingValue()</code>.</li>
+    <li>Secret fields left blank keep the existing stored value.</li>
+    <li>UPDATE each changed row; call <code>DB::rebuildSettingsCache($cacheFile)</code>.</li>
+    <li>Redirect with success, or a warning if the DB saved but the cache rebuild failed.</li>
+</ol>
+
+<h3>Per-setting reset</h3>
+<ul>
+    <li>POST with <code>reset_setting</code> = setting name + CSRF.</li>
+    <li>Value taken from <code>DB::loadDefaultSettings(defaults.php)</code>, converted with <code>DB::valueToStorage</code>.</li>
+    <li>UPDATE row + rebuild cache.</li>
+</ul>
+
+<h3>Secret fields</h3>
+<p>Blank submission does not overwrite:</p>
+<ul>
+    <li><code>SITE_SECRET</code> (must be exactly 32 characters when set)</li>
+    <li><code>CAPTCHA_KEY</code>, <code>CAPTCHA_SECRET</code></li>
+    <li><code>_TMDBAPIKEY</code>, <code>_OMDBAPIKEY</code>, <code>_RAWGAPIKEY</code></li>
+    <li><code>mail_smtp_pass</code></li>
+</ul>
+
+<h3>UI sections (metadata in <code>$sections</code>)</h3>
+<p>
+    The form groups keys with description and “used in” hints. Section titles include:
+    Core Site, Tracker / Announce, Membership / Access, Security, Uploads / Images,
+    Browse / UI, External APIs, Freeleech / Bonus, Ratio Wait Rules, Hit and Run,
+    Cleanup / Retention, Mail, and related groups defined in the file.
+    Keys still present in the database but missing from <code>$sections</code> are still editable
+    (typically under an “Other” / unlisted rendering path in the same form).
+</p>
+
+<h3>Type normalisation (summary)</h3>
+<table>
+    <thead><tr><th>Type</th><th>Stored behaviour</th></tr></thead>
+    <tbody>
+        <tr><td><code>bool</code></td><td><code>'1'</code> / <code>'0'</code> from checkbox-style input</td></tr>
+        <tr><td>numeric / int</td><td>cast and validated per field rules</td></tr>
+        <tr><td>string / text</td><td>trimmed string; special case for <code>SITE_SECRET</code> length</td></tr>
+    </tbody>
+</table>
+<p>Display values for the form are prepared from stored strings according to type (bool as 0/1 UI, etc.).</p>
+
+<h3>Environment check (<code>setup.php</code>)</h3>
+<ul>
+    <li><strong>PHP ≥ 8.2</strong> required check.</li>
+    <li><strong>Extensions:</strong> PDO, sockets required-style; mbstring, gd, zlib, xml, curl, openssl, bcmath, fileinfo, intl recommended/optional with descriptions.</li>
+    <li><strong>config.php writable</strong> reported as a security risk if true on a live site.</li>
+    <li><strong>Recommended ini:</strong> display_errors OFF, file_uploads ON, allow_url_fopen ON, session.auto_start OFF, etc.</li>
+    <li><strong>Disk</strong> free/used under BASEROOT; warning if &gt; 90% used.</li>
+    <li><strong>OPcache</strong> status when available.</li>
+    <li><strong>Writable path constants:</strong> attachments, avatars, cache, images, language, logs, nfos, torrents, tmdb.</li>
+    <li><strong>Database:</strong> version, sql_mode, <code>SHOW TABLES</code> vs a fixed list of required table names (users, torrents, peers, settings-related tables, forums, etc.).</li>
+    <li>Optional full <code>phpinfo</code> via query string.</li>
+</ul>
+
+<div class="callout">
+    <strong>Operator notes:</strong> After saving settings, refresh so runtime <code>CONFIG</code> matches the new cache.
+    Changing <code>SITE_SECRET</code> invalidates remember-me sessions. Prefer read-only
+    <code>config.php</code> on production; site settings belong in the DB + cache, not ad-hoc edits to defaults without understanding reset.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code> (Administrator level)</li>
+    <li><code>DB::loadDefaultSettings</code>, <code>DB::valueToStorage</code>, <code>DB::rebuildSettingsCache</code></li>
+    <li>Admin theme helpers and CSRF</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>settings</code> — full read; UPDATE on save/reset</li>
+    <li>File <code>Backend/config/cache.php</code> — rewritten by rebuild</li>
+    <li><code>setup.php</code> — <code>SHOW TABLES</code>, <code>VERSION()</code>, sql_mode only</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>// After any programmatic settings change elsewhere, mirror the CP:
+DB::rebuildSettingsCache(BASEROOT . '/Backend/config/cache.php');
+
+// Administrator-only gate (same pattern as settings.php)
+if (!$admin || !$admin->isStaff || $admin->level !== 'Administrator') {
+    redirect('home', 'Only Administrator Allowed', 'info');
+}</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/admin.html</code></li>
+    <li><code>docs/06-configuration/site-settings.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+    <li><code>docs/14-guides/security-checklist.html</code></li>
+    <li><code>docs/14-guides/local-development.html</code></li>
+</ul>

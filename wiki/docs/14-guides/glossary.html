@@ -1,0 +1,51 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Glossary</h1>
+<p class="lead">Short definitions for tracker and M-BiTsy-specific terms used across the wiki.</p>
+
+<h2>Purpose</h2>
+<p>Align vocabulary between operators, developers, and documentation.</p>
+
+<h2>Location</h2>
+<p>Conceptual; no single source file.</p>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy" target="_blank" rel="noopener">M-BiTsy</a></li>
+    <li><a href="https://github.com/M-jay84/M-Wiki" target="_blank" rel="noopener">M-Wiki</a></li>
+</ul>
+
+<h2>How it works</h2>
+<table>
+    <tbody>
+        <tr><td><strong>Announce</strong></td><td>Client reports progress and receives peers (<code>announce.php</code>).</td></tr>
+        <tr><td><strong>Scrape</strong></td><td>Client or tool asks for swarm counts only (<code>scrape.php</code>).</td></tr>
+        <tr><td><strong>Compact</strong></td><td>Peer list as binary IP+port; required by this tracker’s responses.</td></tr>
+        <tr><td><strong>info_hash / info_hash2</strong></td><td>v1 and v2 (or hybrid) identifiers stored on <code>torrents</code>.</td></tr>
+        <tr><td><strong>Passkey</strong></td><td>Per-user secret embedded in the announce URL.</td></tr>
+        <tr><td><strong>Snatch</strong></td><td>User–torrent history row (transfer, seed time, HnR flags).</td></tr>
+        <tr><td><strong>HnR</strong></td><td>Hit &amp; Run: left the swarm without meeting seed rules.</td></tr>
+        <tr><td><strong>Freeleech</strong></td><td>Download does not increase credited ratio download.</td></tr>
+        <tr><td><strong>Slots</strong></td><td>Max concurrent leeching torrents for a group (<code>maxslots</code>).</td></tr>
+        <tr><td><strong>Members-only</strong></td><td>Site and/or announce restricted to logged-in / passkey users.</td></tr>
+        <tr><td><strong>CONFIG</strong></td><td>Cached site settings array from DB + defaults.</td></tr>
+        <tr><td><strong>BASEROOT</strong></td><td>Filesystem project root (not a URL).</td></tr>
+        <tr><td><strong>URLROOT</strong></td><td>Public base URL of the site.</td></tr>
+        <tr><td><strong>RUNAPP</strong></td><td>Bootstrap guard constant; Backend files refuse direct access without it.</td></tr>
+    </tbody>
+</table>
+
+<h2>Dependencies</h2>
+<p>None.</p>
+
+<h2>Database interaction</h2>
+<p>Terms map to columns/tables documented under Database and Tracker sections.</p>
+
+<h2>Examples of use</h2>
+<p>Use these terms consistently in staff docs and issue reports.</p>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/14-guides/passkey-and-download.html</code></li>
+    <li><code>docs/14-guides/ratio-hnr-freeleech.html</code></li>
+</ul>

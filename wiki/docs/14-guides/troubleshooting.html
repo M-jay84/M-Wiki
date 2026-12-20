@@ -1,0 +1,54 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Troubleshooting</h1>
+<p class="lead">Common failure modes and where to look first.</p>
+
+<h2>Purpose</h2>
+<p>Shorten mean time to diagnosis using logs and known symptom patterns.</p>
+
+<h2>Location</h2>
+<pre><code>storage/logs/error_php.log
+storage/logs/error_exceptions.log
+storage/logs/error_database.log
+storage/logs/announce_error.log
+storage/logs/scrape_error.log</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/error_functions.php" target="_blank" rel="noopener">error_functions.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php" target="_blank" rel="noopener">announce.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+<table>
+    <thead><tr><th>Symptom</th><th>Check</th></tr></thead>
+    <tbody>
+        <tr><td>Blank page / 500</td><td>PHP error log; temporarily <code>APP_TESTING</code>; DB constants in <code>config.php</code></td></tr>
+        <tr><td>DB connection error</td><td>Host/user/pass/name; DB service running; socket vs TCP</td></tr>
+        <tr><td>Clean URLs 404</td><td>Document root has <code>index.php</code>; rewrite enabled; path not double-nested</td></tr>
+        <tr><td>Redirect loop to login</td><td><code>MEMBERSONLY</code> + allowed public routes; session cookies (Secure on HTTPS)</td></tr>
+        <tr><td>Settings don’t stick</td><td>Writable settings cache file; rebuild after save</td></tr>
+        <tr><td>Announce: Passkey required</td><td><code>MEMBERSONLY</code>; torrent rewritten with passkey URL</td></tr>
+        <tr><td>Announce: Torrent not found</td><td>Hash v1/v2 in DB; banned torrent</td></tr>
+        <tr><td>Announce: Client banned</td><td><code>clients</code> table vs peer_id prefix</td></tr>
+        <tr><td>Upload/avatar fails</td><td>Writable storage dirs; PHP upload limits</td></tr>
+        <tr><td>No seedbonus / cleanup never runs</td><td>Needs traffic (<code>Auth::user(true)</code>) or cron calling <code>CleanupHelper</code></td></tr>
+    </tbody>
+</table>
+
+<h2>Dependencies</h2>
+<ul><li>Writable <code>LOG_PATH</code></li></ul>
+
+<h2>Database interaction</h2>
+<p>Connection failures surface in DB error log; application SQL errors should not be shown to guests.</p>
+
+<h2>Examples of use</h2>
+<pre><code>tail -f storage/logs/announce_error.log
+tail -f storage/logs/error_php.log</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/00-start/installation.html</code></li>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/14-guides/cleanup-and-tasks.html</code></li>
+    <li><code>docs/06-configuration/application-bootstrap.html</code></li>
+</ul>

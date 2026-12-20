@@ -1,0 +1,112 @@
+<div class="eyebrow">CORE APPLICATION</div>
+
+<h1>Web Server Access Rules</h1>
+
+<p class="lead">
+    The root <code>.htaccess</code> blocks direct web access to sensitive application paths
+    and sends other requests through the front controller.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Prevent browsers from downloading or executing Backend code, page scripts and private
+    storage contents directly, while still allowing theme assets and the tracker endpoints.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/.htaccess</code></pre>
+
+<p>
+    Additional deny rules may exist under <code>Backend/</code> and other subdirectories
+    (minimal <code>.htaccess</code> files in the tree). The rules below are the root front-controller configuration.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">M-BiTsy/.htaccess</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    Requires Apache <code>mod_rewrite</code>. MultiViews and directory indexes are disabled
+    for the directory.
+</p>
+
+<pre><code>&lt;IfModule mod_rewrite.c&gt;
+    Options -MultiViews -Indexes
+    RewriteEngine On
+
+    # Sensitive paths → 403 Forbidden
+    RewriteRule ^Backend(/|$) - [F,L]
+    RewriteRule ^page(/|$) - [F,L]
+    RewriteRule ^storage/(attachments|avatars|cache|images|language|logs|nfos|tmdb|torrents)(/|$) - [F,L]
+
+    # Dotfiles / hidden paths
+    RewriteRule (^|/)\. - [F,L]
+
+    # Front controller
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.+)$ index.php?url=$1 [QSA,L]
+&lt;/IfModule&gt;
+</code></pre>
+
+<table>
+    <thead>
+        <tr><th>Rule</th><th>Effect</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>^Backend(/|$)</code></td><td>Forbidden — PHP sources, config, libraries</td></tr>
+        <tr><td><code>^page(/|$)</code></td><td>Forbidden — pages only run via router</td></tr>
+        <tr><td><code>storage/(attachments|avatars|cache|images|language|logs|nfos|tmdb|torrents)</code></td><td>Forbidden — private data</td></tr>
+        <tr><td><code>storage/theme/</code></td><td><strong>Not</strong> in the block list — CSS/JS/assets can be served</td></tr>
+        <tr><td><code>(^|/)\.</code></td><td>Forbidden — hidden files/dirs</td></tr>
+        <tr><td>Non-file, non-dir paths</td><td>Rewrite to <code>index.php?url=…</code> (<code>QSA</code>, <code>L</code>)</td></tr>
+    </tbody>
+</table>
+
+<p>
+    Existing public files (for example <code>announce.php</code>, <code>scrape.php</code>,
+    theme assets under <code>storage/theme/</code>) are not rewritten because of the
+    <code>!-f</code> / <code>!-d</code> conditions.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li>Apache with <code>mod_rewrite</code></li>
+    <li><code>AllowOverride</code> permitting these directives (or equivalent vhost config)</li>
+    <li>For nginx or other servers: translate forbid + front-controller rules manually</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>None.</p>
+
+<h2>Examples of use</h2>
+
+<ul>
+    <li>After deploy, request <code>/Backend/init.php</code> and <code>/page/home.php</code> —
+        expect 403, not source download.</li>
+    <li>Confirm <code>/storage/theme/…</code> assets load and <code>/announce.php</code> remains reachable.</li>
+    <li>Confirm a clean URL such as <code>/authorise/login</code> reaches the routed page.</li>
+</ul>
+
+<div class="callout">
+    <strong>Note:</strong>
+    Rewrite rules are not a substitute for correct filesystem permissions. Keep credentials
+    out of the web root history and use HTTPS on production.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/web-routing.html</code></li>
+    <li><code>docs/01-core/request-lifecycle.html</code></li>
+    <li><code>docs/01-core/paths.html</code></li>
+    <li><code>docs/00-start/installation.html</code></li>
+</ul>

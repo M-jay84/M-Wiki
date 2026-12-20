@@ -1,0 +1,99 @@
+<div class="eyebrow">MODS</div>
+<h1>Mod Security and Update Compatibility</h1>
+<p class="lead">
+    A mod should extend M-BiTsy through stable boundaries, validate every request and keep its
+    own data and upgrade requirements separate from core application files.
+</p>
+
+<h2>Security responsibilities</h2>
+<p>
+    A mod is PHP code running inside the application process. It has the same access as the
+    application account, so treat mod code as trusted server-side code and review it before
+    enabling it. A folder boundary does not sandbox PHP.
+</p>
+<ul>
+    <li>Protect every page with the correct authentication and permission checks.</li>
+    <li>Use the application's CSRF protection for state-changing browser requests.</li>
+    <li>Validate all route parameters, form fields, uploaded files and external callback data.</li>
+    <li>Use parameterised database queries through the supported database library.</li>
+    <li>Escape untrusted output when rendering HTML.</li>
+    <li>Never place secrets, payment credentials or private data in public theme assets or source control.</li>
+    <li>Keep generated files in protected storage locations and prevent PHP execution in writable upload directories.</li>
+    <li>Do not accept a user-supplied path and append it directly to a filesystem path.</li>
+</ul>
+
+<h2>Database changes</h2>
+<p>
+    If a mod needs tables or columns, document the exact schema, indexes, constraints and
+    relationships. Keep mod-owned tables clearly named and avoid altering core tables unless
+    there is a reviewed, documented reason. Provide an install and upgrade path before relying
+    on the schema in production. Never silently assume a table exists.
+</p>
+
+<h2>Settings and configuration</h2>
+<p>
+    Give every setting a unique, documented name and a safe default. Validate values before
+    using them. Do not edit generated settings cache files by hand; use the application's
+    supported settings workflow. A future mod manager may provide per-mod settings, but that
+    facility is not implemented yet.
+</p>
+
+<h2>Surviving core updates</h2>
+<ul>
+    <li>Keep mod-specific code inside <code>Backend/Libs/Mods/ModName/</code> and its route handlers inside <code>page/mod-slug/</code>.</li>
+    <li>Do not patch core files to insert mod logic if a documented extension point can be used.</li>
+    <li>Do not replace <code>Backend/init.php</code>, the autoloader, router or core library files with mod-specific versions.</li>
+    <li>Depend on documented public core classes and functions, not private implementation details.</li>
+    <li>Keep a short list of the core APIs and configuration keys the mod depends on.</li>
+    <li>Test the mod after core updates, especially where it uses authentication, database, routing or theme APIs.</li>
+</ul>
+
+<h2>Version and compatibility metadata</h2>
+<p>
+    Each distributable mod should document its own version, supported M-BiTsy version range,
+    required PHP version, dependencies and any database migration level. A future central
+    registry can read a manifest to check compatibility and enabled status. Until that
+    mechanism exists, keep this information in the mod's README or documentation and do not
+    assume the application enforces it automatically.
+</p>
+<pre><code>// Example metadata format for a future manifest.
+return [
+    'name'        =&gt; 'Donation',
+    'version'     =&gt; '1.0.0',
+    'description' =&gt; 'Donation and subscription features',
+    'requires'    =&gt; [
+        'mbitsy' =&gt; '&gt;=1.0.0',
+        'php'    =&gt; '&gt;=8.1',
+    ],
+];</code></pre>
+<p>
+    This is a proposed metadata example, not a manifest format currently consumed by M-BiTsy.
+</p>
+
+<h2>Enable, disable and uninstall</h2>
+<p>
+    Do not implement enable/disable by deleting files or commenting out includes in random
+    core files. The intended future design is for one central registry/loader to decide which
+    mods are active and to load their function files in a controlled order. Install, disable,
+    upgrade and uninstall operations must be explicit and must not delete a user's data without
+    a clear confirmation and backup.
+</p>
+
+<h2>Release checklist</h2>
+<ol>
+    <li>All classes use the correct namespace and file path.</li>
+    <li>Function files are loaded only through the central mechanism once it exists.</li>
+    <li>Every route has authentication, permission, method and CSRF checks appropriate to its action.</li>
+    <li>Database schema and migrations are documented and tested on a clean install and an upgrade.</li>
+    <li>Settings have safe defaults and are validated.</li>
+    <li>No core files have been overwritten to install the mod.</li>
+    <li>The mod has been tested against the supported PHP and M-BiTsy versions.</li>
+    <li>Disable and uninstall behaviour preserves user data unless deletion is explicitly requested.</li>
+</ol>
+
+<h2>Related guides</h2>
+<ul>
+    <li><code>docs/14-guides/security-checklist.html</code></li>
+    <li><code>docs/14-guides/upgrades-and-migrations.html</code></li>
+    <li><code>docs/15-mods/mod-system-overview.html</code></li>
+</ul>

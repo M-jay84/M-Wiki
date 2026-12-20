@@ -1,0 +1,143 @@
+<div class="eyebrow">TORRENT LIBRARIES</div>
+
+<h1>External Tracker Scraper</h1>
+
+<p class="lead">
+    Scrape external HTTP(S) and UDP trackers for seeder/leecher/completed counts, for a single
+    torrent, a single hash, or a batch of due external torrents.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Update statistics on torrents marked <code>external = 'yes'</code> without trusting client
+    announce to this site’s tracker alone. Supports v1 and hybrid 40-character hex hashes;
+    hybrid results are not summed — the best single response (highest seeders + leechers) wins.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/Torrents/Scraper.php</code></pre>
+
+<p>
+    Namespace: <code>Backend\Libs\Torrents</code>.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Torrents/Scraper.php" target="_blank" rel="noopener">Backend/Libs/Torrents/Scraper.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    Defaults: max 20 trackers per torrent; network timeout 4 seconds (clamped 1–30).
+    Max trackers clamped 1–100.
+</p>
+
+<table>
+    <thead>
+        <tr><th>Method</th><th>Behaviour</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>ScrapeId(int $id, array|string|null $annlist = null, string $infohash = '', int $maxTrackers = 20, int $timeout = 4): bool</code></td>
+            <td>
+                Claim row with <code>UPDATE … last_scrape = UTC_TIMESTAMP()</code> where external and
+                last scrape null or older than 2 days (<code>rowCount === 1</code>).
+                Load hashes and announce list; scrape; write best seeders/leechers/times_completed.
+            </td>
+        </tr>
+        <tr>
+            <td><code>Scrape(string $infohash, array|string $trackers, …): ?array</code></td>
+            <td>Require <code>/^[a-f0-9]{40}$/</code>; return best
+                <code>{seeders, leechers, completed}</code> or null.</td>
+        </tr>
+        <tr>
+            <td><code>ScrapeAll(int $limit = 50, int $timeout = 4): array</code></td>
+            <td>Select due external ids (never scraped first), call <code>ScrapeId</code>; return
+                <code>{attempted, updated}</code>.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Per-tracker</h3>
+
+<ul>
+    <li><strong>HTTP/HTTPS</strong> — requires cURL; rewrite path <code>/announce</code> → <code>/scrape</code>;
+        append binary <code>info_hash</code>; decode bencoded <code>files</code> dict via <code>Bencode::decode</code>;
+        map <code>complete</code>/<code>incomplete</code>/<code>downloaded</code>.</li>
+    <li><strong>UDP</strong> — requires sockets extension; BEP 15 connect (action 0) then scrape (action 2);
+        host must include port.</li>
+    <li>Other schemes (e.g. <code>wss://</code>) are skipped.</li>
+</ul>
+
+<p>
+    <code>FlattenTrackers</code> accepts PHP-serialised lists, nested announce-list tiers, or
+    newline-separated text; keeps unique <code>http(s)|udp</code> URLs.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code>, <code>Backend\Libs\DB</code>, <code>Bencode</code></li>
+    <li>cURL for HTTP scrape; sockets extension for UDP</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<ul>
+    <li><code>torrents</code> — claim via <code>last_scrape</code>; read <code>info_hash</code>,
+        <code>info_hash2</code>, <code>announcelist</code>; update <code>seeders</code>,
+        <code>leechers</code>, <code>times_completed</code></li>
+    <li>Only rows with <code>external = 'yes'</code> and stale/null <code>last_scrape</code></li>
+</ul>
+
+<h2>Examples of use</h2>
+
+<pre><code>use Backend\Libs\Torrents\Scraper;
+
+Scraper::ScrapeId($torrentId);
+
+$stats = Scraper::Scrape($hexHash, $announceList);
+// $stats['seeders'], ['leechers'], ['completed'] or null
+
+$batch = Scraper::ScrapeAll(50);
+// $batch['attempted'], $batch['updated']
+</code></pre>
+
+<div class="callout">
+    <strong>Concurrency:</strong>
+    The claim <code>UPDATE</code> ensures only one worker scrapes a given due torrent at a time.
+    Failures return false/null and do not throw to the caller.
+</div>
+
+<h3>Scrape one hash without updating a database row</h3>
+<pre><code>use Backend\Libs\Torrents\Scraper;
+
+$stats = Scraper::Scrape(
+    $infoHashHex,       // 40-character hexadecimal hash
+    $announceTiers,     // nested announce-list array or supported string
+    10,                 // maximum trackers
+    5                   // timeout seconds
+);
+
+if ($stats !== null) {
+    $seeders = $stats['seeders'];
+    $leechers = $stats['leechers'];
+    $completed = $stats['completed'];
+}</code></pre>
+<h3>Update an external torrent by database id</h3>
+<pre><code>$updated = Scraper::ScrapeId($torrentId);
+if (!$updated) {
+    // Not due, not external, no usable tracker response, or another failure.
+}</code></pre>
+<p><code>Scrape()</code> returns statistics or <code>null</code>; <code>ScrapeId()</code> returns a boolean and writes the winning result to the torrent row.</p>
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/04-torrents/bencode.html</code></li>
+    <li><code>docs/05-tracker/</code></li>
+    <li><code>docs/07-helpers/cleanup-helper.html</code> (may schedule related work)</li>
+</ul>

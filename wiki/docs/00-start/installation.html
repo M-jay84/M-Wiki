@@ -1,0 +1,166 @@
+<div class="eyebrow">GETTING STARTED</div>
+
+<h1>Installation and Requirements</h1>
+
+<p class="lead">
+    How to prepare an M-BiTsy installation: requirements, database import, configuration
+    and web-server checks, based on the public repository.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    This article documents the setup steps and configuration points visible in the source
+    and README. It is not an automated installer or an upgrade guide.
+</p>
+
+<h2>Location</h2>
+
+<p>
+    Application files to deploy are the contents of the <code>M-BiTsy/</code> directory.
+    The SQL dump sits at the repository root next to the README:
+    <code>Full Database.sql</code>.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li>README: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/README.md" target="_blank" rel="noopener">README.md</a></li>
+    <li>SQL: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/Full%20Database.sql" target="_blank" rel="noopener">Full Database.sql</a></li>
+    <li>Environment config: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php" target="_blank" rel="noopener">Backend/config/config.php</a></li>
+    <li>Defaults: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php" target="_blank" rel="noopener">Backend/config/defaults.php</a></li>
+    <li>Root rewrite rules: <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">M-BiTsy/.htaccess</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Requirements</h3>
+
+<ul>
+    <li>PHP 8.2 or newer (project targets PHP 8.6)</li>
+    <li>PHP PDO and the PDO MySQL driver</li>
+    <li>MySQL 8 or MariaDB 10 or newer</li>
+    <li>Web server that can run PHP; Apache with mod_rewrite is supported by the supplied <code>.htaccess</code></li>
+    <li>Write permission on storage directories that create or update files (logs, cache, attachments, torrents, etc.)</li>
+</ul>
+
+<h3>1. Upload the application</h3>
+
+<p>
+    Clone or download the repository. Upload the <strong>contents</strong> of the
+    <code>M-BiTsy/</code> directory into the site document root (for example
+    <code>public_html</code>, <code>www</code> or <code>public</code>).
+</p>
+
+<pre><code>your-document-root/
+├── index.php
+├── announce.php
+├── scrape.php
+├── .htaccess
+├── Backend/
+├── page/
+└── storage/
+</code></pre>
+
+<p>
+    Avoid an extra nested directory unless you intentionally install under a subdirectory;
+    then set <code>URLROOT</code> to match.
+</p>
+
+<h3>2. Create and import the database</h3>
+
+<ol>
+    <li>Create a MySQL/MariaDB database and user with suitable privileges.</li>
+    <li>Import <code>Full Database.sql</code> from the repository root.</li>
+</ol>
+
+<div class="callout">
+    <strong>Database warning:</strong>
+    The SQL file contains table definitions and initial data. Review it before importing.
+    Do not treat a full import as a safe upgrade on an existing installation.
+</div>
+
+<h3>3. Configure connection and public URL</h3>
+
+<p>
+    Edit <code>Backend/config/config.php</code> (this is the live path in source; the README
+    text that mentions <code>database.php</code> does not match the current tree).
+</p>
+
+<pre><code>define('DB_HOST', 'localhost');
+define('DB_USER', 'your_database_user');
+define('DB_PASS', 'your_database_password');
+define('DB_NAME', 'your_database_name');
+define('DB_CHAR', 'utf8mb4');
+
+define('URLROOT', 'https://www.example.com');
+// subdirectory example: https://www.example.com/mbitsy
+
+define('ANNOUNCELIST', URLROOT . '/announce.php');
+define('PASSKEYURL',   URLROOT . '/announce.php?passkey=%s');
+</code></pre>
+
+<p>
+    <code>URLROOT</code>, <code>ANNOUNCELIST</code> and <code>PASSKEYURL</code> must be
+    public URLs, not filesystem paths.
+</p>
+
+<h3>4. Web server</h3>
+
+<p>
+    The root <code>.htaccess</code> blocks direct access to <code>Backend/</code>,
+    <code>page/</code> and most of <code>storage/</code> (theme assets under
+    <code>storage/theme/</code> remain reachable), and rewrites non-file, non-directory
+    requests to <code>index.php?url=…</code>.
+</p>
+
+<p>
+    Ensure mod_rewrite is enabled and <code>AllowOverride</code> permits these rules.
+    Other servers need equivalent rewrite and deny rules.
+</p>
+
+<h3>5. Staff panel checks</h3>
+
+<p>
+    Sign in with a staff account and verify site settings, tracker URLs, writable storage,
+    reachable announce/scrape endpoints and mail configuration if you use email.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>Backend/init.php</code> — loads config and settings after paths and error handlers</li>
+    <li><code>Backend/config/defaults.php</code> — canonical default site settings</li>
+    <li><code>Backend\Libs\DB::loadSettings()</code> — loads/caches settings into <code>CONFIG</code></li>
+    <li>Settings cache file path used by bootstrap: <code>Backend/config/cache.php</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>
+    Connection constants are read from <code>config.php</code>. Runtime site settings come
+    from the database (via <code>DB::loadSettings()</code>) and are defined as the
+    <code>CONFIG</code> constant for the request.
+</p>
+
+<h2>Examples of use</h2>
+
+<ul>
+    <li>Local: set <code>URLROOT</code> to <code>http://localhost/M-BiTsy</code> (or your vhost URL) and point the document root at the uploaded <code>M-BiTsy</code> contents.</li>
+    <li>Production: use real credentials, HTTPS, and never commit production passwords.</li>
+</ul>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/00-start/project-structure.html</code></li>
+    <li><code>docs/00-start/front-controller-and-routing.html</code></li>
+    <li><code>docs/06-configuration/</code> — configuration in more depth</li>
+    <li><code>docs/09-storage/storage-directories.html</code></li>
+</ul>
+
+<div class="callout">
+    <strong>Security before going live:</strong>
+    real database credentials; change any default secrets; HTTPS; correct file permissions;
+    keep Backend, page and private storage non-public; set production error display/logging.
+</div>

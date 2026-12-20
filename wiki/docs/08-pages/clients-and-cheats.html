@@ -1,0 +1,81 @@
+<div class="eyebrow">PAGES</div>
+<h1>Clients and Cheat Detection</h1>
+<p class="lead">
+    Staff tools for BitTorrent client allow/deny lists and high-upload / duplicate-IP review
+    under <code>page/client/</code> and <code>page/cheat/</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Control which peer agents may announce, and surface accounts that look like ratio cheating
+    or multi-account abuse.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/client/  view.php submit.php delete.php
+M-BiTsy/page/cheat/   view.php duplicateip.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/client" target="_blank" rel="noopener">page/client/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/cheat" target="_blank" rel="noopener">page/cheat/</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Clients</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/client/view/peers</code></td><td>Distinct agents currently in <code>peers</code></td></tr>
+        <tr><td><code>/client/view/client</code></td><td>Rows in <code>clients</code> (known/banned)</td></tr>
+        <tr><td><code>/client/submit</code></td><td>POST add match rule</td></tr>
+        <tr><td><code>/client/delete/{id}</code></td><td>Remove rule</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Staff only; admin chrome.</li>
+    <li>Match types: <code>peer_id</code>, <code>peer_prefix</code>, <code>user_agent</code>.</li>
+    <li>From “Current”, staff can prefill a rule from a live peer and add to banned/known list.</li>
+    <li>Announce path should enforce <code>clients.blocked</code> / match rules (tracker layer).</li>
+</ul>
+
+<h3>Cheat tools</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/cheat/view</code></td><td>High upload filter (MB + days active)</td></tr>
+        <tr><td><code>/cheat/duplicateip</code></td><td>Accounts sharing IPs</td></tr>
+    </tbody>
+</table>
+<ul>
+    <li>Default filter: last 30 days, uploaded &gt; 1024 MB; limit 200 users.</li>
+    <li>Shows ratio, avg upload/day, PM link.</li>
+    <li>Duplicate IP page complements ban/IP tools.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, CSRF</li>
+    <li>Tracker announce client checks</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>clients</code> — agent_id, agent_name, match_type, match_value, hits, blocked</li>
+    <li><code>peers</code> — live client / peer_id samples</li>
+    <li><code>users</code> for cheat queries</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('client/view/peers')
+url('client/view/client')
+url('cheat/view')
+url('cheat/duplicateip')</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/05-tracker/announce.html</code></li>
+    <li><code>docs/08-pages/moderation.html</code></li>
+    <li><code>docs/08-pages/admin.html</code></li>
+</ul>

@@ -1,0 +1,32 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>TMDB Helper</h1>
+<p class="lead">Optional TMDB / OMDb / RAWG metadata lookup, poster storage, and detail display for torrents.</p>
+<h2>Purpose</h2>
+<p>Attach media metadata when API keys are configured.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TmdbHelper.php" target="_blank" rel="noopener">TmdbHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>input(string $link = ''): string</code></td><td>URL field HTML, or empty if no keys.</td></tr>
+<tr><td><code>submit(int $torrentId, string $tmdb = ''): array</code></td><td>Identify provider, fetch API, save poster under <code>TMDB_PATH</code>, upsert <code>tmdb</code> row, update torrent <code>tmdb</code>/<code>poster</code>.</td></tr>
+<tr><td><code>getDetails(int $torrentId): array</code></td><td>Normalized detail keys (+ aliases for old templates).</td></tr>
+<tr><td><code>parseActors(string $raw, int $limit = 6): array</code></td><td>Parse <code>name*character*url</code> segments.</td></tr>
+<tr><td><code>api_link(string $link): array</code></td><td>Dispatch to TMDB/OMDb/RAWG lookup.</td></tr>
+</tbody>
+</table>
+<p>Config: <code>_TMDBAPIKEY</code>, <code>_OMDBAPIKEY</code>, <code>_RAWGAPIKEY</code>, <code>_TMDBLANG</code>. Uses cURL for remote posters.</p>
+<h2>Dependencies</h2>
+<ul><li><code>DB</code>, <code>CONFIG</code>, <code>TMDB_PATH</code>, cURL, optional GD for WebP</li></ul>
+<h2>Database interaction</h2>
+<p><code>tmdb</code>, <code>torrents.tmdb</code>, <code>torrents.poster</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>echo TmdbHelper::input($existing);
+$result = TmdbHelper::submit($tid, $_POST['tmdb'] ?? '');
+$meta = TmdbHelper::getDetails($tid);</code></pre>
+<div class="callout"><strong>Privacy/ops:</strong> Only enable with valid keys; poster directory must be writable and not web-executable beyond static images.</div>
+<h2>Related files</h2>
+<ul><li><code>docs/06-configuration/settings-reference.html</code></li><li><code>docs/01-core/paths.html</code></li></ul>

@@ -1,0 +1,132 @@
+<div class="eyebrow">PAGES</div>
+<h1>Topics, Posts and Attachments</h1>
+<p class="lead">
+    Topic lists, thread view, create/reply, moderate actions, and protected attachment download.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Implement the classic forum flow: list topics in a forum, open a thread, reply with BBCode
+    and optional files, moderate lock/sticky/move/rename/delete.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/topic/
+  view.php submit.php action.php delete.php move.php rename.php
+M-BiTsy/page/post/
+  view.php submit.php edit.php delete.php user.php
+M-BiTsy/page/attachment/
+  download.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/topic" target="_blank" rel="noopener">page/topic/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/post" target="_blank" rel="noopener">page/post/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/attachment/download.php" target="_blank" rel="noopener">attachment/download.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Topic routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/topic/view/{forumId}</code></td><td><code>topic/view.php</code></td><td>Paginated topic list</td></tr>
+        <tr><td><code>/topic/submit/{forumId}</code></td><td><code>topic/submit.php</code></td><td>POST new topic + first post</td></tr>
+        <tr><td><code>/topic/action/{forumId}/{topicId}/{lock|unlock|sticky|unsticky}</code></td><td><code>action.php</code></td><td>Mod toggles</td></tr>
+        <tr><td><code>/topic/delete/{topicId}</code></td><td><code>delete.php</code></td><td>Delete topic</td></tr>
+        <tr><td><code>/topic/move/…</code> · <code>/topic/rename/…</code></td><td>move/rename</td><td>Staff tools</td></tr>
+    </tbody>
+</table>
+
+<h3>Post routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/post/view/{topicId}</code></td><td><code>post/view.php</code></td><td>Thread (15 posts/page)</td></tr>
+        <tr><td><code>/post/submit/{topicId}</code></td><td><code>post/submit.php</code></td><td>POST reply</td></tr>
+        <tr><td><code>/post/edit</code></td><td><code>edit.php</code></td><td>POST edit body</td></tr>
+        <tr><td><code>/post/delete/{postId}</code></td><td><code>delete.php</code></td><td>Staff delete post</td></tr>
+        <tr><td><code>/post/user/{userId}</code></td><td><code>user.php</code></td><td>User’s posts list</td></tr>
+        <tr><td><code>/attachment/download/{id}/{hash}</code></td><td><code>download.php</code></td><td>Stream file</td></tr>
+    </tbody>
+</table>
+
+<h3>Access model</h3>
+<ul>
+    <li>Every page: <code>ForumsHelper::forum_guard()</code>.</li>
+    <li>Topic list / thread: user class ≥ <code>forum_forums.minclassread</code>, unless <code>guest_read = yes</code>.</li>
+    <li>New topic / reply: class ≥ <code>minclasswrite</code>; replies also require topic not locked.</li>
+    <li>Moderate column: <code>edit_forum</code>, <code>delete_forum</code>, or <code>delete_news</code> permission flags.</li>
+    <li>Optional <code>view_forum !== 'yes'</code> blocks non-staff from topic lists (“Forum Banned”).</li>
+</ul>
+
+<h3>Topic list</h3>
+<ul>
+    <li>Order: sticky DESC, lastpost DESC; 25 per page.</li>
+    <li>Read state from <code>forum_readposts.lastpostread</code> vs topic <code>lastpost</code>.</li>
+    <li>Icons: new/read, locked, sticky.</li>
+    <li>New topic modal → multipart POST to <code>topic/submit/{forumId}</code> (subject, body, <code>file[]</code>).</li>
+</ul>
+
+<h3>Create topic (<code>topic/submit.php</code>)</h3>
+<ol>
+    <li>CSRF + non-empty subject/body; check <code>minclasswrite</code>.</li>
+    <li>INSERT <code>forum_topics</code>; INSERT first <code>forum_posts</code>; set <code>lastpost</code>.</li>
+    <li><code>AttachmentsHelper::set_attachment</code> for optional files.</li>
+    <li>System shoutbox line; redirect to <code>post/view/{topicId}</code>.</li>
+</ol>
+
+<h3>Thread view</h3>
+<ul>
+    <li>Once-per-session view increment (<code>$_SESSION['f_{topicId}']</code>).</li>
+    <li>Posts ASC, 15/page; batch-load poster profiles and total post counts.</li>
+    <li>Update <code>forum_readposts</code> to last post id on the current page.</li>
+    <li>Body via <code>format_comment</code>; attachments via <code>AttachmentsHelper::getAttachments</code>.</li>
+    <li>Actions: profile, PM, report, thanks, edit (author/mod), delete (mod), reply.</li>
+</ul>
+
+<h3>Reply (<code>post/submit.php</code>)</h3>
+<ul>
+    <li>Reject locked topics; require write class; INSERT post; attachments; update <code>lastpost</code>.</li>
+    <li>Redirect to <code>post/view/{topicId}/last/#post{id}</code>.</li>
+</ul>
+
+<h3>Attachment download</h3>
+<ul>
+    <li>Params: numeric id + 50-char hex hash; <code>hash_equals</code> against <code>attachments.file_hash</code>.</li>
+    <li>Members-only guests → login.</li>
+    <li>Disk: preferred <code>{userId}.{topicId}.{postId}.{attachmentId}.{ext}</code>, else legacy hash names.</li>
+    <li>Stream with detected MIME and safe Content-Disposition; no theme.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>ForumsHelper</code>, <code>AttachmentsHelper</code></li>
+    <li>BBCode (<code>textbbcode</code> / <code>format_comment</code>), CSRF, pagination</li>
+    <li><code>ATTACHMENT_PATH</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>forum_topics</code>, <code>forum_posts</code>, <code>forum_forums</code>, <code>forumcats</code></li>
+    <li><code>forum_readposts</code></li>
+    <li><code>attachments</code> + files under storage</li>
+    <li><code>shoutbox</code> on new topics</li>
+    <li><code>users</code> for poster sidebars</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('topic/view/' . $forumId)
+url('topic/submit/' . $forumId)          // POST
+url('post/view/' . $topicId)
+url('post/submit/' . $topicId)           // POST
+url('attachment/download/' . $id . '/' . $fileHash)</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/forum.html</code></li>
+    <li><code>docs/07-helpers/forums-helper.html</code></li>
+    <li><code>docs/07-helpers/attachments-helper.html</code></li>
+    <li><code>docs/02-functions/bbcode-functions.html</code></li>
+</ul>

@@ -1,0 +1,107 @@
+<div class="eyebrow">PAGES</div>
+<h1>Homepage Composition</h1>
+<p class="lead">
+    The site homepage is a single file <code>page/home.php</code>, not a
+    <code>page/home/</code> folder. Empty URLs resolve to it via the router.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Assemble the public landing page: optional Hit &amp; Run notice, news, shoutbox,
+    forum teasers, torrent carousel/grid/table, and closing blocks — each gated by
+    CONFIG and permissions.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/home.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/home.php" target="_blank" rel="noopener">page/home.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">router_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routing</h3>
+<ul>
+    <li><code>router_dispatch()</code>: empty URL segments become <code>['home']</code>.</li>
+    <li>Resolves to <code>page/home.php</code>.</li>
+    <li><code>/home</code> maps to the same file.</li>
+</ul>
+
+<h3>Section order</h3>
+<table>
+    <thead><tr><th>Section</th><th>Gate</th><th>Behaviour</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>Hit &amp; Run notice</td>
+            <td><code>HNR_ENABLED</code> + logged in</td>
+            <td>Count active HnR snatches; link to <code>snatch/trade</code></td>
+        </tr>
+        <tr>
+            <td>News</td>
+            <td><code>NEWSON</code></td>
+            <td>Latest 8 <code>news</code> rows; first two expanded; comments → <code>comment/view/{id}/news</code></td>
+        </tr>
+        <tr>
+            <td>Shoutbox</td>
+            <td><code>SHOUTBOX</code> and not <code>hideshoutbox</code></td>
+            <td><code>#shoutbox</code> + POST to <code>shoutbox/add</code> when logged in</td>
+        </tr>
+        <tr>
+            <td>Latest forum posts</td>
+            <td><code>LATESTFORUMPOSTONINDEX</code></td>
+            <td><code>ForumsHelper::latestforumposts()</code></td>
+        </tr>
+        <tr>
+            <td>Forums strip</td>
+            <td><code>FORUMONINDEX</code></td>
+            <td>Categories/forums with counts and last post</td>
+        </tr>
+        <tr>
+            <td>Carousel + grid</td>
+            <td><code>view_torrents = yes</code></td>
+            <td>Up to 24 visible torrents; carousel 15, grid 12</td>
+        </tr>
+        <tr>
+            <td>Torrent table</td>
+            <td>Members-only / view permission</td>
+            <td>Up to 25 rows; guests may see members-only message</td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="callout">
+    News content is managed under site content / news admin. The homepage only reads
+    the <code>news</code> table for display.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, <code>ForumsHelper</code>, <code>TableHelper</code></li>
+    <li><code>theme_header</code> / <code>theme_footer</code>, <code>block_begin</code> / <code>block_end</code></li>
+    <li>CONFIG: <code>SITENAME</code>, <code>HNR_ENABLED</code>, <code>NEWSON</code>, <code>SHOUTBOX</code>,
+        <code>LATESTFORUMPOSTONINDEX</code>, <code>FORUMONINDEX</code>, <code>MEMBERSONLY</code></li>
+    <li><code>IMAGE_PATH</code> for posters</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>snatched</code>, <code>news</code>, <code>comments</code></li>
+    <li><code>forumcats</code>, <code>forum_forums</code>, <code>forum_topics</code>, <code>forum_posts</code></li>
+    <li><code>torrents</code>, <code>categories</code>, <code>users</code></li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>url('home')  // or site root /
+// Router: empty segments → page/home.php</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/page-folder-map.html</code></li>
+    <li><code>docs/08-pages/page-builder.html</code></li>
+    <li><code>docs/08-pages/site-content.html</code></li>
+    <li><code>docs/08-pages/social.html</code></li>
+    <li><code>docs/02-functions/router-functions.html</code></li>
+</ul>

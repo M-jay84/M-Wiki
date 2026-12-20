@@ -1,0 +1,64 @@
+<div class="eyebrow">PAGES</div>
+<h1>Torrent Categories Admin</h1>
+<p class="lead">
+    Staff CRUD for torrent categories under <code>page/categorie/</code>
+    (folder name is singular <code>categorie</code>).
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Maintain parent/sub category labels, sort order, and Font Awesome icon class used
+    on browse/upload and torrent tables.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/categorie/
+  view.php submit.php delete.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/categorie" target="_blank" rel="noopener">page/categorie/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/categorie/view.php" target="_blank" rel="noopener">view.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/categorie/view</code></td><td>List + modal</td></tr>
+        <tr><td><code>/categorie/submit</code></td><td>POST insert/update</td></tr>
+        <tr><td><code>/categorie/delete/{id}</code></td><td>Delete (handles related torrents per handler)</td></tr>
+    </tbody>
+</table>
+
+<ul>
+    <li><code>Auth::isStaff()</code>; admin chrome.</li>
+    <li>Ordered by <code>parent_cat</code>, <code>sort_index</code>.</li>
+    <li>Fields: parent_cat, name (sub), sort_index, image (e.g. <code>fa-book</code>).</li>
+</ul>
+
+<div class="callout">
+    Category icons are FA class names stored in <code>categories.image</code>, not uploaded files.
+    Browse/upload filters depend on this table staying consistent with <code>torrents.category</code>.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, CSRF</li>
+    <li>Category helpers used on torrent pages</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p><code>categories</code> — id, parent_cat, name, sort_index, image.</p>
+
+<h2>Examples of use</h2>
+<pre><code>url('categorie/view')</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/torrents.html</code></li>
+    <li><code>docs/08-pages/upload.html</code></li>
+    <li><code>docs/08-pages/admin.html</code></li>
+</ul>

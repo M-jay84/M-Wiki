@@ -1,0 +1,27 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Bans Helper</h1>
+<p class="lead">Check IP, username, and email/domain bans from the <code>bans</code> table.</p>
+<h2>Purpose</h2>
+<p>Used by Auth IP gate and signup validation.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/BansHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/BansHelper.php" target="_blank" rel="noopener">BansHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>isIpBanned(string $ip): bool</code></td><td>Exact <code>type=ip</code> match; then CIDR in <code>first</code> (no <code>last</code>); then start/end binary range. Invalid IP → false.</td></tr>
+<tr><td><code>isUsernameBanned(string $username): bool</code></td><td>Case-insensitive <code>type=username</code>.</td></tr>
+<tr><td><code>isEmailBanned(string $email): bool</code></td><td>Exact email; then domain bans including subdomains.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li><code>DB</code>, <code>RUNAPP</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>bans</code> — <code>type</code> (<code>ip</code>|<code>username</code>|<code>email</code>|<code>domain</code>), <code>first</code>, <code>last</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>if (BansHelper::isIpBanned(Ip::getIP())) { /* Auth::ipBanned */ }
+if (BansHelper::isEmailBanned($email)) { /* reject signup */ }</code></pre>
+<h2>Related files</h2>
+<ul><li><code>docs/03-libraries/auth.html</code></li><li><code>docs/03-libraries/ip.html</code></li></ul>

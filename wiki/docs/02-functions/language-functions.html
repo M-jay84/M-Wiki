@@ -1,0 +1,84 @@
+<div class="eyebrow">GLOBAL FUNCTIONS</div>
+
+<h1>Language Functions</h1>
+
+<p class="lead">
+    Load a language pack from disk and translate keys with optional sprintf-style arguments.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Resolve the visitor language, require the matching pack under <code>LANG_PATH</code>,
+    and expose <code>__()</code> / <code>current_language()</code> for the rest of the request.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/functions/language_functions.php</code></pre>
+
+<p>
+    Language files: <code>storage/language/{name}.php</code> (via <code>LANG_PATH</code>).
+    Each pack must define <code>LANG</code> as an associative array of key → string
+    (<code>const LANG = […]</code> or <code>define('LANG', […])</code>).
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/language_functions.php" target="_blank" rel="noopener">language_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3><code>load_language(): void</code></h3>
+
+<ol>
+    <li>Language candidate: <code>$_SESSION['language']</code> → <code>CONFIG['DEFAULTLANG']</code> → <code>english</code>.</li>
+    <li>Sanitise to letters only (lowercase); empty → <code>english</code>.</li>
+    <li>Require <code>LANG_PATH/{lang}.php</code>; if missing, try <code>english.php</code>.</li>
+    <li>If still missing, return without defining <code>LANG</code> (<code>__()</code> will echo keys).</li>
+    <li>Store resolved code in <code>$GLOBALS['MBITSY_LANG']</code>.</li>
+</ol>
+
+<h3><code>__(string $key, mixed ...$args): string</code></h3>
+
+<ul>
+    <li>Looks up <code>LANG[$key]</code>; missing or non-string → use <code>$key</code>.</li>
+    <li>With extra arguments, runs <code>vsprintf</code> on scalar/null args only (non-scalars become <code>''</code>).</li>
+    <li>Failed format → returns the unformatted text.</li>
+</ul>
+
+<h3><code>current_language(): string</code></h3>
+
+<p>
+    Returns <code>$GLOBALS['MBITSY_LANG']</code> or <code>english</code>.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code>, <code>LANG_PATH</code>, <code>CONFIG</code> (for default language)</li>
+    <li>Active session if the user-selected language is stored there</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>None. Packs are PHP files on disk.</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>echo __('Home');
+echo __('No file %s', $filename);
+echo __('Username too long %d', 20);
+
+$lang = current_language();
+</code></pre>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/11-language/language-system.html</code></li>
+    <li><code>docs/01-core/paths.html</code> (<code>LANG_PATH</code>)</li>
+</ul>

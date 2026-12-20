@@ -1,0 +1,20 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Peers Helper</h1>
+<p class="lead">Paginated peer lists by torrent, user (seeding/leeching), or admin overview.</p>
+<h2>Purpose</h2>
+<p>Permission-checked peer browsing for site UI (not the announce compact list).</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/PeersHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/PeersHelper.php" target="_blank" rel="noopener">PeersHelper.php</a></li></ul>
+<h2>How it works</h2>
+<p><code>getPeers(string $type, int $id, object $current_user, string $paginationPath = ''): array</code></p>
+<p>Modes: <code>torrent</code>, <code>admin</code>, <code>seeding</code>, <code>leeching</code>. Enforces <code>view_users</code> / <code>view_torrents</code> or self/staff. Returns <code>stmt</code>, <code>pager</code>, <code>count</code>, <code>title</code>, <code>user</code>. Page size 25.</p>
+<h2>Dependencies</h2>
+<ul><li><code>Auth</code>, <code>DB</code>, <code>pagination()</code>, <code>coloredname()</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>peers</code> JOIN <code>torrents</code>, <code>categories</code>, <code>users</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>$data = PeersHelper::getPeers('torrent', $tid, Auth::user());</code></pre>
+<h2>Related files</h2>
+<ul><li><code>docs/05-tracker/announce-endpoint.html</code></li></ul>

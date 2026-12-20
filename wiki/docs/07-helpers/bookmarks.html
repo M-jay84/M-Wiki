@@ -1,0 +1,25 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Bookmarks Helper</h1>
+<p class="lead">Query and UI toggle for user bookmarks (default type torrent).</p>
+<h2>Purpose</h2>
+<p>Read bookmark state and render a Bookmark / Remove Bookmark link.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/BookmarksHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/BookmarksHelper.php" target="_blank" rel="noopener">BookmarksHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>isBookmarked(int $userId, int $targetId, string $type = 'torrent'): bool</code></td><td>COUNT on <code>bookmarks</code>.</td></tr>
+<tr><td><code>toggleLink(int $targetId, string $type = 'torrent'): string</code></td><td>Empty for guests; else link to <code>bookmark/action/{id}[/type]</code>.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li><code>Auth</code>, <code>DB</code>, <code>url()</code>, <code>e()</code>, <code>__()</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>bookmarks</code> — <code>userid</code>, <code>targetid</code>, <code>type</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>echo BookmarksHelper::toggleLink($torrentId);</code></pre>
+<h2>Related files</h2>
+<ul><li>Bookmark action pages (later)</li></ul>

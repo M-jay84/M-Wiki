@@ -1,0 +1,110 @@
+<div class="eyebrow">TORRENT LIBRARIES</div>
+
+<h1>Bencode Library</h1>
+
+<p class="lead">
+    Encode and decode BitTorrent bencode (integers, byte strings, lists, dictionaries),
+    with helpers for torrent files and hash-stable info dictionaries.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Provide a strict bencode implementation used by torrent loading, external HTTP scrape
+    responses, and any code that must re-emit metafiles without changing the info-hash.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/Libs/Torrents/Bencode.php</code></pre>
+
+<p>
+    Namespace: <code>Backend\Libs\Torrents</code>. Final class; static API only.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Torrents/Bencode.php" target="_blank" rel="noopener">Backend/Libs/Torrents/Bencode.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    Format reference: <code>i123e</code> integer; <code>4:wiki</code> string; <code>l…e</code> list;
+    <code>d…e</code> dictionary. Nesting is limited by <code>MAX_DEPTH</code> (100) against hostile input.
+</p>
+
+<table>
+    <thead>
+        <tr><th>Method</th><th>Behaviour</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>decode(string $data, int &amp;$pos = 0): mixed</code></td>
+            <td>Decode one complete value; trailing bytes call <code>error()</code>.</td>
+        </tr>
+        <tr>
+            <td><code>encode(mixed $value, ?string $contextKey = null): string</code></td>
+            <td>int/string/array only. List vs dict via <code>array_is_list</code>; dict keys sorted as strings.
+                Empty arrays under parent keys <code>piece layers</code> / <code>file tree</code> stay dictionaries (BEP 52).</td>
+        </tr>
+        <tr>
+            <td><code>load(string $path): array</code></td>
+            <td>Read file, decode; root must be a dictionary.</td>
+        </tr>
+        <tr>
+            <td><code>dump(string $path, array $data): bool</code></td>
+            <td>Encode and write with <code>LOCK_EX</code>.</td>
+        </tr>
+        <tr>
+            <td><code>extractDictionaryValue(string $data, string $wantedKey): ?string</code></td>
+            <td>Return raw bencoded value for a top-level dict key without re-encoding (used for exact info bytes).</td>
+        </tr>
+        <tr>
+            <td><code>encodeDictionaryWithRawValue(array $dictionary, string $rawKey, string $rawValue): string</code></td>
+            <td>Re-emit root dict keeping one key’s value as pre-encoded bytes (hash-preserving dumps).</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    Decode rejects non-canonical integers, duplicate dictionary keys, truncated strings, and
+    depth overflow. Failures go through <code>error()</code> (stop page), not return codes.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code></li>
+    <li><code>error()</code> / <code>__()</code> for failure paths</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>None.</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>use Backend\Libs\Torrents\Bencode;
+
+$root = Bencode::decode($raw);
+$infoBytes = Bencode::extractDictionaryValue($raw, 'info');
+
+$out = Bencode::encodeDictionaryWithRawValue($root, 'info', $infoBytes);
+Bencode::dump($path, $root);
+</code></pre>
+
+<div class="callout">
+    <strong>Info-hash stability:</strong>
+    Prefer <code>extractDictionaryValue</code> + <code>encodeDictionaryWithRawValue</code> when
+    changing announce/comment without changing the info dictionary.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/04-torrents/torrentfile.html</code></li>
+    <li><code>docs/04-torrents/scraper.html</code> (HTTP scrape body decode)</li>
+    <li><code>docs/05-tracker/</code></li>
+</ul>

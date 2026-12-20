@@ -1,0 +1,98 @@
+<div class="eyebrow">CORE APPLICATION</div>
+
+<h1>Front Controller</h1>
+
+<p class="lead">
+    <code>index.php</code> is the single entry point for normal website requests: it sets
+    the project root, loads the bootstrap and dispatches the router.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Keep request entry minimal and consistent. Page-specific logic belongs under
+    <code>page/</code>, not in the front controller.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/index.php</code></pre>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">index.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    The file runs three steps only:
+</p>
+
+<ol>
+    <li>
+        <strong>Project root</strong> —
+        <code>realpath(__DIR__)</code>; if that fails, <code>__DIR__</code>.
+        Result is defined as <code>BASEROOT</code>.
+    </li>
+    <li>
+        <strong>Bootstrap</strong> —
+        <code>require BASEROOT . '/Backend/init.php';</code>
+    </li>
+    <li>
+        <strong>Dispatch</strong> —
+        <code>router_dispatch();</code>
+    </li>
+</ol>
+
+<pre><code>&lt;?php
+declare(strict_types=1);
+
+$baseRoot = realpath(__DIR__);
+if ($baseRoot === false) {
+    $baseRoot = __DIR__;
+}
+define('BASEROOT', $baseRoot);
+
+require BASEROOT . '/Backend/init.php';
+
+router_dispatch();
+</code></pre>
+
+<p>
+    Strict types are enabled. There is no routing or business logic in this file.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>Backend/init.php</code> must load successfully</li>
+    <li><code>router_dispatch()</code> from <code>Backend/functions/router_functions.php</code>
+        (required during bootstrap)</li>
+    <li>Web server rewrite so application URLs reach this script</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>
+    None directly. Database access occurs inside bootstrap (settings, Auth) and in pages.
+</p>
+
+<h2>Examples of use</h2>
+
+<ul>
+    <li>Do not add feature code to <code>index.php</code>; add a page under <code>page/</code>
+        or shared code under <code>Backend/</code>.</li>
+    <li>CLI or alternate entry points must define <code>BASEROOT</code> the same way before
+        requiring <code>init.php</code> if they need the full app environment.</li>
+</ul>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/request-lifecycle.html</code></li>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/01-core/web-routing.html</code></li>
+    <li><code>docs/00-start/front-controller-and-routing.html</code></li>
+</ul>

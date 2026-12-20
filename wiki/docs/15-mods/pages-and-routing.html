@@ -1,0 +1,121 @@
+<div class="eyebrow">MODS</div>
+<h1>Mod Pages and Routing</h1>
+<p class="lead">
+    Mod pages live in the normal <code>page/</code> route tree. They are small request
+    handlers that call the mod's classes and functions; they are not the home of business logic.
+</p>
+
+<h2>Page location</h2>
+<p>
+    Use a lowercase route directory that matches the mod's URL slug:
+</p>
+<pre><code>page/donation/
+├── view.php
+├── submit.php
+└── history.php</code></pre>
+
+<h2>URL mapping</h2>
+<p>
+    The current file router searches under <code>page/</code> and matches the longest route
+    path that exists as a PHP file. Therefore these routes resolve as follows:
+</p>
+<table>
+    <thead><tr><th>URL</th><th>Page file</th><th>Remaining parameters</th></tr></thead>
+    <tbody>
+        <tr><td><code>/donation/view</code></td><td><code>page/donation/view.php</code></td><td>None</td></tr>
+        <tr><td><code>/donation/submit</code></td><td><code>page/donation/submit.php</code></td><td>None</td></tr>
+        <tr><td><code>/donation/history/42</code></td><td><code>page/donation/history.php</code></td><td><code>router_param(0)</code> is <code>42</code></td></tr>
+    </tbody>
+</table>
+<p>
+    These examples use the current router behaviour. A mod does not need a separate public
+    entry point or its own router.
+</p>
+
+<h2>What belongs in a page file?</h2>
+<ul>
+    <li>Read the request and route parameters.</li>
+    <li>Check whether the visitor is logged in and has the required permission.</li>
+    <li>For POST requests, verify the application's CSRF token and reject unexpected methods.</li>
+    <li>Validate and normalise input before passing it to the mod.</li>
+    <li>Call the mod class or function and handle the result.</li>
+    <li>Render the response using the application's existing page and theme conventions.</li>
+</ul>
+<p>
+    A page file should not contain long database workflows, payment provider logic, reward
+    calculations or reusable business rules. Put those in the mod class so another page,
+    scheduled task or integration can reuse them.
+</p>
+
+<h2>Example view handler</h2>
+<pre><code>&lt;?php
+
+declare(strict_types=1);
+
+defined('RUNAPP') or exit('No direct access');
+
+use Backend\Libs\Mods\Donation\Donation;
+
+// The front controller has already bootstrapped the application.
+// Apply the real login and permission checks required by this feature here.
+
+if (!Donation::isEnabled()) {
+    error(__('This feature is unavailable'), 404);
+}
+
+// Load data through the mod API, then render it using the site's page conventions.
+$summary = Donation::summary();</code></pre>
+<p>
+    <code>Donation::isEnabled()</code> and <code>Donation::summary()</code> are illustrative
+    methods for this example, not methods currently present in the application.
+</p>
+
+<h2>Example submit handler</h2>
+<pre><code>&lt;?php
+
+declare(strict_types=1);
+
+defined('RUNAPP') or exit('No direct access');
+
+use Backend\Libs\Mods\Donation\Donation;
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    error(__('Invalid request'), 405);
+}
+
+// Verify the application's CSRF token here.
+// Check authentication and permission before processing the submitted values.
+
+$amount = filter_input(INPUT_POST, 'amount', FILTER_VALIDATE_INT);
+
+if ($amount === false || $amount === null || $amount &lt; 1) {
+    error(__('Invalid amount'), 400);
+}
+
+// The mod owns the business operation; the page owns request validation.
+Donation::start($amount);</code></pre>
+<p>
+    The method names are illustrative. Use the actual CSRF, permission, redirect and error
+    helpers documented by the current application; never assume a request is trusted because
+    it came from a page in the mod folder.
+</p>
+
+<h2>Do not put pages under the class namespace</h2>
+<p>
+    Keep <code>Backend/Libs/Mods/</code> for PHP libraries and
+    <code>page/</code> for routed handlers. This separation means classes can be reused without
+    routing through a browser, and page handlers can stay short and easy to audit.
+</p>
+
+<h2>Current implementation references</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">router_functions.php — route resolution and parameters</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">index.php — bootstrap and dispatch order</a></li>
+</ul>
+
+<h2>Related guides</h2>
+<ul>
+    <li><code>docs/08-pages/page-builder.html</code></li>
+    <li><code>docs/14-guides/permissions-and-groups.html</code></li>
+    <li><code>docs/15-mods/classes.html</code></li>
+</ul>

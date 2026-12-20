@@ -1,0 +1,130 @@
+<div class="eyebrow">TRACKER ENDPOINTS</div>
+
+<h1>Scrape Endpoint</h1>
+
+<p class="lead">
+    Standalone BitTorrent scrape handler. Returns seeders, leechers and completed counts
+    for one or more info hashes without maintaining peer state.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Answer client scrape requests for torrents registered on this tracker. Supports v1,
+    truncated v2 (20-byte tracker hash), and hybrid rows matched on either
+    <code>info_hash</code> or <code>info_hash2</code>.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/scrape.php</code></pre>
+
+<p>
+    Document-root sibling of <code>announce.php</code>. Typical URL:
+    <code>{site}/scrape.php</code>.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/scrape.php" target="_blank" rel="noopener">scrape.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/config.php" target="_blank" rel="noopener">Backend/config/config.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/cache.php" target="_blank" rel="noopener">Backend/config/cache.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Bootstrap</h3>
+
+<p>
+    Same pattern as announce: no full app bootstrap; config + cached settings; plain-text
+    headers; logs to <code>storage/logs/scrape_error.log</code>; own persistent PDO connection;
+    <code>scrape_fail()</code> emits a bencoded failure reason and exits.
+</p>
+
+<h3>Hash list parsing</h3>
+
+<ul>
+    <li>Read raw <code>QUERY_STRING</code> (not <code>$_GET</code>) so binary hashes survive.</li>
+    <li>Reject empty query or length &gt; 16384.</li>
+    <li>Collect every <code>info_hash=</code> parameter:
+        <ul>
+            <li>20-byte binary → hex</li>
+            <li>or 40-character hex digits → lowercased</li>
+            <li>anything else → “Invalid info_hash”</li>
+        </ul>
+    </li>
+    <li>Deduplicate; require at least one hash; hard cap of 50 hashes per request.</li>
+</ul>
+
+<h3>Lookup</h3>
+
+<pre><code>SELECT info_hash, info_hash2, seeders, leechers, times_completed
+FROM torrents
+WHERE (info_hash IN (…) OR info_hash2 IN (…))
+  AND banned = 'no'
+  AND visible = 'yes'</code></pre>
+
+<p>
+    The same placeholder list is bound twice (once per column). Stats for each matching
+    requested hex key are mapped to <code>complete</code> / <code>downloaded</code> /
+    <code>incomplete</code>.
+</p>
+
+<h3>Response</h3>
+
+<p>
+    Bencoded <code>files</code> dictionary: keys are the raw 20-byte hashes; values are
+    dictionaries with integer <code>complete</code>, <code>downloaded</code>,
+    <code>incomplete</code>. Keys are sorted as strings before emission. Unknown hashes
+    are simply omitted (no zero-filled entries).
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>Backend/config/config.php</code>, <code>Backend/config/cache.php</code></li>
+    <li>Writable <code>storage/logs</code></li>
+    <li>PDO MySQL</li>
+</ul>
+
+<p>
+    Does not use Auth, passkeys, or the peers table. Counts come from the torrent row
+    (maintained by announce and external scraper updates).
+</p>
+
+<h2>Database interaction</h2>
+
+<ul>
+    <li><code>torrents</code> — read-only filter on hashes, <code>banned</code>, <code>visible</code></li>
+</ul>
+
+<h2>Examples of use</h2>
+
+<pre><code># Single binary hash (clients)
+scrape.php?info_hash=&lt;20-byte-url-encoded&gt;
+
+# Multiple hashes
+scrape.php?info_hash=&lt;h1&gt;&amp;info_hash=&lt;h2&gt;
+</code></pre>
+
+<p>
+    Success shape (conceptual):
+</p>
+
+<pre><code>d5:filesd20:&lt;hash&gt;d8:completeiNe10:downloadediNe10:incompleteiNee…ee</code></pre>
+
+<div class="callout">
+    <strong>vs external Scraper library:</strong>
+    This endpoint is what <em>other</em> clients call against <em>this</em> tracker.
+    <code>Backend\Libs\Torrents\Scraper</code> is the opposite direction: this site querying
+    remote trackers for external torrents.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/04-torrents/scraper.html</code></li>
+    <li><code>docs/01-core/request-lifecycle.html</code> (tracker bypass of website bootstrap)</li>
+</ul>

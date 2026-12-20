@@ -1,0 +1,52 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Local Development</h1>
+<p class="lead">
+    Running M-BiTsy on a laptop or XAMPP-style stack for development and testing.
+</p>
+
+<h2>Purpose</h2>
+<p>Reduce setup mistakes that only appear as blank pages, rewrite failures, or announce errors.</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/index.php          ← document root
+M-BiTsy/Backend/config/config.php
+Full Database.sql          ← repo root (import once)</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy" target="_blank" rel="noopener">M-BiTsy</a></li>
+</ul>
+
+<h2>How it works</h2>
+<ul>
+    <li>Document root = folder that contains <code>index.php</code>.</li>
+    <li>Subdirectory install: set <code>URLROOT</code> to include that path.</li>
+    <li>Import <code>Full Database.sql</code> from the repository root into an empty database.</li>
+    <li>Edit <code>Backend/config/config.php</code> (not a fictional <code>database.php</code>).</li>
+    <li>Temporarily set <code>APP_TESTING</code> true to see errors; turn it off before sharing the host.</li>
+    <li>Announce <code>DEBUG</code> only while diagnosing clients.</li>
+    <li>Ensure URL rewrite works; otherwise only <code>index.php?url=…</code> style URLs work.</li>
+    <li>Make <code>storage/*</code> and the settings cache path writable by the PHP user.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li>PHP 8.2+, MySQL/MariaDB, Apache/nginx with rewrite</li>
+    <li>Optional: Redis/Memcached if testing non-disk cache</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p>Fresh schema from SQL dump; local credentials only in <code>config.php</code>.</p>
+
+<h2>Examples of use</h2>
+<pre><code>// config.php (local example values — never use in production)
+define('DB_HOST', '127.0.0.1');
+define('DB_NAME', 'mbitsy');
+define('URLROOT', 'http://localhost/M-BiTsy');</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/00-start/installation.html</code></li>
+    <li><code>docs/14-guides/troubleshooting.html</code></li>
+    <li><code>docs/14-guides/security-checklist.html</code></li>
+</ul>

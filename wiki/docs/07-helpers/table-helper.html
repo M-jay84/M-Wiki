@@ -1,0 +1,27 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Table Helper</h1>
+<p class="lead">Shared HTML for comment lists and configurable torrent browse tables, plus ratio wait hours.</p>
+<h2>Purpose</h2>
+<p>Keep list markup consistent across browse, search, home, and comment threads.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/TableHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TableHelper.php" target="_blank" rel="noopener">TableHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>commentTable(iterable $rows, int $parentId, string $type = '')</code></td><td>Renders comment cards with avatar/stats (privacy), BBCode body, edit/delete/report modals.</td></tr>
+<tr><td><code>torrentTable(iterable $rows, string $columns = '')</code></td><td>Columns from argument or <code>TORRENTTABLE_COLUMNS</code>; cells for category, name, dl, magnet, uploader, health, wait, rating, admin, etc.</td></tr>
+<tr><td><code>waitHours(object $user): int</code></td><td>When MEMBERSONLY_WAIT and class in CLASS_WAIT, return hours from ratio/gigs bands; else 0.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li><code>Auth</code>, <code>CONFIG</code>, BBCode/format helpers, <code>coloredname</code>, <code>mksize</code>, RatingsHelper patterns</li></ul>
+<h2>Database interaction</h2>
+<p>None directly; callers supply joined rows.</p>
+<h2>Examples of use</h2>
+<pre><code>TableHelper::torrentTable($rows);
+TableHelper::commentTable($comments, $tid, 'torrent');</code></pre>
+<h2>Related files</h2>
+<ul><li><code>docs/06-configuration/settings-reference.html</code></li></ul>

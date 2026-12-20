@@ -1,0 +1,64 @@
+<div class="eyebrow">PAGES</div>
+<h1>Member List and User Search</h1>
+<p class="lead">
+    Public/staff member directory and advanced user search under <code>page/users/</code>.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Find members by name or staff filters; power the admin sidebar “User Search” entry.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/users/
+  members.php
+  search.php
+  searchsubmit.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/users" target="_blank" rel="noopener">page/users/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/users/members.php" target="_blank" rel="noopener">members.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/users/search.php" target="_blank" rel="noopener">search.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/users/searchsubmit.php" target="_blank" rel="noopener">searchsubmit.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>URL</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/users/members</code></td><td><code>members.php</code></td><td>Member list / directory</td></tr>
+        <tr><td><code>/users/search</code></td><td><code>search.php</code></td><td>Search form (staff-oriented)</td></tr>
+        <tr><td><code>/users/searchsubmit</code></td><td><code>searchsubmit.php</code></td><td>POST/GET results handler</td></tr>
+    </tbody>
+</table>
+
+<h3>Behaviour notes</h3>
+<ul>
+    <li>Expect login and/or <code>view_users</code> gates consistent with profile ACL.</li>
+    <li>Search supports filters used by staff (class, status, IP patterns, etc. — see form fields in <code>search.php</code>).</li>
+    <li>Results should link to <code>profile/view/{id}</code>.</li>
+    <li>Linked from admin sidebar Users → User Search.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code>, <code>DB</code>, pagination</li>
+    <li>Group/class name helpers for display</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p><code>users</code> (and possibly <code>groups</code> joins) for listing and filter queries.</p>
+
+<h2>Examples of use</h2>
+<pre><code>url('users/members')
+url('users/search')</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/profile.html</code></li>
+    <li><code>docs/08-pages/admin.html</code></li>
+    <li><code>docs/14-guides/admin-map.html</code></li>
+</ul>

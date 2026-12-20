@@ -1,0 +1,70 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Ratio, Wait, Freeleech and Hit &amp; Run</h1>
+<p class="lead">
+    End-to-end behaviour across announce, settings, snatched rows, and cleanup.
+</p>
+
+<h2>Purpose</h2>
+<p>Connect policy knobs in <code>CONFIG</code> to runtime effects members actually see.</p>
+
+<h2>Location</h2>
+<ul>
+    <li><code>announce.php</code> — credit deltas, freeleech download accounting</li>
+    <li><code>CleanupHelper</code> — ratio warn, HnR, auto freeleech, warning ladder</li>
+    <li><code>SnatchedHelper</code> — seed limit / HnR views</li>
+</ul>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php" target="_blank" rel="noopener">announce.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/CleanupHelper.php" target="_blank" rel="noopener">CleanupHelper.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/SnatchedHelper.php" target="_blank" rel="noopener">SnatchedHelper.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+<h3>Ratio accounting</h3>
+<ul>
+    <li>Announce credits <strong>deltas</strong> versus previous peer counters (not full client totals each time).</li>
+    <li>Freeleech torrent: credited download delta = 0; real bytes can still be stored on <code>snatched</code>.</li>
+    <li><code>users.uploaded</code> / <code>downloaded</code> drive displayed ratio.</li>
+</ul>
+<h3>Download wait</h3>
+<p>
+    When members-only wait is enabled, class/ratio/volume bands (<code>CLASS_WAIT</code>,
+    <code>GIGS*</code>, <code>RATIO*</code>, <code>A_WAIT</code>…) delay download for low-ratio users.
+    UI may show a wait column via <code>TableHelper::waitHours()</code>.
+</p>
+<h3>Freeleech</h3>
+<ul>
+    <li>Per-torrent flag on <code>torrents</code>.</li>
+    <li>Optional auto freeleech for large torrents: <code>FREELEECHGBON</code> + <code>FREELEECHGB</code> (cleanup).</li>
+</ul>
+<h3>Hit &amp; Run</h3>
+<ul>
+    <li>Requires <code>HNR_ENABLED</code>.</li>
+    <li>Seed time accumulated on <code>snatched</code> while seeding (<code>left = 0</code>).</li>
+    <li><code>HNR_SEEDTIME</code> is in <strong>seconds</strong> (e.g. 172800 = 48h).</li>
+    <li>Cleanup marks HnR when requirements and grace are not met.</li>
+    <li>Thresholds: <code>HNR_WARN</code>, <code>HNR_STOP_DL</code>; warning type HnR.</li>
+    <li>Warning ladder can set <code>downloadbanned</code> (staff clear) or disable accounts at high counts.</li>
+</ul>
+<h3>Ratio warnings</h3>
+<p><code>RATIOWARNENABLE</code> plus min download / min ratio / days; cleanup issues or clears “Poor Ratio” warnings.</p>
+
+<h2>Dependencies</h2>
+<ul><li>Settings cache, cleanup schedule, consistent announce logic</li></ul>
+
+<h2>Database interaction</h2>
+<p><code>users</code>, <code>torrents</code>, <code>peers</code>, <code>snatched</code>, <code>warnings</code>.</p>
+
+<h2>Examples of use</h2>
+<pre><code>$need = SnatchedHelper::seedLimit(); // seconds
+$cost = SnatchedHelper::hnrBonusCost($sizeBytes);</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+    <li><code>docs/07-helpers/cleanup-helper.html</code></li>
+    <li><code>docs/07-helpers/snatched-helper.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+</ul>

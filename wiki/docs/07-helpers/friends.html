@@ -1,0 +1,25 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Friends Helper</h1>
+<p class="lead">Friend/enemy status and profile action buttons.</p>
+<h2>Purpose</h2>
+<p>Read relation and render add/remove friend and block/unblock links.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/FriendsHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/FriendsHelper.php" target="_blank" rel="noopener">FriendsHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>status(int $userId, int $targetId): string</code></td><td><code>friend</code>|<code>enemy</code>|empty.</td></tr>
+<tr><td><code>actionButtons(int $targetId): string</code></td><td>Empty for guests/self; links under <code>friend/submit/…</code>.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li><code>Auth</code>, <code>DB</code>, <code>url()</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>friends</code> — <code>userid</code>, <code>friendid</code>, <code>friend</code> (<code>friend</code>|<code>enemy</code>).</p>
+<h2>Examples of use</h2>
+<pre><code>echo FriendsHelper::actionButtons($profileId);</code></pre>
+<h2>Related files</h2>
+<ul><li>Profile / friend pages (later)</li></ul>

@@ -1,0 +1,164 @@
+<div class="eyebrow">CORE APPLICATION</div>
+<h1>Architecture Overview</h1>
+<p class="lead">
+    M-BiTsy has two separate request paths: the browser-facing website and the BitTorrent
+    tracker endpoints. They share configuration and database structures, but they do not
+    share the same bootstrap.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    This article explains how the main parts of the application fit together, where a request
+    enters the system, how it reaches a PHP page, and why announce and scrape requests are
+    handled separately.
+</p>
+
+<h2>Location</h2>
+<p>
+    The application is under <code>M-BiTsy/</code> in the repository. The browser entry point
+    is <code>index.php</code>; the tracker entry points are <code>announce.php</code> and
+    <code>scrape.php</code>. Shared application code lives in <code>Backend/</code>, routed
+    website scripts live in <code>page/</code>, and runtime files live in <code>storage/</code>.
+</p>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/index.php" target="_blank" rel="noopener">Front controller: index.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/init.php" target="_blank" rel="noopener">Application bootstrap: Backend/init.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/paths.php" target="_blank" rel="noopener">Path constants and request guard</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">Router functions</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/announce.php" target="_blank" rel="noopener">Announce endpoint</a> · <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/scrape.php" target="_blank" rel="noopener">Scrape endpoint</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/DB.php" target="_blank" rel="noopener">Database library</a> · <a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php" target="_blank" rel="noopener">Authentication library</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>1. Browser request</h3>
+<pre><code>Browser
+  |
+  | .htaccess rewrites the request
+  v
+index.php
+  |
+  | defines BASEROOT
+  v
+Backend/init.php
+  |
+  | paths and RUNAPP guard
+  | error handlers
+  | Backend\\Libs autoloader
+  | config.php + DB::loadSettings()
+  | timezone and secure PHP session
+  | language pack
+  | theme and shared helpers
+  | router functions
+  | Auth::user(true)
+  v
+router_dispatch()
+  |
+  | resolves URL to a file under page/
+  v
+page/feature/action.php
+  |
+  v
+HTML response</code></pre>
+
+<p>
+    <code>index.php</code> resolves the application directory with <code>realpath()</code>
+    (falling back to <code>__DIR__</code>) and defines <code>BASEROOT</code> before requiring
+    <code>Backend/init.php</code>. The bootstrap has an intentional load order: path constants
+    are needed before error logging; the autoloader is needed before database and authentication
+    classes; settings must be loaded before session, language and theme setup.
+</p>
+
+<h3>2. URL routing</h3>
+<p>
+    <code>router_get_url()</code> reads the rewritten <code>url</code> query value, decodes and
+    normalises the path, removes control characters and splits it into segments.
+    <code>router_dispatch()</code> maps an empty path to <code>home</code>, supports a single
+    hyphenated route segment, and asks <code>router_resolve_file()</code> to find the first
+    matching PHP file below <code>page/</code>. Remaining segments become route parameters,
+    available through <code>router_param()</code>.
+</p>
+<p>
+    The resolver checks the real path remains inside the page directory. If no matching file
+    exists, the router sends the application's 404 error. A page is therefore selected by its
+    file path, not by a separate controller registry.
+</p>
+
+<h3>3. Tracker requests</h3>
+<pre><code>BitTorrent client
+  |                         |
+  v                         v
+announce.php              scrape.php
+  |                         |
+  | standalone config       | standalone config
+  | own PDO connection      | own PDO connection
+  | validate passkey        | parse requested hashes
+  | update peer / snatch    | read torrent statistics
+  | return compact peers    | return bencoded statistics</code></pre>
+<p>
+    Tracker clients do not pass through <code>index.php</code> or the normal website session.
+    Each endpoint loads the small configuration it needs and creates its own PDO connection.
+    Announce handles peer activity and torrent/user accounting; scrape looks up statistics for
+    one or more requested info hashes and returns a bencoded response. This keeps tracker
+    responses independent of page rendering, themes and browser authentication.
+</p>
+
+<h3>4. Configuration and database access</h3>
+<p>
+    <code>Backend/config/config.php</code> defines connection details and fixed URL constants.
+    The website bootstrap then calls <code>DB::loadSettings()</code> to build the
+    <code>CONFIG</code> array from the settings cache/database and defaults. The standalone
+    tracker scripts read the generated settings cache directly and do not load the full
+    application class stack.
+</p>
+<p>
+    Website libraries and helpers normally use <code>Backend\\Libs\\DB</code>, which owns
+    the shared PDO connection. The tracker scripts use their own PDO helpers. Both paths use
+    the same MySQL schema supplied in <code>Full Database.sql</code>.
+</p>
+
+<h3>5. Storage and presentation</h3>
+<p>
+    <code>Backend/paths.php</code> defines absolute filesystem constants for storage locations.
+    These are server paths, not public URLs. Theme assets are served from
+    <code>storage/theme/</code>; uploads, cache, logs, language packs, torrent files and other
+    runtime data are kept in their dedicated storage directories. Routed page scripts use
+    shared helpers and theme functions to build the browser response.
+</p>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>index.php</code> requires <code>BASEROOT</code> and <code>Backend/init.php</code>.</li>
+    <li><code>Backend/init.php</code> requires paths, error functions, config, language, helper, tracker, BBCode and router functions; it also uses the class autoloader, <code>DB</code> and <code>Auth</code>.</li>
+    <li>The router requires the <code>page/</code> tree and uses <code>error()</code>, <code>__()</code> and <code>router_param()</code>.</li>
+    <li>Tracker clients call <code>announce.php</code> or <code>scrape.php</code> directly; these endpoints require the settings cache and PDO/MySQL, not the website session.</li>
+    <li>All paths depend on the schema in <code>Full Database.sql</code> and the configured storage directories.</li>
+</ul>
+
+<h2>Database interaction</h2>
+<p>
+    The website uses <code>DB::run()</code> and the shared PDO instance. Announce and scrape
+    establish their own PDO connections because they run outside the website bootstrap.
+    The announce endpoint reads and updates users, torrents, peers and snatch-related records;
+    scrape reads torrent statistics for the requested hashes. Consult the database articles
+    for table groups and the tracker articles for endpoint-specific operations.
+</p>
+
+<h2>Examples of use</h2>
+<ul>
+    <li><code>/</code> is rewritten to <code>index.php</code>, the router maps the empty URL to <code>page/home.php</code>.</li>
+    <li><code>/authorise/login</code> resolves to <code>page/authorise/login.php</code>.</li>
+    <li><code>/topic/view/3</code> resolves to <code>page/topic/view.php</code>; the remaining value is read with <code>router_param(0)</code>.</li>
+    <li>A BitTorrent client uses the announce URL from the torrent file and sends scrape requests to <code>scrape.php</code>; neither request is routed through a website page.</li>
+</ul>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/00-start/front-controller-and-routing.html</code></li>
+    <li><code>docs/01-core/request-lifecycle.html</code>, <code>bootstrap.html</code>, <code>paths.html</code> and <code>web-routing.html</code></li>
+    <li><code>docs/05-tracker/announce-endpoint.html</code> and <code>scrape-endpoint.html</code></li>
+    <li><code>docs/03-ibraries/db.html</code> and <code>auth.html</code></li>
+    <li><code>docs/08-pages/page-folder-map.html</code> and <code>page-builder.html</code></li>
+</ul>

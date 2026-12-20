@@ -1,0 +1,137 @@
+<div class="eyebrow">CORE APPLICATION</div>
+
+<h1>URL Rewriting and Routing</h1>
+
+<p class="lead">
+    How clean URLs become a PHP file under <code>page/</code>, including rewrite rules,
+    segment parsing, hyphen shortcuts, parameters and containment checks.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Document Apache rewrite into the front controller and the file-based router API used after bootstrap.
+</p>
+
+<h2>Location</h2>
+
+<ul>
+    <li><code>M-BiTsy/.htaccess</code></li>
+    <li><code>M-BiTsy/Backend/functions/router_functions.php</code></li>
+</ul>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/.htaccess" target="_blank" rel="noopener">.htaccess</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/router_functions.php" target="_blank" rel="noopener">router_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Apache rewrite</h3>
+
+<p>
+    When the request is not an existing file or directory:
+</p>
+
+<pre><code>RewriteRule ^(.+)$ index.php?url=$1 [QSA,L]</code></pre>
+
+<p>
+    Example: <code>/torrents/browse?keyword=linux</code> →
+    <code>index.php?url=torrents/browse&amp;keyword=linux</code>.
+</p>
+
+<h3><code>router_dispatch(): void</code></h3>
+
+<ol>
+    <li>Read segments via <code>router_get_url()</code>.</li>
+    <li>If there is exactly one segment containing <code>-</code>, explode on hyphens and sanitise
+        (e.g. <code>account-signup</code> → <code>account</code>, <code>signup</code>).</li>
+    <li>Empty URL → <code>['home']</code>.</li>
+    <li><code>router_resolve_file()</code>; on failure <code>error(__('No route found'), 404)</code>.</li>
+    <li>Set <code>$GLOBALS['params']</code> to leftover segments; <code>require</code> the page file.</li>
+</ol>
+
+<h3><code>router_get_url(): array</code></h3>
+
+<p>
+    Reads string <code>$_GET['url']</code>, trims, URL-decodes, normalises slashes, strips
+    control characters / null bytes, splits on <code>/</code>, drops empty parts.
+</p>
+
+<h3><code>router_sanitize(string $value): string</code></h3>
+
+<p>
+    Keeps only <code>[a-z0-9_-]</code> (case-insensitive match then lowercased).
+</p>
+
+<h3><code>router_resolve_file(array $segments, array &amp;$params): ?string</code></h3>
+
+<p>
+    Base directory: <code>BASEROOT/page</code>. Walks segments, building a path; on each step
+    tests <code>{built}.php</code>. Rejects <code>.</code> / <code>..</code>. Leftover segments
+    become <code>$params</code>. Falls back to <code>{built}/index.php</code>. Returns absolute
+    path or <code>null</code>.
+</p>
+
+<h3><code>router_is_under_base(string $path, string $base): bool</code></h3>
+
+<p>
+    Uses <code>realpath()</code> on both paths; requires the file path to start with the base
+    directory plus separator (blocks traversal / symlink escape).
+</p>
+
+<h3><code>router_param(int $index, mixed $default = null): mixed</code></h3>
+
+<p>
+    Returns <code>$GLOBALS['params'][$index]</code> or <code>$default</code>. Values are strings.
+</p>
+
+<table>
+    <thead>
+        <tr><th>URL</th><th>File</th><th>Params</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>/</code></td><td><code>page/home.php</code></td><td>—</td></tr>
+        <tr><td><code>/authorise/login</code></td><td><code>page/authorise/login.php</code></td><td>—</td></tr>
+        <tr><td><code>/torrent/view/123</code></td><td><code>page/torrent/view.php</code></td><td><code>0</code> → <code>123</code></td></tr>
+        <tr><td><code>/account-signup</code></td><td><code>page/account/signup.php</code> if present</td><td>—</td></tr>
+    </tbody>
+</table>
+
+<p>
+    Query parameters remain in <code>$_GET</code>; they are not route params.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code> (file guard)</li>
+    <li><code>BASEROOT</code> and an existing <code>page/</code> directory</li>
+    <li><code>error()</code> for 404 responses</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>None in the router.</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>$id = (int) router_param(0, 0);
+$action = (string) router_param(1, 'view');
+</code></pre>
+
+<p>
+    Always validate and cast route parameters before SQL or filesystem use.
+    Authorisation is the page’s responsibility, not the router’s.
+</p>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/front-controller.html</code></li>
+    <li><code>docs/01-core/request-lifecycle.html</code></li>
+    <li><code>docs/02-functions/router-functions.html</code></li>
+    <li><code>docs/01-core/web-server-access-rules.html</code></li>
+</ul>

@@ -1,0 +1,27 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Messages Helper</h1>
+<p class="lead">Insert private messages and optionally email the recipient.</p>
+<h2>Purpose</h2>
+<p>System and user PMs with opt-in email via TTMail templates.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/MessagesHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/MessagesHelper.php" target="_blank" rel="noopener">MessagesHelper.php</a></li></ul>
+<h2>How it works</h2>
+<p><code>newinsert(array $data)</code> requires <code>receiver &gt;= 1</code>. Sender may be 0 (system). Inserts into <code>messages</code>. Emails when receiver <code>notifs</code> contains <code>[pm]</code> and email is set, using template key from language string for “New message notification”.</p>
+<p>Expected keys: <code>sender</code>, <code>receiver</code>, <code>added</code>, <code>subject</code>, <code>msg</code>, <code>unread</code>, <code>location</code>, <code>history</code>.</p>
+<h2>Dependencies</h2>
+<ul><li><code>DB</code>, <code>TTMail</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>messages</code>, <code>users</code> (notifs/email).</p>
+<h2>Examples of use</h2>
+<pre><code>MessagesHelper::newinsert([
+  'sender' =&gt; 0,
+  'receiver' =&gt; $uid,
+  'subject' =&gt; 'Welcome',
+  'msg' =&gt; CONFIG['WELCOMEPM_MSG'],
+  'unread' =&gt; 'yes',
+  'location' =&gt; 'in',
+]);</code></pre>
+<h2>Related files</h2>
+<ul><li><code>docs/03-libraries/ttmail.html</code></li><li><code>docs/07-helpers/cleanup-helper.html</code></li></ul>

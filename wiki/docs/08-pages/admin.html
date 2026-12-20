@@ -1,0 +1,143 @@
+<div class="eyebrow">PAGES</div>
+<h1>Admin Control Panel Shell</h1>
+<p class="lead">
+    Staff-only chrome under <code>page/admin/</code>: landing page, dashboard strip,
+    header/sidebar layout, and footer scripts. Configuration and environment pages are separate articles.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Provide a dedicated staff UI distinct from the public theme: sticky navbar, collapsible sidebar
+    of moderation tools, and a short status strip (cleanup, pending users, staff mail, cache purge).
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/admin/
+  admincp.php          ← landing route
+  admin_panel.php      ← dashboard strip (included)
+  admin_header.php     ← layout open (via theme_admin_header)
+  admin_footer.php     ← layout close (via theme_admin_footer)
+  settings.php         ← see admin-settings.html
+  setup.php            ← see admin-settings.html</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/admin" target="_blank" rel="noopener">page/admin/</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/admin/admincp.php" target="_blank" rel="noopener">admincp.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/admin/admin_panel.php" target="_blank" rel="noopener">admin_panel.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/admin/admin_header.php" target="_blank" rel="noopener">admin_header.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/admin/admin_footer.php" target="_blank" rel="noopener">admin_footer.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<h3>Routes and includes</h3>
+<table>
+    <thead><tr><th>URL / call</th><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+        <tr><td><code>/admin/admincp</code></td><td><code>admincp.php</code></td><td>CP home; staff only</td></tr>
+        <tr><td><code>theme_admin_header($title)</code></td><td>includes <code>admin_header.php</code></td><td>HTML head, navbar, sidebar, opens content</td></tr>
+        <tr><td><code>theme_admin_panel()</code></td><td>includes <code>admin_panel.php</code></td><td>Status strip inside the page</td></tr>
+        <tr><td><code>theme_admin_footer()</code></td><td>includes <code>admin_footer.php</code></td><td>Close content, footer, JS</td></tr>
+    </tbody>
+</table>
+<p>
+    <code>admin_header.php</code> and <code>admin_footer.php</code> are not standalone routes.
+    Staff feature pages outside <code>page/admin/</code> (e.g. <code>confirmreg/view</code>, <code>ban/admin</code>)
+    still use the same helpers for consistent chrome.
+</p>
+
+<h3>Access</h3>
+<ul>
+    <li><code>admincp.php</code>: <code>Auth::isStaff()</code> or redirect home.</li>
+    <li>Administrators additionally see links to Configuration and PHP Settings.</li>
+    <li>Each linked staff tool must re-check staff (or Administrator) itself.</li>
+</ul>
+
+<h3>Landing page (<code>admincp.php</code>)</h3>
+<ol>
+    <li><code>theme_admin_header(__('Administration') . ' - System Check')</code></li>
+    <li><code>block_begin</code> · <code>theme_admin_panel()</code> · <code>render_flash()</code></li>
+    <li>If <code>$admin->level === 'Administrator'</code>: links to <code>admin/settings</code> and <code>admin/setup</code></li>
+    <li><code>block_end</code> · <code>theme_admin_footer()</code></li>
+</ol>
+
+<h3>Dashboard strip (<code>admin_panel.php</code>)</h3>
+<table>
+    <thead><tr><th>Metric</th><th>Source</th><th>Link</th></tr></thead>
+    <tbody>
+        <tr><td>Last cleanup</td><td><code>tasks</code> where <code>task = 'cleanup'</code></td><td><code>task/cleanup</code> (force)</td></tr>
+        <tr><td>Pending users</td><td><code>users</code> pending, <code>invited_by = 0</code></td><td><code>confirmreg/view</code></td></tr>
+        <tr><td>Staff contact</td><td><code>staffmessages</code> with <code>answer IS NULL</code></td><td><code>contact/admin</code></td></tr>
+        <tr><td>MySQL version</td><td><code>SELECT VERSION()</code></td><td>—</td></tr>
+        <tr><td>Purge cache</td><td>—</td><td><code>task/cache</code></td></tr>
+    </tbody>
+</table>
+
+<h3>Header / sidebar (<code>admin_header.php</code>)</h3>
+<ul>
+    <li>Sets <code>$GLOBALS['tstart']</code> for page-generation timing in the footer.</li>
+    <li>Uses default theme CSS plus admin-specific inline styles (sidebar, settings rows, responsive).</li>
+    <li>Navbar: logo → site, Admin link, user avatar dropdown (profile, staff, logout).</li>
+    <li>Sidebar sections (collapsible, state in <code>localStorage</code>):</li>
+</ul>
+<table>
+    <thead><tr><th>Section</th><th>Links (routes)</th></tr></thead>
+    <tbody>
+        <tr><td>Home</td><td>site home, <code>admin/admincp</code></td></tr>
+        <tr><td>Users</td><td><code>users/search</code>, <code>group/view</code>, <code>ban/admin</code>, <code>warning/admin</code>, <code>inactive/view/30</code>, <code>invite/admin</code>, <code>invite/pending</code>, <code>cheat/view</code>, <code>cheat/duplicateip</code></td></tr>
+        <tr><td>Content</td><td><code>categorie/view</code>, <code>torrents/admin</code>, <code>comment/admin</code>, <code>news/view</code>, <code>tag/admin</code>, <code>forumcat/admin</code></td></tr>
+        <tr><td>Tracker</td><td><code>peers/admin</code>, <code>client/view/peers</code>, <code>snatch/admin</code>, <code>task/clearshout</code></td></tr>
+        <tr><td>System</td><td><code>log/view</code>, <code>message/admin</code>, <code>report/admin</code>, <code>email/view</code>, <code>stylesheet/admin</code></td></tr>
+    </tbody>
+</table>
+<p>
+    Below the menu, optional theme blocks are included if present:
+    <code>usersonline_block.php</code>, <code>newestmember_block.php</code>, <code>serverload_block.php</code>
+    under <code>THEME_PATH/default/block/</code>.
+</p>
+
+<h3>Footer (<code>admin_footer.php</code>)</h3>
+<ul>
+    <li>Closes <code>.admin-content</code> and <code>.admin-wrapper</code>.</li>
+    <li>Copyright, GitHub credit, “page generated in” using <code>$GLOBALS['tstart']</code>.</li>
+    <li>JS: menu toggle/persist, current-link highlight, dropdowns, mobile sidebar, jQuery, checkall, highlight.js, tags.js.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth::isStaff()</code>, <code>Auth::user()</code>, <code>Auth::id()</code></li>
+    <li><code>DB</code> (panel metrics)</li>
+    <li>Theme helpers: <code>theme_admin_header</code>, <code>theme_admin_panel</code>, <code>theme_admin_footer</code>, <code>block_*</code></li>
+    <li><code>CONFIG['SITENAME']</code>, <code>CONFIG['CHARSET']</code>, <code>THEME_PATH</code>, storage assets</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>tasks</code> — last cleanup time</li>
+    <li><code>users</code> — pending registration count</li>
+    <li><code>staffmessages</code> — unanswered staff contacts</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>// Typical staff page skeleton
+if (!Auth::isStaff()) {
+    redirect('home', __('No Permission'), 'info');
+}
+
+theme_admin_header(__('My Tool'));
+block_begin(__('My Tool'));
+theme_admin_panel();
+render_flash();
+// … content …
+block_end();
+theme_admin_footer();</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/admin-settings.html</code></li>
+    <li><code>docs/08-pages/page-builder.html</code></li>
+    <li><code>docs/14-guides/admin-map.html</code></li>
+    <li><code>docs/14-guides/permissions-and-groups.html</code></li>
+    <li><code>docs/07-helpers/cleanup-helper.html</code></li>
+</ul>

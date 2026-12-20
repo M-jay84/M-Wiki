@@ -1,0 +1,39 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Ratings Helper</h1>
+<p class="lead">1–5 star torrent ratings: aggregates and UI forms.</p>
+<h2>Purpose</h2>
+<p>Display overall and per-user ratings with CSRF-aware POST forms.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/RatingsHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/RatingsHelper.php" target="_blank" rel="noopener">RatingsHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>get(int $id, float $fallbackAvg = 0, int $fallbackCount = 0)</code></td><td>average, count, stars, user_rating.</td></tr>
+<tr><td><code>stars(int $filled, string $class = '')</code></td><td>Font Awesome star HTML.</td></tr>
+<tr><td><code>overall(…)</code></td><td>Average display or “No rating yet”.</td></tr>
+<tr><td><code>rate(int $id)</code></td><td>Login link, static user stars, or five POST forms to <code>rating/add/{id}</code>.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li><code>Auth</code>, <code>DB</code>, <code>csrf_field</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>ratings</code> — <code>torrent</code>, <code>user</code>, <code>rating</code>, <code>added</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>echo RatingsHelper::overall($tid);
+echo RatingsHelper::rate($tid);</code></pre>
+<h3>Display rating output</h3>
+<pre><code>// Standard aggregate display and current-user rating control.
+echo RatingsHelper::overall($torrentId);
+echo RatingsHelper::rate($torrentId);
+
+// Retrieve values for a custom display.
+$rating = RatingsHelper::get($torrentId);
+$average = $rating['average'] ?? 0;
+$count = $rating['count'] ?? 0;
+$userRating = $rating['user_rating'] ?? 0;</code></pre>
+<p>Handle a missing rating as an empty state; the helper's standard aggregate display already provides the site's normal presentation.</p>
+<h2>Related files</h2>
+<ul><li><code>docs/07-helpers/table-helper.html</code></li></ul>

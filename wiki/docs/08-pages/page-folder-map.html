@@ -1,0 +1,266 @@
+<div class="eyebrow">PAGES</div>
+<h1>Page Folder Map</h1>
+<p class="lead">
+    Quick index from each <code>M-BiTsy/page/</code> directory to the wiki article that documents it.
+    Routes resolve as <code>page/{folder}/{action}.php</code> via the front controller.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Give developers a one-screen map of the HTTP surface area without opening every PHP file.
+    Feature groups are documented as combined articles where several folders share one flow.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/          ← application page controllers
+wiki/docs/08-pages/    ← this documentation section
+wiki/navigation.json   ← sidebar order for Pages</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page" target="_blank" rel="noopener">M-BiTsy/page/</a></li>
+    <li><a href="https://github.com/M-jay84/M-Wiki/blob/main/wiki/navigation.json" target="_blank" rel="noopener">wiki/navigation.json</a></li>
+</ul>
+
+<h2>How it works</h2>
+<p>
+    URL path segments select a folder and script under <code>page/</code>. Related folders are
+    grouped into one wiki file when they form a single feature (for example topics + posts + attachments).
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th><code>page/</code> folder</th>
+            <th>Wiki article</th>
+            <th>Notes</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td colspan="3"><strong>Routing &amp; patterns</strong></td>
+        </tr>
+        <tr>
+            <td><em>(all)</em></td>
+            <td><code>page-builder.html</code></td>
+            <td>Shared access, POST, flash, theme patterns</td>
+        </tr>
+        <tr>
+            <td colspan="3"><strong>Authentication</strong></td>
+        </tr>
+        <tr>
+            <td><code>authorise/</code></td>
+            <td><code>authorise.html</code></td>
+            <td>Login, signup, logout</td>
+        </tr>
+        <tr>
+            <td><code>recover/</code></td>
+            <td><code>recover.html</code></td>
+            <td>Password recovery</td>
+        </tr>
+        <tr>
+            <td><code>confirmreg/</code></td>
+            <td><code>confirmreg.html</code></td>
+            <td>E-mail / staff confirmation</td>
+        </tr>
+        <tr>
+            <td colspan="3"><strong>Admin shell</strong></td>
+        </tr>
+        <tr>
+            <td><code>admin/</code></td>
+            <td><code>admin.html</code></td>
+            <td>CP dashboard / chrome</td>
+        </tr>
+        <tr>
+            <td><code>admin/</code> settings actions</td>
+            <td><code>admin-settings.html</code></td>
+            <td>Site settings editor + cache</td>
+        </tr>
+        <tr>
+            <td colspan="3"><strong>Torrents</strong></td>
+        </tr>
+        <tr>
+            <td><code>torrents/</code> (browse/download)</td>
+            <td><code>torrents.html</code></td>
+            <td>Browse + .torrent download</td>
+        </tr>
+        <tr>
+            <td><code>torrent/</code></td>
+            <td><code>torrent-detail.html</code></td>
+            <td>View / edit / delete detail</td>
+        </tr>
+        <tr>
+            <td><code>upload/</code></td>
+            <td><code>upload.html</code></td>
+            <td>Upload pipeline</td>
+        </tr>
+        <tr>
+            <td><code>snatch/</code>, <code>peers/</code></td>
+            <td><code>snatch-and-peers.html</code></td>
+            <td>HnR trade, swarm lists</td>
+        </tr>
+        <tr>
+            <td><code>categorie/</code></td>
+            <td><code>categories.html</code></td>
+            <td>Category admin (folder spelling)</td>
+        </tr>
+        <tr>
+            <td><code>comment/</code></td>
+            <td><code>comments.html</code></td>
+            <td>Torrent/news/req comments</td>
+        </tr>
+        <tr>
+            <td colspan="3"><strong>Forums</strong></td>
+        </tr>
+        <tr>
+            <td><code>forum/</code></td>
+            <td><code>forum.html</code></td>
+            <td>Index, search, unread, markread</td>
+        </tr>
+        <tr>
+            <td><code>topic/</code>, <code>post/</code>, <code>attachment/</code></td>
+            <td><code>topic-and-post.html</code></td>
+            <td>Threads, replies, file download</td>
+        </tr>
+        <tr>
+            <td><code>forumcat/</code></td>
+            <td><code>forumcat.html</code></td>
+            <td>Category/forum structure admin</td>
+        </tr>
+        <tr>
+            <td colspan="3"><strong>Members &amp; social</strong></td>
+        </tr>
+        <tr>
+            <td><code>profile/</code>, <code>profilechange/</code></td>
+            <td><code>profile.html</code></td>
+            <td>Profile + credential/avatar changes</td>
+        </tr>
+        <tr>
+            <td><code>message/</code></td>
+            <td><code>message.html</code></td>
+            <td>PM mailbox</td>
+        </tr>
+        <tr>
+            <td><code>friend/</code>, <code>bookmark/</code>, <code>shoutbox/</code></td>
+            <td><code>social.html</code></td>
+            <td>Friends, bookmarks, shouts</td>
+        </tr>
+        <tr>
+            <td><code>users/</code></td>
+            <td><code>users.html</code></td>
+            <td>Member list / search</td>
+        </tr>
+        <tr>
+            <td colspan="3"><strong>Site content</strong></td>
+        </tr>
+        <tr>
+            <td><code>news/</code>, <code>rule/</code>, <code>faq/</code>, <code>contact/</code></td>
+            <td><code>site-content.html</code></td>
+            <td>Editorial + contact form</td>
+        </tr>
+        <tr>
+            <td colspan="3"><strong>Moderation &amp; access</strong></td>
+        </tr>
+        <tr>
+            <td><code>group/</code>, <code>permissions/</code></td>
+            <td><code>groups-and-permissions.html</code></td>
+            <td>Classes and permission sets</td>
+        </tr>
+        <tr>
+            <td><code>ban/</code>, <code>warning/</code>, <code>invite/</code>, <code>report/</code></td>
+            <td><code>moderation.html</code></td>
+            <td>Bans, warnings, invites, reports</td>
+        </tr>
+        <tr>
+            <td colspan="3"><strong>Ops tools</strong></td>
+        </tr>
+        <tr>
+            <td><code>bonus/</code></td>
+            <td><code>bonus.html</code></td>
+            <td>Seedbonus shop</td>
+        </tr>
+        <tr>
+            <td><code>client/</code>, <code>cheat/</code></td>
+            <td><code>clients-and-cheats.html</code></td>
+            <td>Client rules + cheat lists</td>
+        </tr>
+        <tr>
+            <td><code>email/</code></td>
+            <td><code>mass-email.html</code></td>
+            <td>Staff mass e-mail</td>
+        </tr>
+
+        <tr>
+            <td><code>home.php</code> (root file)</td>
+            <td><code>home.html</code></td>
+            <td>Homepage entry script</td>
+        </tr>
+        <tr>
+            <td><code>request/</code></td>
+            <td><code>requests.html</code></td>
+            <td>Request board, votes, fill and reset</td>
+        </tr>
+        <tr>
+            <td><code>rss/</code></td>
+            <td><code>rss.html</code></td>
+            <td>RSS feed and custom filter builder</td>
+        </tr>
+        <tr>
+            <td><code>like/</code></td>
+            <td><code>social.html</code></td>
+            <td>Like / thanks reactions</td>
+        </tr>
+        <tr>
+            <td><code>rating/</code>, <code>tag/</code></td>
+            <td><code>torrent-detail.html</code></td>
+            <td>Torrent ratings and tags</td>
+        </tr>
+        <tr>
+            <td><code>topten/</code></td>
+            <td><code>torrents.html</code></td>
+            <td>Top-N rankings</td>
+        </tr>
+        <tr>
+            <td><code>inactive/</code>, <code>log/</code></td>
+            <td><code>admin-map.html</code></td>
+            <td>Inactive-member and log review tools</td>
+        </tr>
+        <tr>
+            <td><code>stylesheet/</code></td>
+            <td><code>theme-blocks-and-javascript.html</code></td>
+            <td>Theme/stylesheet administration</td>
+        </tr>
+        <tr>
+            <td><code>task/</code></td>
+            <td><code>cleanup-and-tasks.html</code></td>
+            <td>Manual and scheduled maintenance</td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="callout">
+    There is no <code>page/home/</code> directory. Homepage composition lives in routing defaults
+    and theme/helpers (news, shoutbox, stats). The table above is checked against the current page-folder inventory. If a new route folder is added later, update this map and its feature article in the same change.
+</div>
+
+<h2>Dependencies</h2>
+<ul>
+    <li>Front controller + <code>router_dispatch</code> (see Core / Functions docs)</li>
+    <li>Wiki loader reading <code>wiki/navigation.json</code></li>
+</ul>
+
+<h2>Database interaction</h2>
+<p>None for this article (index only).</p>
+
+<h2>Examples of use</h2>
+<pre><code>// Resolve a feature from a URL
+// /topic/view/3  → page/topic/view.php  → topic-and-post.html
+// /categorie/view → page/categorie/view.php → categories.html</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/page-builder.html</code></li>
+    <li><code>docs/00-start/front-controller-and-routing.html</code></li>
+    <li><code>docs/02-functions/router-functions.html</code></li>
+    <li><code>docs/14-guides/admin-map.html</code> (if present)</li>
+</ul>

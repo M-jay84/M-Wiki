@@ -1,0 +1,97 @@
+<div class="eyebrow">PAGES</div>
+<h1>RSS Feeds</h1>
+<p class="lead">
+    RSS 2.0 feed of recent torrents, with optional category, owner and dead-torrent filters.
+    The feed is generated directly and does not render the normal site theme.
+</p>
+
+<h2>Purpose</h2>
+<p>
+    Allow members to follow new tracker uploads in an RSS reader. A custom-feed form lets
+    users choose categories, an optional uploader and whether dead torrents are included.
+</p>
+
+<h2>Location</h2>
+<pre><code>M-BiTsy/page/rss/
+  view.php
+  custom.php
+  submit.php</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/page/rss" target="_blank" rel="noopener">RSS page handlers</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/rss/view.php" target="_blank" rel="noopener">RSS XML feed endpoint</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/rss/custom.php" target="_blank" rel="noopener">Custom feed form</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/page/rss/submit.php" target="_blank" rel="noopener">Custom feed URL builder</a></li>
+</ul>
+
+<h2>How it works</h2>
+<h3>Routes</h3>
+<table>
+    <thead><tr><th>Route</th><th>Purpose</th></tr></thead>
+    <tbody>
+        <tr><td><code>/rss/view</code></td><td>Generate the RSS 2.0 feed</td></tr>
+        <tr><td><code>/rss/custom</code></td><td>Display category, owner and dead-torrent filters</td></tr>
+        <tr><td><code>/rss/submit</code></td><td>POST the selected filters and display a feed URL</td></tr>
+    </tbody>
+</table>
+
+<h3>Feed parameters</h3>
+<table>
+    <thead><tr><th>Parameter</th><th>Meaning</th></tr></thead>
+    <tbody>
+        <tr><td><code>passkey</code></td><td>Member-specific key. Required when <code>MEMBERSONLY</code> is enabled. A logged-in user can use their own passkey automatically.</td></tr>
+        <tr><td><code>incldead</code></td><td>Set to <code>1</code> to include torrents with no peers.</td></tr>
+        <tr><td><code>cat</code></td><td>Comma-separated category IDs. Invalid or non-positive entries are ignored.</td></tr>
+        <tr><td><code>user</code></td><td>Optional numeric uploader user ID.</td></tr>
+    </tbody>
+</table>
+
+<h3>Validation and output</h3>
+<ul>
+    <li>Input values are type-checked before use. The optional uploader must be numeric.</li>
+    <li>A supplied passkey must match a user. A logged-in member cannot request a feed using another member's passkey.</li>
+    <li>When the site is members-only, a valid passkey is required even when the request is not logged in.</li>
+    <li>The feed returns the 50 newest matching torrents.</li>
+    <li>Output is RSS 2.0 XML with the configured character set. XML values are escaped with XML-safe flags.</li>
+    <li>The endpoint sends RSS content-type and private/no-cache headers, and does not render theme HTML.</li>
+</ul>
+
+<h2>Dependencies</h2>
+<ul>
+    <li><code>Auth</code> and <code>DB</code>.</li>
+    <li><code>CONFIG['MEMBERSONLY']</code>, <code>CONFIG['CHARSET']</code>, <code>URLROOT</code> and site name.</li>
+    <li><code>categories</code> supplies the custom-feed category choices.</li>
+</ul>
+
+<h2>Database interaction</h2>
+<ul>
+    <li><code>users</code> validates passkeys and optional uploader identity.</li>
+    <li><code>torrents</code> supplies the latest matching torrent entries.</li>
+    <li><code>categories</code> supplies category labels and filters.</li>
+</ul>
+
+<h2>Examples of use</h2>
+<pre><code>// Latest feed (open site).
+url('rss/view');
+
+// Category 2 and 5, including dead torrents.
+url('rss/view?cat=2,5&amp;incldead=1');
+
+// Feed limited to one uploader.
+url('rss/view?user=' . $userId);
+
+// The custom builder produces a URL with the selected filters
+// and the current member's passkey when available.</code></pre>
+<p>
+    Treat the passkey as a credential: do not publish a member-specific feed URL in public
+    posts, screenshots or logs. If a passkey is exposed, regenerate it through the account
+    controls and update the RSS reader.
+</p>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/08-pages/torrents.html</code></li>
+    <li><code>docs/14-guides/passkey-and-download.html</code></li>
+    <li><code>docs/06-configuration/settings-reference.html</code></li>
+</ul>

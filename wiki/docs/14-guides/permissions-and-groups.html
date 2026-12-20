@@ -1,0 +1,52 @@
+<div class="eyebrow">GUIDES</div>
+<h1>Permissions and Groups</h1>
+<p class="lead">
+    How class, group, and permission rows become the current user object used by pages and announce.
+</p>
+
+<h2>Purpose</h2>
+<p>Explain authorisation data flow so page authors know which flags to check.</p>
+
+<h2>Location</h2>
+<pre><code>users.class → groups.group_id → groups.permission_id → permissions
+Auth::attachGroupAndPermissions()</code></pre>
+
+<h2>GitHub source</h2>
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Auth.php" target="_blank" rel="noopener">Auth.php</a></li>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/GroupsHelper.php" target="_blank" rel="noopener">GroupsHelper.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+<pre><code>users.class  →  groups.group_id
+groups.permission_id  →  permissions.permission_id
+
+Auth merges permissions + group + user row
+(later keys win: user fields override group/perm where names clash)</code></pre>
+<ul>
+    <li><strong>Staff:</strong> group <code>level</code> in Moderator / Super Moderator / Administrator → <code>Auth::isStaff()</code>.</li>
+    <li><strong>Slots:</strong> <code>groups.maxslots</code> enforced on announce for new leechers.</li>
+    <li><strong>Flags:</strong> <code>can_download</code>, <code>can_upload</code>, <code>view_torrents</code>, <code>view_users</code>, <code>control_panel</code>, forum edit flags, etc.</li>
+    <li><strong>Guests:</strong> synthetic object with conservative defaults (e.g. download yes, upload no).</li>
+    <li><strong>Forums:</strong> extra gates via <code>minclassread</code> / <code>minclasswrite</code> / <code>guest_read</code>.</li>
+    <li><strong>Announce:</strong> passkey user must be enabled, confirmed, and <code>can_download = yes</code>.</li>
+</ul>
+<p>Pages must still check permissions; the router does not authorise.</p>
+
+<h2>Dependencies</h2>
+<ul><li><code>Auth</code>, group/permission tables</li></ul>
+
+<h2>Database interaction</h2>
+<p><code>users</code>, <code>groups</code>, <code>permissions</code>.</p>
+
+<h2>Examples of use</h2>
+<pre><code>if (($user-&gt;view_users ?? '') !== 'yes' &amp;&amp; !Auth::isStaff()) {
+    redirect('home', __('No permission'), 'info');
+}</code></pre>
+
+<h2>Related files</h2>
+<ul>
+    <li><code>docs/03-libraries/auth.html</code></li>
+    <li><code>docs/07-helpers/forums-helper.html</code></li>
+    <li><code>docs/14-guides/admin-map.html</code></li>
+</ul>

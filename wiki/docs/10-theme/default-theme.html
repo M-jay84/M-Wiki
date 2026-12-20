@@ -1,0 +1,50 @@
+<div class="eyebrow">THEMES</div>
+<h1>Default Theme</h1>
+<p class="lead">
+    Layout shell for the default theme: header, footer, blocks, images, and resolution via
+    user stylesheet / <code>CONFIG['DEFAULTTHEME']</code>.
+</p>
+<h2>Purpose</h2>
+<p>
+    Provide the HTML chrome around routed page content through <code>theme_header()</code> /
+    <code>theme_footer()</code> helpers.
+</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/storage/theme/default/
+├── header.php
+├── footer.php
+├── default_style.css
+├── block/
+├── images/
+└── js/</code></pre>
+<h2>GitHub source</h2>
+<ul>
+<li><a href="https://github.com/M-jay84/M-BiTsy/tree/main/M-BiTsy/storage/theme/default" target="_blank" rel="noopener">storage/theme/default/</a></li>
+<li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/helper_functions.php" target="_blank" rel="noopener">helper_functions.php</a> (theme helpers)</li>
+</ul>
+<h2>How it works</h2>
+<ul>
+<li>Active theme name comes from the user object / session, falling back to <code>DEFAULTTHEME</code> (<code>default</code>).</li>
+<li><code>THEME_PATH/{theme}/header.php</code> and <code>footer.php</code> wrap page output.</li>
+<li>Stylesheet: <code>default_style.css</code> in the theme folder.</li>
+<li><code>block/</code> holds optional home/sidebar partials included by pages or helpers.</li>
+<li><code>images/</code> holds theme assets (e.g. default avatar).</li>
+<li><code>js/</code> holds theme JavaScript.</li>
+</ul>
+<p>
+    Pages should not hardcode theme paths; call the helper API so staff/user theme choice applies.
+</p>
+<h2>Dependencies</h2>
+<ul><li><code>THEME_PATH</code>, <code>CONFIG['DEFAULTTHEME']</code>, Auth user stylesheet</li></ul>
+<h2>Database interaction</h2>
+<p><code>users.stylesheet</code> may store the theme folder name.</p>
+<h2>Examples of use</h2>
+<pre><code>theme_header(__('Browse'));
+// page body
+theme_footer();</code></pre>
+<h2>Related files</h2>
+<ul>
+<li><code>docs/10-theme/default-theme-stylesheet.html</code></li>
+<li><code>docs/10-theme/theme-blocks-and-javascript.html</code></li>
+<li><code>docs/02-functions/helper-functions.html</code></li>
+</ul>

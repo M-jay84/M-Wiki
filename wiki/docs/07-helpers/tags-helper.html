@@ -1,0 +1,47 @@
+<div class="eyebrow">HELPER CLASSES</div>
+<h1>Tags Helper</h1>
+<p class="lead">Torrent tags: list, picker UI, detail badges, save (max 5).</p>
+<h2>Purpose</h2>
+<p>Many-to-many tag assignment for torrents.</p>
+<h2>Location</h2>
+<pre><code>M-BiTsy/Backend/Libs/Helpers/TagsHelper.php</code></pre>
+<h2>GitHub source</h2>
+<ul><li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/Libs/Helpers/TagsHelper.php" target="_blank" rel="noopener">TagsHelper.php</a></li></ul>
+<h2>How it works</h2>
+<table>
+<thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>get_all_tags(string $type = 'torrent')</code></td><td>All tags of type.</td></tr>
+<tr><td><code>get_torrent_tags(int $torrentId)</code></td><td>Attached tags.</td></tr>
+<tr><td><code>render_tag_picker(array $selectedIds = [])</code></td><td>Checkbox badges (max 5 note).</td></tr>
+<tr><td><code>render_torrent_tags(int $torrentId)</code></td><td>Read-only linked badges.</td></tr>
+<tr><td><code>save_torrent_tags(int $torrentId, array $tagIds)</code></td><td>DELETE + INSERT up to 5 unique positive ids.</td></tr>
+</tbody>
+</table>
+<h2>Dependencies</h2>
+<ul><li><code>DB</code>, <code>url()</code>, <code>e()</code></li></ul>
+<h2>Database interaction</h2>
+<p><code>tags</code>, <code>torrenttag</code>.</p>
+<h2>Examples of use</h2>
+<pre><code>TagsHelper::render_tag_picker($selected);
+TagsHelper::save_torrent_tags($tid, $_POST['tags'] ?? []);</code></pre>
+<h3>Load, render and save torrent tags</h3>
+<pre><code>$tagRows = TagsHelper::get_torrent_tags($torrentId);
+$selectedIds = array_map(
+    static fn(array $tag): int => (int) $tag['id'],
+    $tagRows
+);
+TagsHelper::render_tag_picker($selectedIds); // outputs the form controls
+
+// Call from the validated upload/edit POST handler.
+$tagIds = $_POST['tags'] ?? [];
+TagsHelper::save_torrent_tags(
+    $torrentId,
+    is_array($tagIds) ? $tagIds : []
+);
+
+// Render saved badges on the torrent detail page.
+echo TagsHelper::render_torrent_tags($torrentId);</code></pre>
+<p>The helper limits assignments to five unique positive tag IDs. The calling page must still enforce login, authorisation, POST and CSRF checks.</p>
+<h2>Related files</h2>
+<ul><li>Upload/edit torrent pages (later)</li></ul>

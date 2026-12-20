@@ -1,0 +1,320 @@
+<div class="eyebrow">CONFIGURATION</div>
+
+<h1>Reference Settings</h1>
+
+<p class="lead">
+    Canonical keys from <code>Backend/config/defaults.php</code>. Keys map 1:1 to the
+    <code>settings</code> table and the runtime <code>CONFIG</code> array.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Provide a developer-oriented catalogue of every default setting: type intent, default
+    value, and where the application consumes it. Class thresholds are not stored here —
+    use the <code>groups</code> / <code>permissions</code> tables.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/config/defaults.php</code></pre>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/config/defaults.php" target="_blank" rel="noopener">Backend/config/defaults.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    <code>defaults.php</code> returns a PHP array. Staff “reset to default” and first-time
+    seeding use this map. Runtime code reads <code>CONFIG['KEY']</code> after bootstrap.
+</p>
+
+<h3>1. Core site</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>SITENAME</code></td><td><code>M-BiTsy</code></td><td>Display name; also cache key prefix input.</td></tr>
+        <tr><td><code>SITEEMAIL</code></td><td>placeholder email</td><td>Default From address for TTMail.</td></tr>
+        <tr><td><code>SITE_SECRET</code></td><td>sample 32-char hex</td><td><strong>Change in production.</strong> Remember-me HMAC.</td></tr>
+        <tr><td><code>SITE_ONLINE</code></td><td><code>true</code></td><td><code>false</code> → <code>Auth::isClosed()</code>.</td></tr>
+        <tr><td><code>OFFLINEMSG</code></td><td>offline message string</td><td>Shown while offline.</td></tr>
+        <tr><td><code>CHARSET</code></td><td><code>utf-8</code></td><td>Display charset.</td></tr>
+        <tr><td><code>DEFAULTLANG</code></td><td><code>english</code></td><td>Language pack fallback.</td></tr>
+        <tr><td><code>DEFAULTTHEME</code></td><td><code>default</code></td><td>Theme fallback.</td></tr>
+    </tbody>
+</table>
+
+<h3>2. Tracker / announce</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>ALLOWEXTERNAL</code></td><td><code>true</code></td><td>Allow external torrents.</td></tr>
+        <tr><td><code>PEER_LIMIT</code></td><td><code>50</code></td><td>Max peers in compact announce response.</td></tr>
+        <tr><td><code>ANNOUNCEINTERVAL</code></td><td><code>600</code></td><td>Seconds between announces; stale peer cleanup uses ~2× (minimum 300 in announce script).</td></tr>
+    </tbody>
+</table>
+
+<p>
+    Announce response also reads <code>MIN_INTERVAL</code> with a code default of 30 if the key
+    is absent from CONFIG.
+</p>
+
+<h3>3. Membership / access</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>REQUESTSON</code></td><td><code>true</code></td><td>User requests feature.</td></tr>
+        <tr><td><code>MEMBERSONLY</code></td><td><code>false</code></td><td>Restrict site / require passkey on announce.</td></tr>
+        <tr><td><code>MEMBERSONLY_REDIRECT</code></td><td><code>true</code></td><td>Guests redirected to login.</td></tr>
+        <tr><td><code>MEMBERSONLY_WAIT</code></td><td><code>true</code></td><td>Low-ratio download wait (TableHelper).</td></tr>
+        <tr><td><code>UPLOADERSONLY</code></td><td><code>false</code></td><td>Restrict uploads by class.</td></tr>
+        <tr><td><code>INVITEONLY</code> / <code>ENABLEINVITES</code></td><td><code>false</code> / <code>true</code></td><td>Registration policy.</td></tr>
+        <tr><td><code>CONFIRMEMAIL</code> / <code>ACONFIRM</code></td><td><code>false</code></td><td>Email / admin confirmation gates.</td></tr>
+        <tr><td><code>ACCOUNTMAX</code></td><td><code>1</code></td><td>Max accounts per IP (<code>Ip::checkIP</code>); 0 disables.</td></tr>
+        <tr><td><code>MAXUSERS</code> / <code>MAXUSERSINVITE</code></td><td><code>20000</code> / <code>50000</code></td><td>Signup caps.</td></tr>
+        <tr><td><code>SIGNUPTIMEOUT</code></td><td><code>259200</code></td><td>Seconds before pending signups are cleaned (3 days).</td></tr>
+        <tr><td><code>WELCOMEPM_MSG</code></td><td>welcome text</td><td>Automated PM body on register.</td></tr>
+    </tbody>
+</table>
+
+<h3>4. Security</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>CAPTCHA_ON</code></td><td><code>false</code></td><td>Cloudflare Turnstile.</td></tr>
+        <tr><td><code>CAPTCHA_KEY</code> / <code>CAPTCHA_SECRET</code></td><td>empty</td><td>Turnstile keys.</td></tr>
+        <tr><td><code>CSRF_Token</code></td><td><code>false</code></td><td>Enable CSRF checks in helpers.</td></tr>
+        <tr><td><code>IPCHECK</code></td><td><code>false</code></td><td>Force IP checks on signup flows.</td></tr>
+    </tbody>
+</table>
+
+<h3>5. Uploads / images</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>ANONYMOUSUPLOAD</code></td><td><code>false</code></td><td>Default hide uploader.</td></tr>
+        <tr><td><code>UPLOADRULES</code></td><td>HTML tips string</td><td>Shown on upload UI.</td></tr>
+        <tr><td><code>IMAGEMAXFILESIZE</code></td><td><code>524288</code></td><td>Bytes (512 KiB).</td></tr>
+        <tr><td><code>ALLOWEDIMAGETYPES</code></td><td>gif/jpeg/jpg/png/webp map</td><td>MIME → extension.</td></tr>
+    </tbody>
+</table>
+
+<h3>6. Browse / UI</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>ISURL</code></td><td>login/signup/contact/recover paths</td><td>Documented public routes (Auth also keeps its own allow list).</td></tr>
+        <tr><td><code>TORRENTTABLE_COLUMNS</code></td><td>CSV of column keys</td><td>TableHelper torrent list columns.</td></tr>
+        <tr><td><code>FORUMS</code>, <code>FORUMS_GUESTREAD</code>, <code>FORUMONINDEX</code>, <code>LATESTFORUMPOSTONINDEX</code></td><td>mostly <code>true</code></td><td>Forum feature flags.</td></tr>
+        <tr><td><code>SHOUTBOX</code>, <code>NEWSON</code>, <code>DISCLAIMERON</code>, <code>YOU_TUBE</code></td><td><code>true</code></td><td>UI modules.</td></tr>
+        <tr><td><code>FORCETHANKS</code></td><td><code>false</code></td><td>Require thank before download.</td></tr>
+        <tr><td><code>ALLOWLIKES</code></td><td><code>true</code></td><td>Likes / thanks system.</td></tr>
+    </tbody>
+</table>
+
+<p>
+    Available <code>TORRENTTABLE_COLUMNS</code> keys include:
+    <code>category</code>, <code>name</code>, <code>dl</code>, <code>magnet</code>, <code>uploader</code>,
+    <code>tube</code>, <code>tmdb</code>, <code>comments</code>, <code>nfo</code>, <code>size</code>,
+    <code>completed</code>, <code>seeders</code>, <code>leechers</code>, <code>health</code>,
+    <code>external</code>, <code>added</code>, <code>wait</code>, <code>rating</code>, <code>admin</code>.
+</p>
+
+<h3>7. TMDB / OMDb / RAWG</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>_TMDBAPIKEY</code>, <code>_TMDBLANG</code>, <code>_TMDBswitch</code></td><td>empty / <code>en-US</code> / <code>false</code></td><td>TMDB integration.</td></tr>
+        <tr><td><code>_OMDBAPIKEY</code>, <code>_RAWGAPIKEY</code></td><td>empty</td><td>Optional media APIs.</td></tr>
+    </tbody>
+</table>
+
+<h3>8. Freeleech / bonus / economy</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>FREELEECHGBON</code></td><td><code>false</code></td><td>Auto freeleech large torrents (cleanup).</td></tr>
+        <tr><td><code>FREELEECHGB</code></td><td><code>8589934592</code></td><td>Size threshold bytes (8 GiB).</td></tr>
+        <tr><td><code>CURRENCYSYMBOL</code></td><td><code>£</code></td><td>Donations / shop display.</td></tr>
+        <tr><td><code>BONUSPERTIME</code></td><td><code>0.1</code></td><td>Seedbonus per seeded torrent per tick.</td></tr>
+        <tr><td><code>ADDBONUS</code></td><td><code>3600</code></td><td>Bonus task interval seconds.</td></tr>
+    </tbody>
+</table>
+
+<h3>9. Cache / cleanup / retention</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>CACHE_TYPE</code></td><td><code>disk</code></td><td><code>disk</code> | <code>redis</code> | <code>memcached</code> | <code>apcu</code>.</td></tr>
+        <tr><td><code>MEMCACHE_HOST</code> / <code>MEMCACHE_PORT</code></td><td><code>localhost</code> / <code>11211</code></td><td>Memcached backend.</td></tr>
+        <tr><td><code>AUTOCLEANINTERVAL</code></td><td><code>600</code></td><td>Seconds between <code>CleanupHelper::autoClean</code> runs.</td></tr>
+        <tr><td><code>MAXDEADTORRENTTIMEOUT</code></td><td><code>21600</code></td><td>Hide dead local torrents after seconds.</td></tr>
+        <tr><td><code>LOGCLEAN</code></td><td><code>28</code></td><td>Days to retain site log rows.</td></tr>
+    </tbody>
+</table>
+
+<p>
+    Redis host/port may be supplied as <code>REDIS_HOST</code> / <code>REDIS_PORT</code> when using
+    the Redis cache backend (code defaults to 127.0.0.1:6379 if unset).
+</p>
+
+<h3>10. Mail</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>mail_type</code></td><td><code>php</code></td><td><code>php</code> | <code>smtp</code> | <code>phpmailer</code> | <code>pear</code> (SMTP aliases use PHPMailer).</td></tr>
+        <tr><td><code>mail_smtp_host</code> / <code>mail_smtp_port</code></td><td><code>localhost</code> / <code>25</code></td><td>SMTP endpoint.</td></tr>
+        <tr><td><code>mail_smtp_ssl</code></td><td><code>false</code></td><td>Enable encryption (465 → SMTPS, else STARTTLS).</td></tr>
+        <tr><td><code>mail_smtp_auth</code>, <code>mail_smtp_user</code>, <code>mail_smtp_pass</code></td><td>off / empty</td><td>SMTP credentials.</td></tr>
+    </tbody>
+</table>
+
+<h3>11. Ratio wait rules</h3>
+
+<p>
+    Used by TableHelper when <code>MEMBERSONLY_WAIT</code> is on and the user’s class is in
+    <code>CLASS_WAIT</code>. First matching band wins.
+</p>
+
+<table>
+    <thead>
+        <tr><th>Band</th><th>GiB</th><th>Ratio</th><th>Wait hours</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>A</td><td><code>GIGSA</code> = 1</td><td><code>RATIOA</code> = 0.5</td><td><code>A_WAIT</code> = 24</td></tr>
+        <tr><td>B</td><td>3</td><td>0.65</td><td>12</td></tr>
+        <tr><td>C</td><td>5</td><td>0.8</td><td>6</td></tr>
+        <tr><td>D</td><td>7</td><td>0.95</td><td>2</td></tr>
+    </tbody>
+</table>
+
+<p><code>CLASS_WAIT</code> default <code>1</code> (CSV of group ids allowed).</p>
+
+<h3>12. Ratio warnings</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>RATIOENABLE</code></td><td><code>true</code></td><td>Show ratios.</td></tr>
+        <tr><td><code>RATIOWARNENABLE</code></td><td><code>true</code></td><td>Auto poor-ratio warnings.</td></tr>
+        <tr><td><code>RATIOWARNMINRATIO</code></td><td><code>0.4</code></td><td>Warn below this ratio.</td></tr>
+        <tr><td><code>RATIOWARN_MINGIGS</code></td><td><code>4</code></td><td>Minimum downloaded GiB before warn.</td></tr>
+        <tr><td><code>RATIOWARN_DAYSTOWARN</code></td><td><code>14</code></td><td>Warning duration days.</td></tr>
+        <tr><td><code>RATIOWARN_EXCLUDED</code></td><td><code>[]</code></td><td>Group ids never ratio-warned.</td></tr>
+        <tr><td><code>RATIOWARN_STOP_DL</code></td><td><code>true</code></td><td>Set downloadbanned while warning active.</td></tr>
+    </tbody>
+</table>
+
+<h3>13. Hit &amp; Run</h3>
+
+<p>
+    Seed time is stored in <code>snatched.last_time</code> in <strong>seconds</strong> while the
+    peer is seeding. Required seed time default is 172800 seconds (48 hours).
+</p>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>HNR_ENABLED</code></td><td><code>true</code></td><td>Master switch.</td></tr>
+        <tr><td><code>HNR_SEEDTIME</code></td><td><code>172800</code></td><td>Required seed seconds.</td></tr>
+        <tr><td><code>HNR_MIN_RATIO</code></td><td><code>0.0</code></td><td>Per-torrent min ratio; 0 = ignore.</td></tr>
+        <tr><td><code>HNR_GRACE_HOURS</code></td><td><code>6</code></td><td>Hours after last seed before mark.</td></tr>
+        <tr><td><code>HNR_WARN_DAYS</code></td><td><code>3</code></td><td>Pending days before hitrunwarn.</td></tr>
+        <tr><td><code>HNR_WARN</code></td><td><code>3</code></td><td>Active HnR count → warning.</td></tr>
+        <tr><td><code>HNR_STOP_DL</code></td><td><code>5</code></td><td>Active HnR count → downloadbanned.</td></tr>
+        <tr><td><code>HNR_BAN</code></td><td><code>10</code></td><td>Active HnR count → account disabled.</td></tr>
+    </tbody>
+</table>
+
+<h3>14. Global warning ladder</h3>
+
+<table>
+    <thead>
+        <tr><th>Key</th><th>Default</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><code>WARN_DLBAN_COUNT</code></td><td><code>2</code></td><td>≥ active warnings → downloadbanned.</td></tr>
+        <tr><td><code>WARN_BAN_COUNT</code></td><td><code>3</code></td><td>≥ active warnings → account disabled.</td></tr>
+    </tbody>
+</table>
+
+<p>
+    Counts all active <code>warnings</code> rows (Manual, Poor Ratio, HnR, …).
+    <code>downloadbanned</code> is not auto-cleared by the ladder (staff only).
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li>Settings cache / <code>CONFIG</code> constant after bootstrap</li>
+    <li>Consumers: Auth, announce, CleanupHelper, TableHelper, TTMail, Cache, captcha helpers, etc.</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<ul>
+    <li><code>settings</code> table rows mirror these keys</li>
+    <li>Related behavioural tables: <code>groups</code>, <code>permissions</code>, <code>warnings</code>, <code>snatched</code></li>
+</ul>
+
+<h2>Examples of use</h2>
+
+<pre><code>if (!empty(CONFIG['HNR_ENABLED'])) {
+    $need = (int) CONFIG['HNR_SEEDTIME']; // seconds
+}
+
+$columns = explode(',', (string) CONFIG['TORRENTTABLE_COLUMNS']);
+</code></pre>
+
+<div class="callout">
+    <strong>Units:</strong>
+    HnR seed requirement is seconds. Ratio wait values are hours. Signup timeout and
+    autoclean intervals are seconds. Log retention is days.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/06-configuration/site-settings.html</code></li>
+    <li><code>docs/01-core/settings-defaults.html</code></li>
+    <li><code>docs/07-helpers/cleanup-helper.html</code></li>
+    <li><code>docs/07-helpers/table-helper.html</code></li>
+    <li><code>docs/05-tracker/announce-endpoint.html</code></li>
+</ul>

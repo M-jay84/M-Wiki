@@ -1,0 +1,122 @@
+<div class="eyebrow">GLOBAL FUNCTIONS</div>
+
+<h1>Error Functions</h1>
+
+<p class="lead">
+    Global PHP error, exception and shutdown handlers: logging under <code>LOG_PATH</code>
+    and a red themed (or plain HTML) error page for fatals.
+</p>
+
+<h2>Purpose</h2>
+
+<p>
+    Register handlers from bootstrap, control on-screen detail with testing mode, and keep
+    exception/database logs size-capped so the newest entry is retained.
+</p>
+
+<h2>Location</h2>
+
+<pre><code>M-BiTsy/Backend/functions/error_functions.php</code></pre>
+
+<p>
+    Loaded early in <code>init.php</code> after <code>paths.php</code>.
+</p>
+
+<h2>GitHub source</h2>
+
+<ul>
+    <li><a href="https://github.com/M-jay84/M-BiTsy/blob/main/M-BiTsy/Backend/functions/error_functions.php" target="_blank" rel="noopener">error_functions.php</a></li>
+</ul>
+
+<h2>How it works</h2>
+
+<p>
+    Constant <code>MAX_ERROR_LOG_BYTES</code> = 262144 (256 KB). Logs written under
+    <code>LOG_PATH</code>: <code>error_php.log</code>, <code>error_exceptions.log</code>,
+    <code>error_database.log</code> (PDOException).
+</p>
+
+<table>
+    <thead>
+        <tr><th>Function</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>error_register_handlers(bool $testing = false): void</code></td>
+            <td>Sets <code>$GLOBALS['MBITSY_ERROR_TESTING']</code>; <code>error_reporting(E_ALL)</code>; hides PHP display_errors; points PHP <code>error_log</code> at <code>LOG_PATH/error_php.log</code>; registers exception, error and shutdown handlers.</td>
+        </tr>
+        <tr>
+            <td><code>error_log_message(string $message, string $fileName = 'error_php.log', bool $limitSize = false): void</code></td>
+            <td>Append under <code>LOG_PATH</code>; create directory if needed; optional truncate when over max size; fall back to system log.</td>
+        </tr>
+        <tr>
+            <td><code>error_log_throwable(Throwable $exception): void</code></td>
+            <td>PDO → <code>error_database.log</code>; else <code>error_exceptions.log</code> (size-limited).</td>
+        </tr>
+        <tr>
+            <td><code>error_handle_php(…): bool</code></td>
+            <td>Respects <code>@</code> / reporting mask. <code>E_USER_ERROR</code> / <code>E_RECOVERABLE_ERROR</code> → <code>ErrorException</code>. Other levels: log if <code>LOG_PHP_ERRORS</code>; screen via <code>alert()</code> or plain HTML when testing.</td>
+        </tr>
+        <tr>
+            <td><code>__error(string $text): string</code></td>
+            <td>Emergency translate via <code>__('ERROR_…')</code> when language is available; else return <code>$text</code>.</td>
+        </tr>
+        <tr>
+            <td><code>error_handle_exception(Throwable $exception): void</code></td>
+            <td>Recursion guard; log; HTTP 500; themed page (<code>theme_header</code> / <code>alert</code> / optional full exception when testing); on theme failure → <code>error_display_fallback()</code>.</td>
+        </tr>
+        <tr>
+            <td><code>error_handle_shutdown(): void</code></td>
+            <td>Converts fatal <code>error_get_last()</code> types into <code>ErrorException</code> and reuses the exception handler.</td>
+        </tr>
+        <tr>
+            <td><code>error_display_fallback(): void</code></td>
+            <td>Minimal HTML error document.</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    Bootstrap defines <code>APP_TESTING</code> and <code>LOG_PHP_ERRORS</code> (both
+    <code>false</code> in shipped source) before calling
+    <code>error_register_handlers(APP_TESTING)</code>.
+</p>
+
+<p>
+    Application-level stop pages (404, validation messages) use <code>error()</code> in
+    <code>helper_functions.php</code>, not these handlers.
+</p>
+
+<h2>Dependencies</h2>
+
+<ul>
+    <li><code>RUNAPP</code>, <code>LOG_PATH</code></li>
+    <li>Optional <code>alert</code>, <code>theme_header</code>, <code>theme_footer</code>, <code>block_*</code>, <code>e</code>, <code>__</code> when rendering the themed fatal page</li>
+</ul>
+
+<h2>Database interaction</h2>
+
+<p>
+    None directly. PDO failures are logged to <code>error_database.log</code> when they surface as exceptions.
+</p>
+
+<h2>Examples of use</h2>
+
+<pre><code>// init.php
+define('APP_TESTING', false);
+define('LOG_PHP_ERRORS', false);
+error_register_handlers(APP_TESTING);
+</code></pre>
+
+<div class="callout">
+    <strong>Production:</strong>
+    Keep <code>APP_TESTING</code> false so full exception text is not shown to visitors.
+</div>
+
+<h2>Related files</h2>
+
+<ul>
+    <li><code>docs/01-core/bootstrap.html</code></li>
+    <li><code>docs/02-functions/helper-functions.html</code> (<code>error()</code>, <code>alert()</code>)</li>
+    <li><code>docs/09-storage/storage-directories.html</code></li>
+</ul>
